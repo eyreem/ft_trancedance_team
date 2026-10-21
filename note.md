@@ -1,0 +1,13 @@
+important files 
+- src/main.ts	=> Kaybda l'application NestJS
+- src/app.module.ts	 => Root module dyal l'application
+- src/app.controller.ts	=> Kayst9bel HTTP requests
+- src/app.service.ts	=> Kay7et logique dyal traitement
+- package.json	=> Dependencies w commands dyal projet
+- nest-cli.json	=> Configuration dyal NestJS CLI	
+- tsconfig.json	=> Configuration dyal TypeScript	
+- README.md	    =>Documentation dyal projet	
+- .gitignore	
+- .prettierrc	=> Configuration dyal formatting
+- .oxlintrc.json	=> Configuration dyal linter
+- test/	Fichiers => dyal tests	
