@@ -1,1 +1,11 @@
-services: {}
+services:
+  frontend:
+    container_name: front-end
+    image: front-end
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5174:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts

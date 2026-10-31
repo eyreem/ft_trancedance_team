@@ -96,6 +96,46 @@
   padding: 22px;
 }
 
+.card.card-dark {
+  background: var(--color-sidebar);
+  color: var(--color-surface);
+}
+
+.card-dark .btn-primary {
+  --bs-btn-bg: var(--color-surface);
+  --bs-btn-color: var(--color-text);
+  --bs-btn-border-color: var(--color-border-strong);
+  --bs-btn-hover-bg: var(--color-primary-soft);
+  --bs-btn-hover-color: var(--color-text);
+  --bs-btn-disabled-bg: var(--color-surface);
+  --bs-btn-disabled-color: var(--color-text);
+}
+
+.overview-banner {
+  margin-top: 22px;
+}
+
+.overview-banner p.fw-semibold {
+  font-size: 16px;
+}
+
+.overview-banner small {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-sidebar-text);
+  font-size: 12px;
+}
+
+.preview-note {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
 .form-label {
   margin-bottom: 6px;
   font-size: 12px;
