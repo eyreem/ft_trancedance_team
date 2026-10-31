@@ -20,6 +20,8 @@
   --color-info: #315b88;
   --color-info-soft: #edf4fc;
   --color-neutral-soft: #f1f4f8;
+  --color-table-header: #f5f8fb;
+  --color-overlay: rgb(20 35 58 / 45%);
   --color-shadow: rgb(20 35 58 / 4%);
   --color-transparent: transparent;
 
