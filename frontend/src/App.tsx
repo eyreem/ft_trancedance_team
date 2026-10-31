@@ -2,17 +2,22 @@ import BaseComponents from './preview/BaseComponents';
 import DataComponents from './preview/DataComponents';
 import LayoutPreview from './preview/LayoutPreview';
 import MediaComponents from './preview/MediaComponents';
+import OverviewPreview from './preview/OverviewPreview';
 
 const preview = new URLSearchParams(window.location.search).get('preview');
 
 export default function App() {
   if (preview === 'layout') return <LayoutPreview />;
   if (preview === 'combined') return <LayoutPreview combined />;
+  if (preview !== 'components') return <OverviewPreview />;
 
   return (
     <main className="container py-4">
       <header className="mb-4">
         <h1>Shared components</h1>
+        <p>
+          <a href="/">Overview preview</a>
+        </p>
         <p className="text-secondary">
           22 components · individual examples first, combined example last.
         </p>
