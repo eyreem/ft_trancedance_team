@@ -1,0 +1,34 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppException } from './common/errors/app.exception.js';
+import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
+import { ErrorCode } from './common/errors/error-codes.js';
+import { toValidationDetails } from './common/errors/validation-errors.js';
+
+export function configureApp(app: INestApplication): void {
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      exceptionFactory: (errors) =>
+        new AppException(
+          400,
+          ErrorCode.VALIDATION_ERROR,
+          'Validation failed',
+          toValidationDetails(errors),
+        ),
+    }),
+  );
+
+  app.useGlobalFilters(new AllExceptionsFilter());
+
+  const config = new DocumentBuilder()
+    .setTitle('BookIt Campus API')
+    .setDescription('BookIt backend API')
+    .setVersion('1.0')
+    .addCookieAuth('sid')
+    .build();
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
+}
