@@ -18,3 +18,6 @@ bookit/
 ├── .env.example
 └── README.md
 ```
+
+Backend test commands and the two-client Socket.IO demo are documented in
+[Testing and sockets](docs/testing-and-sockets.md).
