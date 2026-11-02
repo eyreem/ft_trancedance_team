@@ -1,0 +1,7 @@
+.*
+
+!.gitignore
+!.dockerignore
+!.nvmrc
+!.oxlintrc.json
+!.env.example

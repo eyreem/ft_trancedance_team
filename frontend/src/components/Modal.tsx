@@ -24,7 +24,6 @@ export default function Modal({
   const titleId = useId();
 
   useEffect(() => {
-    // Browsers that support closedby also block native dismissal while busy.
     ref.current?.setAttribute('closedby', busy ? 'none' : 'closerequest');
   }, [busy]);
 
@@ -49,7 +48,6 @@ export default function Modal({
         requestClose();
       }}
       onClose={(event) => {
-        // Notify native dismissal, but not the close caused by open=false above.
         if (open && !event.currentTarget.open) onClose();
       }}
       onClick={(event) => {

@@ -1,5 +1,5 @@
 import { overviewText, type OverviewLanguage } from '../i18n/overview';
-import type { OverviewData } from '../pages/admin/Overview';
+import type { OverviewData } from '../types/admin';
 
 export function getOverviewPreviewData(language: OverviewLanguage): OverviewData {
   const text = overviewText[language];
