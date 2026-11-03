@@ -1,4 +1,10 @@
+.*
 .env
 .env.*
-!.env.example
 create_bookit_tasks.py
+
+!.gitignore
+!.dockerignore
+!.nvmrc
+!.oxlintrc.json
+!.env.example

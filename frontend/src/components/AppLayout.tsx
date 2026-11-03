@@ -2,15 +2,9 @@ import { useEffect, useId, useState, type MouseEvent, type ReactNode } from 'rea
 import Brand from './Brand';
 import Button from './Button';
 import Icon from './Icon';
+import Sidebar, { type NavigationItem } from './Sidebar';
 
-export type NavigationItem = {
-  label: string;
-  href: string;
-  icon?: ReactNode;
-  group?: 'workspace' | 'tools';
-  badge?: number;
-  mobile?: boolean;
-};
+export type { NavigationItem } from './Sidebar';
 type AppLayoutProps = {
   children: ReactNode;
   navigation: NavigationItem[];
@@ -51,10 +45,6 @@ export default function AppLayout({
   const id = useId();
   const homeHref = navigation[0]?.href ?? '/';
   const mobileItems = navigation.filter((item) => item.mobile);
-  const groups = [
-    { label: labels.workspace, items: navigation.filter((item) => item.group !== 'tools') },
-    { label: labels.tools ?? 'Tools', items: navigation.filter((item) => item.group === 'tools') },
-  ];
 
   useEffect(() => {
     if (menuOpen) {
@@ -77,43 +67,6 @@ export default function AppLayout({
     } else {
       setMenuOpen(false);
     }
-  }
-
-  function renderSidebar() {
-    return (
-      <div className="sidebar-content">
-        <Brand href={homeHref} onNavigate={onSelect ? () => navigate(homeHref) : undefined} />
-        <nav aria-label={labels.workspace}>
-          {groups
-            .filter((group) => group.items.length > 0)
-            .map((group) => (
-              <div key={group.label}>
-                <p className="sidebar-caption">{group.label}</p>
-                <ul className="list-unstyled d-grid gap-1 mb-0">
-                  {group.items.map((item) => (
-                    <li key={item.href}>
-                      <a
-                        href={item.href}
-                        className={`sidebar-link ${item.href === activeHref ? 'active' : ''}`}
-                        aria-current={item.href === activeHref ? 'page' : undefined}
-                        onClick={(event) => selectLink(event, item.href)}
-                      >
-                        {item.icon}
-                        {item.label}
-                        {Boolean(item.badge) && <span className="nav-count">{item.badge}</span>}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-        </nav>
-        <div className="sidebar-timezone">
-          <span>{labels.connection ?? labels.timezone}</span>
-          <strong>Africa/Casablanca</strong>
-        </div>
-      </div>
-    );
   }
 
   return (
@@ -151,7 +104,14 @@ export default function AppLayout({
           }
         }}
       >
-        {renderSidebar()}
+        <Sidebar
+          items={navigation}
+          activeHref={activeHref}
+          homeHref={homeHref}
+          onHome={onSelect ? () => navigate(homeHref) : undefined}
+          onLinkClick={selectLink}
+          labels={labels}
+        />
       </aside>
       <main id={`${id}-main`} className="layout-main" tabIndex={-1}>
         {children}

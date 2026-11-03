@@ -804,3 +804,151 @@ textarea.form-control.is-invalid:dir(rtl) {
     font-weight: 700;
   }
 }
+
+.filters-card {
+  margin-bottom: 18px;
+}
+
+.filters-card .card-body {
+  padding: 14px 18px;
+}
+
+.filters-card .form-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.table-footer .form-select {
+  width: auto;
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.page-link {
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.page-link:hover,
+.page-link:focus {
+  color: var(--color-primary-hover);
+  background: var(--color-primary-soft);
+}
+
+.page-link.active {
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.page-link:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-background);
+  cursor: default;
+}
+
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.filter-tabs button {
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 2px solid var(--color-transparent);
+  background: var(--color-transparent);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.filter-tabs button[aria-pressed='true'] {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.applicant {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.applicant:last-child {
+  border-bottom: 0;
+}
+
+.applicant-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.applicant-info p {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.review-actions {
+  display: grid;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .mobile-record {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+  }
+
+  .mobile-record-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mobile-record h3 {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+
+  .mobile-record p {
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+
+  .filters-card .card-body {
+    padding: 14px;
+  }
+}
