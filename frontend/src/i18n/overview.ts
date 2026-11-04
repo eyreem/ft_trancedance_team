@@ -115,7 +115,11 @@ const ar: OverviewText = {
   studyRoomA: 'قاعة الدراسة أ',
 };
 
-export const overviewText: Record<OverviewLanguage, OverviewText> = { en, fr, ar };
+export const overviewText: Record<OverviewLanguage, OverviewText> = {
+  en,
+  fr,
+  ar,
+};
 export const overviewLocales: Record<OverviewLanguage, string> = {
   en: 'en-GB',
   fr: 'fr-FR',

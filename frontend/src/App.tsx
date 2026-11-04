@@ -1,5 +1,5 @@
-import Users from './pages/admin/Users';
+import Reservations from './pages/admin/Reservations';
 
 export default function App() {
-  return <Users />;
+  return <Reservations />;
 }

@@ -10,11 +10,11 @@ import {
   StatusBadge,
   Table,
 } from '../../components';
-import useAdminLanguage from '../../hooks/useAdminLanguage';
 import { adminText } from '../../i18n/admin';
-import AdminLayout from '../../layouts/AdminLayout';
-import { previewUsers } from '../../preview/adminData';
-import type { AdminUser, PageProps } from '../../types/admin';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import { useAdminLanguage } from './adminHelpers';
+import { previewUsers } from './adminData';
+import type { AdminUser } from './adminData';
 
 type Props = PageProps & {
   users?: AdminUser[];
@@ -29,15 +29,17 @@ const badges = {
   suspended: 'Suspended',
 } as const;
 
-export default function Users({
-  language: providedLanguage,
-  onLanguageChange,
-  users,
-  onCreate,
-  onEdit,
-  onActivity,
-  ...pageProps
-}: Props = {}) {
+export default function Users(properties: Props = {}) {
+  const {
+    language: providedLanguage,
+    onLanguageChange,
+    users,
+    onCreate,
+    onEdit,
+    onActivity,
+    ...pageProps
+  } = properties;
+
   const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
   const text = adminText[language];
   const [query, setQuery] = useState('');
@@ -45,23 +47,25 @@ export default function Users({
   const [role, setRole] = useState('');
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
-  const search = query.trim().toLocaleLowerCase(language);
-  const filtered = (users ?? previewUsers).filter(
-    (user) =>
-      (!status || user.status === status) &&
-      (!role || user.role === role) &&
-      `${user.name} ${user.email}`.toLocaleLowerCase(language).includes(search),
-  );
-  filtered.sort((a, b) =>
-    sort === 'name'
-      ? a.name.localeCompare(b.name, language)
-      : b.createdAt.localeCompare(a.createdAt),
-  );
+  const searchText = query.trim().toLocaleLowerCase(language);
+  const filtered = (users ?? previewUsers).filter((user) => {
+    const matchesStatus = status === '' || user.status === status;
+    const matchesRole = role === '' || user.role === role;
+    const userText = `${user.name} ${user.email}`.toLocaleLowerCase(language);
+    const matchesSearch = userText.includes(searchText);
+
+    return matchesStatus && matchesRole && matchesSearch;
+  });
+
+  filtered.sort((firstUser, secondUser) => {
+    if (sort === 'name') {
+      return firstUser.name.localeCompare(secondUser.name, language);
+    }
+
+    return secondUser.createdAt.localeCompare(firstUser.createdAt);
+  });
   const totalPages = Math.ceil(filtered.length / 5);
   const currentPage = Math.min(page, Math.max(1, totalPages));
-  const pageNumbers = [...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages])]
-    .filter((value) => value >= 1 && value <= totalPages)
-    .sort((a, b) => a - b);
   const rows = filtered.slice((currentPage - 1) * 5, currentPage * 5);
   const number = new Intl.NumberFormat(language);
   const showing = text.showing
@@ -185,8 +189,16 @@ export default function Users({
                 </strong>
               ),
             },
-            { key: 'email', header: text.email, render: (user) => <bdi>{user.email}</bdi> },
-            { key: 'role', header: text.role, render: (user) => text[user.role] },
+            {
+              key: 'email',
+              header: text.email,
+              render: (user) => <bdi>{user.email}</bdi>,
+            },
+            {
+              key: 'role',
+              header: text.role,
+              render: (user) => text[user.role],
+            },
             {
               key: 'status',
               header: text.status,
@@ -194,7 +206,11 @@ export default function Users({
                 <StatusBadge variant={badges[user.status]}>{text[user.status]}</StatusBadge>
               ),
             },
-            { key: 'actions', header: text.actions, render: actions },
+            {
+              key: 'actions',
+              header: text.actions,
+              render: actions,
+            },
           ]}
         />
       </Card>
@@ -225,24 +241,11 @@ export default function Users({
                   {text.previous}
                 </button>
               </li>
-              {pageNumbers.map((value, index) => (
-                <li className="page-item d-flex gap-1" key={value}>
-                  {index > 0 && value - pageNumbers[index - 1] > 1 && (
-                    <span className="page-link border-0" aria-hidden="true">
-                      …
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className={`page-link ${value === currentPage ? 'active' : ''}`}
-                    aria-label={`${text.page} ${number.format(value)}`}
-                    aria-current={value === currentPage ? 'page' : undefined}
-                    onClick={() => setPage(value)}
-                  >
-                    {number.format(value)}
-                  </button>
-                </li>
-              ))}
+              <li className="page-item">
+                <span className="page-link" aria-current="page">
+                  {text.page} {number.format(currentPage)} / {number.format(totalPages)}
+                </span>
+              </li>
               <li className="page-item">
                 <button
                   type="button"

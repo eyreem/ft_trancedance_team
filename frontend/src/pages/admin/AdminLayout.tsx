@@ -1,9 +1,39 @@
 import type { ReactNode } from 'react';
-import { Alert, AppLayout, Avatar, Button, Card, Icon, PageHeader, Spinner } from '../components';
-import type { NavigationItem } from '../components/AppLayout';
-import { adminText } from '../i18n/admin';
-import { overviewText } from '../i18n/overview';
-import type { AdminSection, PageProps } from '../types/admin';
+import {
+  Alert,
+  AppLayout,
+  Avatar,
+  Button,
+  Card,
+  Icon,
+  PageHeader,
+  Spinner,
+} from '../../components';
+import type { NavigationItem } from '../../components/AppLayout';
+import { adminText } from '../../i18n/admin';
+import { overviewText } from '../../i18n/overview';
+import type { OverviewLanguage } from '../../i18n/overview';
+
+export type AdminSection =
+  | 'overview'
+  | 'applications'
+  | 'users'
+  | 'rooms'
+  | 'reservations'
+  | 'analytics'
+  | 'importExport'
+  | 'notifications';
+
+export type PageProps = {
+  language?: OverviewLanguage;
+  onLanguageChange?: (language: OverviewLanguage) => void;
+  onNavigate?: (page: AdminSection) => void;
+  pendingApplications?: number;
+  loading?: boolean;
+  error?: string;
+  preview?: boolean;
+  onRetry?: () => void;
+};
 
 type AdminLayoutProps = PageProps & {
   activePage: AdminSection;
@@ -17,25 +47,27 @@ type AdminLayoutProps = PageProps & {
   children: ReactNode;
 };
 
-export default function AdminLayout({
-  activePage,
-  language = 'en',
-  onNavigate,
-  onLanguageChange,
-  pendingApplications,
-  title,
-  description,
-  actions,
-  children,
-  loading = false,
-  error,
-  actionError,
-  preview = false,
-  loadingLabel,
-  errorTitle,
-  note,
-  onRetry,
-}: AdminLayoutProps) {
+export default function AdminLayout(properties: AdminLayoutProps) {
+  const {
+    activePage,
+    language = 'en',
+    onNavigate,
+    onLanguageChange,
+    pendingApplications,
+    title,
+    description,
+    actions,
+    children,
+    loading = false,
+    error,
+    actionError,
+    preview = false,
+    loadingLabel,
+    errorTitle,
+    note,
+    onRetry,
+  } = properties;
+
   const text = adminText[language];
 
   const navigation: (NavigationItem & { id: AdminSection })[] = [
@@ -52,9 +84,14 @@ export default function AdminLayout({
       label: text.navApplications,
       icon: <Icon name="applications" />,
       badge: pendingApplications,
+    },
+    {
+      id: 'users',
+      href: '#users',
+      label: text.people,
+      icon: <Icon name="people" />,
       mobile: true,
     },
-    { id: 'users', href: '#users', label: text.people, icon: <Icon name="people" />, mobile: true },
     {
       id: 'rooms',
       href: '#rooms',
@@ -62,12 +99,72 @@ export default function AdminLayout({
       icon: <Icon name="rooms" />,
       mobile: true,
     },
+    {
+      id: 'reservations',
+      href: '#reservations',
+      label: text.reservations,
+      icon: <Icon name="reservations" />,
+      mobile: true,
+    },
+    {
+      id: 'analytics',
+      href: '#analytics',
+      label: text.reports,
+      icon: <Icon name="reports" />,
+    },
+    {
+      id: 'importExport',
+      href: '#importExport',
+      label: text.imports,
+      icon: <Icon name="imports" />,
+      group: 'tools',
+    },
+    {
+      id: 'notifications',
+      href: '#notifications',
+      label: text.navNotifications,
+      icon: <Icon name="bell" />,
+      group: 'tools',
+    },
   ];
   const currentPage = navigation.find((item) => item.id === activePage);
 
   function selectPage(href: string) {
     const item = navigation.find((item) => item.href === href);
-    if (item) onNavigate?.(item.id);
+    if (item) {
+      onNavigate?.(item.id);
+    }
+  }
+
+  let pageContent: ReactNode;
+  if (loading) {
+    pageContent = (
+      <Card>
+        <Spinner label={loadingLabel ?? text.loading} />
+      </Card>
+    );
+  } else if (error) {
+    pageContent = (
+      <Alert variant="danger">
+        <h2 className="h6">{errorTitle ?? text.loadError}</h2>
+        <p>{error}</p>
+        {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
+      </Alert>
+    );
+  } else {
+    pageContent = (
+      <>
+        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {children}
+        {note ??
+          (preview && (
+            <p className="preview-note" role="status">
+              <strong>{text.preview}</strong>
+              {text.previewHint}
+            </p>
+          ))}
+      </>
+    );
   }
 
   return (
@@ -121,29 +218,7 @@ export default function AdminLayout({
           description={description}
           actions={actions && <fieldset disabled={loading || Boolean(error)}>{actions}</fieldset>}
         />
-        {loading ? (
-          <Card>
-            <Spinner label={loadingLabel ?? text.loading} />
-          </Card>
-        ) : error ? (
-          <Alert variant="danger">
-            <h2 className="h6">{errorTitle ?? text.loadError}</h2>
-            <p>{error}</p>
-            {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
-          </Alert>
-        ) : (
-          <>
-            {actionError && <Alert variant="danger">{actionError}</Alert>}
-            {children}
-            {note ??
-              (preview && (
-                <p className="preview-note" role="status">
-                  <strong>{text.preview}</strong>
-                  {text.previewHint}
-                </p>
-              ))}
-          </>
-        )}
+        {pageContent}
       </section>
     </AppLayout>
   );

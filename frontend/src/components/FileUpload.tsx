@@ -14,17 +14,19 @@ type FileUploadProps = {
 
 type FileError = { name: string; reason: 'type' | 'size' };
 
-export default function FileUpload({
-  id,
-  label,
-  onFilesChange,
-  accept = '.png,.jpg,.jpeg,.pdf',
-  maxSizeMB = 5,
-  multiple = false,
-  disabled = false,
-  helpText,
-  errorMessages,
-}: FileUploadProps) {
+export default function FileUpload(properties: FileUploadProps) {
+  const {
+    id,
+    label,
+    onFilesChange,
+    accept = '.png,.jpg,.jpeg,.pdf',
+    maxSizeMB = 5,
+    multiple = false,
+    disabled = false,
+    helpText,
+    errorMessages,
+  } = properties;
+
   const [error, setError] = useState<FileError | null>(null);
   const messages = errorMessages ?? {
     type: 'Choose a supported file type.',
@@ -39,8 +41,12 @@ export default function FileUpload({
     return (
       rules.length === 0 ||
       rules.some((rule) => {
-        if (rule.startsWith('.')) return file.name.toLowerCase().endsWith(rule);
-        if (rule.endsWith('/*')) return file.type.toLowerCase().startsWith(rule.slice(0, -1));
+        if (rule.startsWith('.')) {
+          return file.name.toLowerCase().endsWith(rule);
+        }
+        if (rule.endsWith('/*')) {
+          return file.type.toLowerCase().startsWith(rule.slice(0, -1));
+        }
         return file.type.toLowerCase() === rule;
       })
     );
@@ -51,8 +57,11 @@ export default function FileUpload({
 
     for (const file of files) {
       let reason: FileError['reason'] | null = null;
-      if (file.size > maxSizeMB * 1024 * 1024) reason = 'size';
-      else if (!supports(file)) reason = 'type';
+      if (file.size > maxSizeMB * 1024 * 1024) {
+        reason = 'size';
+      } else if (!supports(file)) {
+        reason = 'type';
+      }
 
       if (reason) {
         setError({ name: file.name, reason });

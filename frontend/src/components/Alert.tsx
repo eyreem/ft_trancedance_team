@@ -12,7 +12,9 @@ const variantClasses = {
   danger: 'alert-danger',
 };
 
-export default function Alert({ children, variant = 'info' }: AlertProps) {
+export default function Alert(properties: AlertProps) {
+  const { children, variant = 'info' } = properties;
+
   return (
     <div
       className={`alert ${variantClasses[variant]}`}

@@ -1,26 +1,28 @@
 import { BarChart, Button, Card, EmptyState, Icon, StatCard } from '../../components';
 import { overviewLocales, overviewText } from '../../i18n/overview';
-import AdminLayout from '../../layouts/AdminLayout';
-import useAdminLanguage from '../../hooks/useAdminLanguage';
-import { getOverviewPreviewData } from '../../preview/overviewData';
-import type { OverviewData, PageProps } from '../../types/admin';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import { useAdminLanguage, dateKey } from './adminHelpers';
+import { getOverviewPreviewData } from './adminData';
+import type { OverviewData } from './adminData';
 
 const timezone = 'Africa/Casablanca';
 
-export type { OverviewData } from '../../types/admin';
+export type { OverviewData } from './adminData';
 
 type OverviewProps = PageProps & {
   data?: OverviewData;
   onReviewRequests?: () => void;
 };
 
-export default function Overview({
-  language: providedLanguage,
-  onLanguageChange,
-  data,
-  onReviewRequests,
-  ...page
-}: OverviewProps = {}) {
+export default function Overview(properties: OverviewProps = {}) {
+  const {
+    language: providedLanguage,
+    onLanguageChange,
+    data,
+    onReviewRequests,
+    ...page
+  } = properties;
+
   const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
   const summary = data ?? getOverviewPreviewData(language);
   const preview = page.preview ?? data === undefined;
@@ -34,17 +36,14 @@ export default function Overview({
     month: 'long',
     year: 'numeric',
   });
-  const day = new Intl.DateTimeFormat(locale, { timeZone: timezone, weekday: 'short' });
+  const day = new Intl.DateTimeFormat(locale, {
+    timeZone: timezone,
+    weekday: 'short',
+  });
   const shortDate = new Intl.DateTimeFormat(locale, {
     timeZone: timezone,
     day: 'numeric',
     month: 'short',
-  });
-  const calendarDate = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
   });
   const time = new Intl.DateTimeFormat(locale, {
     timeZone: timezone,
@@ -91,8 +90,7 @@ export default function Overview({
     .filter(Boolean)
     .join(' · ');
   const currentDayIndex = summary.dailyBookings.findIndex(
-    (item) =>
-      calendarDate.format(new Date(item.date)) === calendarDate.format(new Date(summary.date)),
+    (item) => dateKey(item.date) === dateKey(summary.date),
   );
 
   return (
@@ -188,8 +186,8 @@ export default function Overview({
                       <h3 className="h6 fw-semibold mb-1">{session.room}</h3>
                       <p className="small text-secondary mb-0">
                         <bdi>{session.student}</bdi>
-                        {calendarDate.format(new Date(session.startsAt)) !==
-                          calendarDate.format(new Date(session.endsAt)) && ` · ${text.nextDay}`}
+                        {dateKey(session.startsAt) !== dateKey(session.endsAt) &&
+                          ` · ${text.nextDay}`}
                       </p>
                     </div>
                   </li>

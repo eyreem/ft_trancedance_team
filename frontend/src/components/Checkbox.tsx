@@ -5,13 +5,9 @@ type CheckboxProps = Omit<ComponentPropsWithoutRef<'input'>, 'type' | 'children'
   label: ReactNode;
 };
 
-export default function Checkbox({
-  id,
-  label,
-  name = id,
-  className = '',
-  ...props
-}: CheckboxProps) {
+export default function Checkbox(properties: CheckboxProps) {
+  const { id, label, name = id, className = '', ...props } = properties;
+
   return (
     <div className="form-check">
       <input

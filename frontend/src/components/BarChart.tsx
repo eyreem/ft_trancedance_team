@@ -13,20 +13,24 @@ type BarChartProps = {
   onSelect?: (index: number) => void;
 };
 
-export default function BarChart({
-  title,
-  items,
-  emptyMessage = 'No chart data yet.',
-  formatValue = String,
-  highlightIndex,
-  badge,
-  selectedIndex,
-  onSelect,
-}: BarChartProps) {
+export default function BarChart(properties: BarChartProps) {
+  const {
+    title,
+    items,
+    emptyMessage = 'No chart data yet.',
+    formatValue = String,
+    highlightIndex,
+    badge,
+    selectedIndex,
+    onSelect,
+  } = properties;
+
   const id = useId();
   const values = items.map((item) => (Number.isFinite(item.value) ? Math.max(0, item.value) : 0));
   const max = Math.max(1, ...values);
-  if (!items.length) return <EmptyState title={emptyMessage} />;
+  if (!items.length) {
+    return <EmptyState title={emptyMessage} />;
+  }
   const width = Math.max(420, items.length * 64);
   const step = (width - 40) / items.length;
   return (

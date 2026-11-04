@@ -952,3 +952,14 @@ textarea.form-control.is-invalid:dir(rtl) {
     padding: 14px;
   }
 }
+
+.notification-item {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.notification-item.is-unread {
+  border-inline-start: 4px solid var(--color-primary);
+}

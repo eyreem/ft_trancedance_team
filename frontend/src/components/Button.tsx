@@ -14,15 +14,17 @@ const variantClasses = {
   link: 'btn-link',
 };
 
-export default function Button({
-  children,
-  variant = 'primary',
-  type = 'button',
-  className = '',
-  disabled,
-  loading = false,
-  ...props
-}: ButtonProps) {
+export default function Button(properties: ButtonProps) {
+  const {
+    children,
+    variant = 'primary',
+    type = 'button',
+    className = '',
+    disabled,
+    loading = false,
+    ...props
+  } = properties;
+
   return (
     <button
       {...props}
