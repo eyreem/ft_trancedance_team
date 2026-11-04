@@ -44,6 +44,53 @@ export type OverviewData = {
 
 export type RoomInput = Omit<AdminRoom, 'id'>;
 export type UserInput = Pick<AdminUser, 'name' | 'email' | 'role' | 'status'>;
+export type RoomFile = {
+  id: string;
+  roomId: string;
+  name: string;
+  type: string;
+  size: number;
+  url?: string;
+};
+export type DisableRoomDecision = {
+  active: boolean;
+  cancelExisting: boolean;
+  reason: string;
+};
+export type ApiScope = 'rooms:read' | 'rooms:write' | 'bookings:read' | 'bookings:write';
+export type ApiKey = {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: ApiScope[];
+  expiresAt: string;
+  lastUsedAt?: string;
+  revoked: boolean;
+};
+export type ApiKeyInput = Pick<ApiKey, 'name' | 'scopes' | 'expiresAt'>;
+export type CreatedApiKey = { record: ApiKey; secret: string };
+
+export const previewFiles: RoomFile[] = [
+  { id: 'f1', roomId: 'r1', name: 'room-guide.pdf', type: 'application/pdf', size: 246000 },
+];
+export const previewKeys: ApiKey[] = [
+  {
+    id: 'k1',
+    name: 'Campus display',
+    prefix: 'preview_display',
+    scopes: ['rooms:read'],
+    expiresAt: '2027-01-01',
+    revoked: false,
+  },
+  {
+    id: 'k2',
+    name: 'Booking integration',
+    prefix: 'preview_booking',
+    scopes: ['rooms:read', 'bookings:read'],
+    expiresAt: '2027-01-01',
+    revoked: true,
+  },
+];
 
 export type Reservation = {
   id: string;

@@ -997,3 +997,27 @@ textarea.form-control.is-invalid:dir(rtl) {
 .utilization-item .bookit-progress {
   height: 5px;
 }
+
+.key-result {
+  max-width: 700px;
+}
+
+.policy-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.policy-option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.decision-card {
+  max-width: 740px;
+}

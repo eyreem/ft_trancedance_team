@@ -22,6 +22,7 @@ export type AdminSection =
   | 'reservations'
   | 'analytics'
   | 'importExport'
+  | 'apiAccess'
   | 'notifications';
 
 export type PageProps = {
@@ -117,6 +118,13 @@ export default function AdminLayout(properties: AdminLayoutProps) {
       href: '#importExport',
       label: text.imports,
       icon: <Icon name="imports" />,
+      group: 'tools',
+    },
+    {
+      id: 'apiAccess',
+      href: '#apiAccess',
+      label: text.apiAccess,
+      icon: <Icon name="key" />,
       group: 'tools',
     },
     {
