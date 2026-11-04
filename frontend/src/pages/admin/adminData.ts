@@ -43,6 +43,7 @@ export type OverviewData = {
 };
 
 export type RoomInput = Omit<AdminRoom, 'id'>;
+export type UserInput = Pick<AdminUser, 'name' | 'email' | 'role' | 'status'>;
 
 export type Reservation = {
   id: string;

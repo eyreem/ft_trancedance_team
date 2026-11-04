@@ -5,6 +5,17 @@ import { overviewLocales } from '../../i18n/overview';
 
 export const campusTimezone = 'Africa/Casablanca';
 
+export function useNow() {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return now;
+}
+
 export function formatDate(value: string, language: AdminLanguage) {
   const date = new Date(value.length === 10 ? `${value}T12:00:00Z` : value);
   if (!Number.isFinite(date.getTime())) {
