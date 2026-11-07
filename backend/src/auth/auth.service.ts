@@ -1,13 +1,25 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import bcrypt from 'bcrypt';
+import { createHash, randomBytes } from 'node:crypto';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { UserResponseDto } from '../common/errors/user-response.dto.js';
+import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { PrismaService } from '../prisma.service.js';
 
 const BCRYPT_ROUNDS = 12;
+export const SESSION_COOKIE_NAME = 'sid';
+const sessionTtlDays = Number.parseInt(process.env.SESSION_TTL_DAYS ?? '7', 10);
+export const SESSION_TTL_MS =
+  (Number.isFinite(sessionTtlDays) && sessionTtlDays > 0
+    ? sessionTtlDays
+    : 7) *
+  24 *
+  60 *
+  60 *
+  1000;
 
 @Injectable()
 export class AuthService {
@@ -66,5 +78,104 @@ export class AuthService {
 
       throw error;
     }
+  }
+
+  async login(dto: LoginDto): Promise<{ user: UserResponseDto; token: string }> {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+
+    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new AppException(
+        401,
+        ErrorCode.INVALID_CREDENTIALS,
+        'Invalid email or password',
+      );
+    }
+
+    if (user.status === 'PENDING') {
+      throw new AppException(
+        403,
+        ErrorCode.ACCOUNT_PENDING,
+        'Account is pending approval',
+      );
+    }
+
+    if (user.status === 'SUSPENDED') {
+      throw new AppException(
+        403,
+        ErrorCode.ACCOUNT_SUSPENDED,
+        'Account is suspended',
+      );
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    await this.prisma.session.create({
+      data: {
+        tokenHash: this.hashToken(token),
+        userId: user.id,
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+      },
+    });
+
+    return { token, user: this.toUserResponse(user) };
+  }
+
+  async findUserBySessionToken(token: string): Promise<UserResponseDto> {
+    const session = await this.prisma.session.findUnique({
+      where: { tokenHash: this.hashToken(token) },
+      include: { user: true },
+    });
+
+    if (!session || session.expiresAt <= new Date()) {
+      if (session) {
+        await this.prisma.session.delete({ where: { id: session.id } });
+      }
+      throw new AppException(
+        401,
+        ErrorCode.UNAUTHENTICATED,
+        'Authentication required',
+      );
+    }
+
+    if (session.user.status !== 'APPROVED') {
+      throw new AppException(
+        401,
+        ErrorCode.UNAUTHENTICATED,
+        'Authentication required',
+      );
+    }
+
+    return this.toUserResponse(session.user);
+  }
+
+  async logout(token: string | undefined): Promise<void> {
+    if (!token) {
+      return;
+    }
+
+    await this.prisma.session.deleteMany({
+      where: { tokenHash: this.hashToken(token) },
+    });
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
+  private toUserResponse(user: {
+    id: string;
+    email: string;
+    role: string;
+    status: string;
+    createdAt: Date;
+  }): UserResponseDto {
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      createdAt: user.createdAt.toISOString(),
+    };
   }
 }

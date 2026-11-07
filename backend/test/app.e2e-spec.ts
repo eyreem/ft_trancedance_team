@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
+import { PrismaService } from './../src/prisma.service.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -98,6 +99,57 @@ describe('AppController (e2e)', () => {
             expect.objectContaining({ field: 'password', rule: 'minLength' }),
           ]),
         );
+      });
+  });
+
+  it('creates a session, resolves it, and invalidates it on logout', async () => {
+        const email = `login-${Date.now()}@example.com`;
+        const password = 'StrongPassword123!';
+        const agent = request.agent(app.getHttpServer());
+        const prisma = app.get(PrismaService);
+
+        await request(app.getHttpServer())
+          .post('/auth/register')
+          .send({ email, password })
+          .expect(201);
+        await prisma.user.update({
+          where: { email },
+          data: { status: 'APPROVED' },
+        });
+
+        await agent
+          .post('/auth/login')
+          .send({ email, password })
+          .expect(200)
+          .expect((response) => {
+            expect(response.headers['set-cookie']).toEqual(
+              expect.arrayContaining([expect.stringContaining('sid=')]),
+            );
+            expect(response.body).toMatchObject({ email, status: 'APPROVED' });
+            expect(response.body.password).toBeUndefined();
+          });
+
+        await agent
+          .get('/auth/me')
+          .expect(200)
+          .expect((response) => expect(response.body.email).toBe(email));
+
+        await agent.post('/auth/logout').expect(200, { success: true });
+        await agent.get('/auth/me').expect(401);
+  });
+
+  it('rejects unknown emails and wrong passwords', async () => {
+        const email = `invalid-login-${Date.now()}@example.com`;
+
+        await request(app.getHttpServer())
+          .post('/auth/login')
+          .send({ email, password: 'WrongPassword123!' })
+          .expect(401)
+          .expect((response) => {
+            expect(response.body).toMatchObject({
+              code: 'INVALID_CREDENTIALS',
+              message: 'Invalid email or password',
+          });
       });
   });
 

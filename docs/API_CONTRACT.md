@@ -58,6 +58,34 @@ The application uses server-side session authentication.
 
 The backend must clear the cookie when the user logs out.
 
+### 2.3 Authentication Endpoints
+
+#### `POST /auth/login`
+
+Accepts `{ "email": "student@example.com", "password": "..." }`. The backend
+normalizes the email, verifies the bcrypt password hash, rejects pending or
+suspended accounts, stores only a SHA-256 hash of a random session token, and
+sets the opaque token in the `sid` cookie. Successful responses return the safe
+user object without a password or session identifier.
+
+Unknown emails and incorrect passwords return `401 INVALID_CREDENTIALS`.
+Pending and suspended accounts return `403` with `ACCOUNT_PENDING` or
+`ACCOUNT_SUSPENDED`.
+
+#### `GET /auth/me`
+
+Reads the `sid` cookie, hashes the token, checks the database session and its
+expiration, and returns the authenticated user. Missing, invalid, expired, or
+otherwise unusable sessions return `401 UNAUTHENTICATED`.
+
+#### `POST /auth/logout`
+
+Invalidates the current database session when present, clears the `sid` cookie,
+and returns `{ "success": true }`. Logout is safe to repeat.
+
+The session lifetime is configured with `SESSION_TTL_DAYS` and defaults to
+seven days. `Secure` is enabled automatically when `NODE_ENV=production`.
+
 ### 2.3 Frontend Requirements
 
 Frontend developers must include credentials in authenticated requests.
@@ -83,7 +111,8 @@ axios.get('/auth/me', {
 
 The backend must:
 
-- Allow the configured frontend origin.
+- Allow the configured frontend origin from `FRONTEND_ORIGIN` (default:
+  `http://localhost:5174`).
 - Enable credentials.
 - Never combine `Access-Control-Allow-Credentials: true` with a wildcard origin (`*`).
 - Configure allowed methods and headers appropriately.
