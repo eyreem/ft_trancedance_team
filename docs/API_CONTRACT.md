@@ -1,0 +1,507 @@
+# Transcendence Booking System – API Contract
+
+**Version:** 1.0  
+**Status:** Draft – Pending Frontend Approval  
+**Backend:** NestJS  
+**API Documentation:** Swagger / OpenAPI (`/api`)  
+**API Base URL:** `/`
+
+This document defines the API contract between the backend and frontend teams. It specifies request and response structures, authentication requirements, validation rules, HTTP status codes, and standardized error responses.
+
+The contract must be reviewed and approved by both teams before implementation. Once implemented, Swagger/OpenAPI should reflect the actual API behavior and remain the technical source of truth.
+
+---
+
+## 1. General Conventions
+
+- All API requests and responses use JSON unless otherwise specified.
+- Request header: `Content-Type: application/json`.
+- Response header: `Content-Type: application/json`.
+- HTTP status codes follow REST conventions.
+- All errors follow the standardized error format defined in Section 6.
+- All timestamps use ISO 8601 format in UTC.
+- API endpoint paths are lowercase.
+- Authentication uses server-side sessions stored in the database.
+- Passwords and session identifiers must never be exposed in API response bodies.
+
+### Base URLs
+
+| Purpose | Path |
+|---|---|
+| API Base URL | `/` |
+| Swagger UI | `/api` |
+| Health Check | `/health` |
+
+---
+
+## 2. Authentication & Session Management
+
+### 2.1 Authentication Strategy
+
+The application uses server-side session authentication.
+
+- Sessions are stored server-side in the database.
+- Each session is identified by an opaque, randomly generated session identifier.
+- The session identifier is sent to the browser through an HTTP cookie.
+- The frontend must never read, store, or manually manage the session identifier.
+
+### 2.2 Session Cookie
+
+| Property | Value |
+|---|---|
+| Cookie name | `sid` |
+| HttpOnly | `true` |
+| Secure | `true` in production (HTTPS) |
+| SameSite | `Lax` |
+| Path | `/` |
+| Max-Age | Defined by backend session configuration |
+
+The backend must clear the cookie when the user logs out.
+
+### 2.3 Frontend Requirements
+
+Frontend developers must include credentials in authenticated requests.
+
+**Fetch:**
+
+```javascript
+fetch('/auth/me', {
+  method: 'GET',
+  credentials: 'include'
+});
+```
+
+**Axios:**
+
+```javascript
+axios.get('/auth/me', {
+  withCredentials: true
+});
+```
+
+### 2.4 CORS
+
+The backend must:
+
+- Allow the configured frontend origin.
+- Enable credentials.
+- Never combine `Access-Control-Allow-Credentials: true` with a wildcard origin (`*`).
+- Configure allowed methods and headers appropriately.
+
+**Security note:** If frontend and backend are deployed on different sites, cookie and CSRF protection settings must be reviewed. SameSite=Lax alone is not a complete CSRF protection strategy.
+
+---
+
+## 3. Data Models & Types
+
+### 3.1 User Status
+
+| Value | Description |
+|---|---|
+| `PENDING` | Account registered and waiting for admin approval. Cannot log in. |
+| `APPROVED` | Account approved and active. Can log in. |
+| `SUSPENDED` | Account suspended by an administrator. Cannot log in. |
+
+### 3.2 User Roles
+
+| Value | Description |
+|---|---|
+| `STUDENT` | Default role assigned during registration. |
+| Other roles | Assigned and managed by the backend/admins. |
+
+The frontend must never assign its own user roles or account statuses.
+
+### 3.3 User Response Object
+
+The following structure represents a user returned by the API:
+
+```json
+{
+  "id": "uuid",
+  "email": "student@example.com",
+  "role": "STUDENT",
+  "status": "APPROVED",
+  "createdAt": "2026-11-01T18:00:00.000Z"
+}
+```
+
+**Security rules:**
+
+- `passwordHash` must never be returned.
+- Plain-text passwords must never be stored.
+- Internal session information must never be returned.
+- User objects must follow the same structure across endpoints unless explicitly documented otherwise.
+
+---
+
+## 4. API Endpoints
+
+### 4.1 Health Check
+
+**Method:** `GET`
+
+**Endpoint:** `/health`
+
+**Authentication:** Not required.
+
+**Success:** `200 OK`
+
+Response:
+
+```json
+{
+  "status": "ok",
+  "service": "backend"
+}
+```
+
+### 4.2 Register
+
+**Method:** `POST`
+
+**Endpoint:** `/auth/register`
+
+**Authentication:** Not required.
+
+**Description:** Creates a new student account.
+
+**Request Body:**
+
+```json
+{
+  "email": "student@example.com",
+  "password": "StrongPassword123!"
+}
+```
+
+**Success:** `201 Created`
+
+Response:
+
+```json
+{
+  "id": "uuid",
+  "email": "student@example.com",
+  "role": "STUDENT",
+  "status": "PENDING",
+  "createdAt": "2026-11-01T18:00:00.000Z"
+}
+```
+
+**Business rules:**
+
+- New accounts are created with the `STUDENT` role.
+- New accounts receive the `PENDING` status.
+- Registration does not automatically create an authenticated session.
+- Email addresses must be unique.
+- Passwords must be hashed server-side.
+
+**Possible errors:**
+
+| HTTP | Error Code |
+|---|---|
+| 400 | `VALIDATION_ERROR` |
+| 409 | `EMAIL_ALREADY_EXISTS` |
+
+### 4.3 Login
+
+**Method:** `POST`
+
+**Endpoint:** `/auth/login`
+
+**Authentication:** Not required.
+
+**Description:** Authenticates a user and creates a server-side session.
+
+**Request Body:**
+
+```json
+{
+  "email": "student@example.com",
+  "password": "StrongPassword123!"
+}
+```
+
+**Success:** `200 OK`
+
+Response header:
+
+```http
+Set-Cookie: sid=<session-id>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+Response body:
+
+```json
+{
+  "user": {
+    "id": "uuid",
+    "email": "student@example.com",
+    "role": "STUDENT",
+    "status": "APPROVED",
+    "createdAt": "2026-11-01T18:00:00.000Z"
+  }
+}
+```
+
+**Business rules:**
+
+- Only `APPROVED` accounts can log in.
+- `PENDING` accounts cannot log in.
+- `SUSPENDED` accounts cannot log in.
+- A successful login creates a new server-side session.
+- The session identifier is delivered through an HttpOnly cookie.
+- The backend must not reveal whether an email exists when credentials are invalid.
+
+**Possible errors:**
+
+| HTTP | Error Code | Description |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Invalid request data |
+| 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
+| 403 | `ACCOUNT_PENDING` | Account awaiting approval |
+| 403 | `ACCOUNT_SUSPENDED` | Account suspended |
+
+### 4.4 Logout
+
+**Method:** `POST`
+
+**Endpoint:** `/auth/logout`
+
+**Authentication:** Required.
+
+**Description:** Terminates the current user session.
+
+**Success:** `204 No Content`
+
+**Behavior:**
+
+- The server invalidates and deletes the current session.
+- The `sid` cookie is cleared.
+- The response contains no body.
+
+**Possible errors:**
+
+| HTTP | Error Code |
+|---|---|
+| 401 | `UNAUTHENTICATED` |
+
+### 4.5 Get Current User
+
+**Method:** `GET`
+
+**Endpoint:** `/auth/me`
+
+**Authentication:** Required.
+
+**Description:** Returns the currently authenticated user's information.
+
+**Success:** `200 OK`
+
+Response:
+
+```json
+{
+  "id": "uuid",
+  "email": "student@example.com",
+  "role": "STUDENT",
+  "status": "APPROVED",
+  "createdAt": "2026-11-01T18:00:00.000Z"
+}
+```
+
+**Possible errors:**
+
+| HTTP | Error Code |
+|---|---|
+| 401 | `UNAUTHENTICATED` |
+
+---
+
+## 5. Validation Rules
+
+All incoming request data must be validated by the backend.
+
+### 5.1 Email
+
+| Rule | Requirement |
+|---|---|
+| Required | Yes |
+| Type | String |
+| Format | Valid email address |
+| Maximum length | 254 characters |
+| Normalization | Trimmed and lowercased |
+| Uniqueness | Must not already exist |
+
+### 5.2 Password
+
+| Rule | Requirement |
+|---|---|
+| Required | Yes |
+| Type | String |
+| Minimum length | 8 characters |
+| Maximum length | 128 characters |
+
+Passwords must be hashed server-side using a secure password hashing algorithm.
+
+The frontend must never send a password hash instead of the original password.
+
+### 5.3 Role and Status
+
+- `role` is assigned by the backend.
+- `status` is assigned by the backend.
+- Clients cannot choose or modify these fields during registration.
+- If the client sends these properties in a request where they are not allowed, the request must be rejected.
+
+### 5.4 Unknown Properties
+
+The backend must reject requests containing unexpected properties.
+
+Example:
+
+```json
+{
+  "email": "student@example.com",
+  "password": "StrongPassword123!",
+  "role": "ADMIN"
+}
+```
+
+Expected response:
+
+`400 VALIDATION_ERROR`
+
+### 5.5 Validation Behavior
+
+- Validation must happen before business logic execution.
+- Invalid input must never reach the service layer as trusted data.
+- Validation errors must follow the standardized error format.
+- Sensitive values, especially passwords, must never appear in error messages or logs.
+
+---
+
+## 6. Standard Error Response Format
+
+All API errors must follow the same response structure.
+
+**Example:**
+
+HTTP `400 Bad Request`
+
+```json
+{
+  "statusCode": 400,
+  "code": "VALIDATION_ERROR",
+  "message": "Validation failed",
+  "details": [
+    {
+      "field": "email",
+      "rule": "isEmail",
+      "message": "Invalid email format"
+    }
+  ]
+}
+```
+
+### 6.1 Error Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `statusCode` | Number | HTTP status code |
+| `code` | String | Stable machine-readable error identifier |
+| `message` | String | Human-readable error description |
+| `details` | Array | Additional validation information |
+
+### 6.2 Error Conventions
+
+- `code` is stable and must never change without an agreed API contract update.
+- Frontend logic must rely on `code`, not on `message`.
+- `message` may change without breaking frontend integrations.
+- `details` contains validation information only for `VALIDATION_ERROR`.
+- For other errors, `details` must be an empty array.
+- Internal stack traces, database errors, and sensitive information must never be exposed to clients.
+
+---
+
+## 7. Standard Error Codes
+
+| HTTP Status | Error Code | Description |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Invalid or unexpected request data |
+| 401 | `UNAUTHENTICATED` | Missing, invalid, or expired session |
+| 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
+| 403 | `ACCOUNT_PENDING` | Account waiting for approval |
+| 403 | `ACCOUNT_SUSPENDED` | Account suspended |
+| 403 | `FORBIDDEN` | Authenticated user lacks required permissions |
+| 404 | `NOT_FOUND` | Requested resource does not exist |
+| 409 | `EMAIL_ALREADY_EXISTS` | Email already registered |
+| 409 | `CONFLICT` | Request conflicts with existing resource state |
+| 500 | `INTERNAL_SERVER_ERROR` | Unexpected server-side error |
+
+---
+
+## 8. HTTP Status Code Conventions
+
+| Status | Usage |
+|---|---|
+| 200 OK | Successful request |
+| 201 Created | Resource successfully created |
+| 204 No Content | Successful request without response body |
+| 400 Bad Request | Invalid request or validation failure |
+| 401 Unauthorized | Authentication required or invalid |
+| 403 Forbidden | Authenticated but not authorized |
+| 404 Not Found | Resource not found |
+| 409 Conflict | Resource conflict |
+| 500 Internal Server Error | Unexpected server error |
+
+---
+
+## 9. Frontend / Backend Responsibilities
+
+### Backend Responsibilities
+
+- Validate all incoming requests.
+- Hash and securely store passwords.
+- Manage user sessions.
+- Enforce authentication and authorization.
+- Assign user roles and account statuses.
+- Return standardized success and error responses.
+- Maintain Swagger documentation.
+- Never expose sensitive internal data.
+
+### Frontend Responsibilities
+
+- Send requests using the documented endpoint paths and HTTP methods.
+- Send valid request bodies.
+- Include credentials in authenticated requests.
+- Handle HTTP status codes and stable error codes.
+- Display appropriate user-facing error messages.
+- Never store or read the session cookie manually.
+- Never trust frontend-provided roles or account statuses.
+
+---
+
+## 10. Pending Decisions – Frontend Team Approval
+
+The following points must be confirmed before considering this contract final:
+
+1. **Password rules:** Are minimum 8 and maximum 128 characters sufficient? Is additional complexity required?
+2. **Registration fields:** Is email and password sufficient, or do we also need first name, last name, or other information?
+3. **Account status:** Do we need a `REJECTED` status in addition to `PENDING`, `APPROVED`, and `SUSPENDED`?
+4. **Session expiration:** What should be the session lifetime and expiration policy?
+5. **CORS and cookie configuration:** Confirm frontend origin and deployment setup.
+6. **Additional endpoints:** What other endpoints does the frontend require?
+7. **Error format:** Confirm that the proposed error structure works for frontend error handling.
+8. **API base path:** Confirm whether the API should use `/` or a prefix such as `/api`.
+
+---
+
+## 11. Contract Maintenance
+
+- Changes to request or response structures must be communicated to both teams.
+- Breaking API changes require frontend/backend agreement.
+- Swagger documentation must be updated whenever the API contract changes.
+- All endpoints must be tested against their documented request, response, and error structures.
+- This document must remain consistent with the implemented API.
+
+**End of API Contract – Version 1.0 (Draft)**
