@@ -25,17 +25,43 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
-  it('validates and normalizes registration data', async () => {
+  it('registers a pending student and never returns the password', async () => {
+    const email = `student-${Date.now()}@example.com`;
+
     await request(app.getHttpServer())
       .post('/auth/register')
       .send({
-        email: '  STUDENT@EXAMPLE.COM ',
+        email: `  ${email.toUpperCase()} `,
         password: 'StrongPassword123!',
       })
-      .expect(200)
+      .expect(201)
+      .expect((response) => {
+        expect(response.body).toMatchObject({
+          email,
+          role: 'STUDENT',
+          status: 'PENDING',
+        });
+        expect(response.body.id).toEqual(expect.any(String));
+        expect(response.body.createdAt).toEqual(expect.any(String));
+        expect(response.body.password).toBeUndefined();
+        expect(response.body.passwordHash).toBeUndefined();
+      });
+  });
+
+  it('rejects duplicate email addresses', async () => {
+    const email = `duplicate-${Date.now()}@example.com`;
+    const payload = { email, password: 'StrongPassword123!' };
+
+    await request(app.getHttpServer()).post('/auth/register').send(payload).expect(201);
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(payload)
+      .expect(409)
       .expect({
-        email: 'student@example.com',
-        password: 'StrongPassword123!',
+        statusCode: 409,
+        code: 'EMAIL_ALREADY_EXISTS',
+        message: 'Email is already registered',
+        details: [],
       });
   });
 

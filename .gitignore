@@ -3,4 +3,6 @@
 !.env.example
 create_bookit_tasks.py
 node_modules
-node_modules
+dist
+tsconfig.build.tsbuildinfo
+

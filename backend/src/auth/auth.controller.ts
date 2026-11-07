@@ -6,28 +6,35 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiErrorDto } from '../common/errors/api-error.dto.js';
+import { UserResponseDto } from '../common/errors/user-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { AuthService } from './auth.service.js';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
   @Post('register')
-  @HttpCode(200)
+  @HttpCode(201)
   @ApiOperation({
-    summary: 'Validate registration data',
+    summary: 'Register a student account',
     description:
-      'Validates and normalizes registration data. Account persistence is handled by a later auth service.',
+      'Creates a pending student account after validating and hashing the password.',
   })
-  @ApiOkResponse({ type: RegisterDto })
+  @ApiCreatedResponse({ type: UserResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
-  register(@Body() dto: RegisterDto): RegisterDto {
-    return dto;
+  @ApiConflictResponse({ type: ApiErrorDto })
+  register(@Body() dto: RegisterDto): Promise<UserResponseDto> {
+    return this.authService.register(dto);
   }
 
   @Post('login')
