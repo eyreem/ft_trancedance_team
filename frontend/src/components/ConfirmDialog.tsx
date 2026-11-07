@@ -15,18 +15,20 @@ type ConfirmDialogProps = {
   closeLabel?: string;
 };
 
-export default function ConfirmDialog({
-  open,
-  title,
-  children,
-  onCancel,
-  onConfirm,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Go back',
-  busy = false,
-  confirmDisabled = false,
-  closeLabel,
-}: ConfirmDialogProps) {
+export default function ConfirmDialog(properties: ConfirmDialogProps) {
+  const {
+    open,
+    title,
+    children,
+    onCancel,
+    onConfirm,
+    confirmLabel = 'Confirm',
+    cancelLabel = 'Go back',
+    busy = false,
+    confirmDisabled = false,
+    closeLabel,
+  } = properties;
+
   return (
     <Modal
       open={open}

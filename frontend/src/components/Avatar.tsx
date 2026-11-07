@@ -1,6 +1,8 @@
 type AvatarProps = { name: string; src?: string; size?: number };
 
-export default function Avatar({ name, src, size = 36 }: AvatarProps) {
+export default function Avatar(properties: AvatarProps) {
+  const { name, src, size = 36 } = properties;
+
   const displayName = name.trim();
   const initials =
     displayName

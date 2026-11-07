@@ -21,7 +21,9 @@ const paths = {
 export type IconName = keyof typeof paths;
 type IconProps = { name: IconName; size?: number };
 
-export default function Icon({ name, size = 18 }: IconProps) {
+export default function Icon(properties: IconProps) {
+  const { name, size = 18 } = properties;
+
   return (
     <svg
       width={size}

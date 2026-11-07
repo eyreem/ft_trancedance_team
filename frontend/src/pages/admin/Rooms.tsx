@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Icon, Input, Select, StatusBadge, Table } from '../../components';
-import useAdminLanguage from '../../hooks/useAdminLanguage';
 import { adminText } from '../../i18n/admin';
 import { overviewLocales } from '../../i18n/overview';
-import AdminLayout from '../../layouts/AdminLayout';
-import { downloadCsv, downloadJson } from '../../utils/download';
-import { previewRooms } from '../../preview/adminData';
-import type { AdminRoom, PageProps } from '../../types/admin';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import { useAdminLanguage, downloadCsv, downloadJson } from './adminHelpers';
+import { previewRooms } from './adminData';
+import type { AdminRoom } from './adminData';
 
 type Props = PageProps & {
   rooms?: AdminRoom[];
@@ -17,30 +16,34 @@ type Props = PageProps & {
   onAvailability?: (room: AdminRoom) => void;
 };
 
-export default function Rooms({
-  language: providedLanguage,
-  onLanguageChange,
-  rooms,
-  onCreate,
-  onImport,
-  onEdit,
-  onFiles,
-  onAvailability,
-  ...page
-}: Props = {}) {
+export default function Rooms(properties: Props = {}) {
+  const {
+    language: providedLanguage,
+    onLanguageChange,
+    rooms,
+    onCreate,
+    onImport,
+    onEdit,
+    onFiles,
+    onAvailability,
+    ...page
+  } = properties;
+
   const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
   const text = adminText[language];
   const number = new Intl.NumberFormat(overviewLocales[language]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
-  const search = query.trim().toLocaleLowerCase(language);
-  const rows = (rooms ?? previewRooms).filter(
-    (room) =>
-      `${room.name} ${room.location}`.toLocaleLowerCase(language).includes(search) &&
-      (!type || room.type === type) &&
-      (!status || room.active === (status === 'active')),
-  );
+  const searchText = query.trim().toLocaleLowerCase(language);
+  const rows = (rooms ?? previewRooms).filter((room) => {
+    const roomText = `${room.name} ${room.location}`.toLocaleLowerCase(language);
+    const matchesSearch = roomText.includes(searchText);
+    const matchesType = type === '' || room.type === type;
+    const matchesStatus = status === '' || room.active === (status === 'active');
+
+    return matchesSearch && matchesType && matchesStatus;
+  });
 
   return (
     <AdminLayout
@@ -106,18 +109,26 @@ export default function Rooms({
               key: 'name',
               header: text.name,
               render: (room) => (
-                <>
-                  <strong>{room.name}</strong>
-                </>
+                <strong>
+                  <bdi>{room.name}</bdi>
+                </strong>
               ),
             },
-            { key: 'location', header: text.location, render: (room) => room.location },
+            {
+              key: 'location',
+              header: text.location,
+              render: (room) => room.location,
+            },
             {
               key: 'capacity',
               header: text.capacity,
               render: (room) => number.format(room.capacity),
             },
-            { key: 'type', header: text.type, render: (room) => text[room.type] },
+            {
+              key: 'type',
+              header: text.type,
+              render: (room) => text[room.type],
+            },
             {
               key: 'status',
               header: text.status,

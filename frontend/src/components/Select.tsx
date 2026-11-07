@@ -7,16 +7,18 @@ type SelectProps = ComponentPropsWithoutRef<'select'> & {
   error?: string;
 };
 
-export default function Select({
-  id,
-  label,
-  children,
-  name = id,
-  error,
-  className = '',
-  'aria-describedby': describedBy,
-  ...props
-}: SelectProps) {
+export default function Select(properties: SelectProps) {
+  const {
+    id,
+    label,
+    children,
+    name = id,
+    error,
+    className = '',
+    'aria-describedby': describedBy,
+    ...props
+  } = properties;
+
   const description = [describedBy, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div>

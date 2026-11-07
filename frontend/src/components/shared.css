@@ -952,3 +952,72 @@ textarea.form-control.is-invalid:dir(rtl) {
     padding: 14px;
   }
 }
+
+.notification-item {
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.notification-item.is-unread {
+  border-inline-start: 4px solid var(--color-primary);
+}
+
+.room-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.equipment-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.equipment-option {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-input-background);
+  font-size: 11px;
+}
+
+.utilization-item {
+  margin-bottom: 24px;
+}
+
+.utilization-item:last-child {
+  margin-bottom: 0;
+}
+
+.utilization-item .bookit-progress {
+  height: 5px;
+}
+
+.key-result {
+  max-width: 700px;
+}
+
+.policy-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.policy-option:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.decision-card {
+  max-width: 740px;
+}

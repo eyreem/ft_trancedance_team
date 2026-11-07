@@ -1,0 +1,162 @@
+import { BarChart, Button, Card, EmptyState, ProgressBar, StatCard, Table } from '../../components';
+import { adminText } from '../../i18n/admin';
+import { overviewLocales } from '../../i18n/overview';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import { useAdminLanguage, useNow, formatDate } from './adminHelpers';
+import type { AdminRoom, AdminUser, Reservation } from './adminData';
+import { previewUsers, previewReservations, previewRooms } from './adminData';
+
+type Props = PageProps & {
+  user?: AdminUser;
+  reservations?: Reservation[];
+  rooms?: AdminRoom[];
+  onBack?: () => void;
+};
+
+export default function UserActivity(properties: Props = {}) {
+  const {
+    language: providedLanguage,
+    onLanguageChange,
+    user = previewUsers[1],
+    reservations = previewReservations,
+    rooms = previewRooms,
+    onBack,
+    ...page
+  } = properties;
+  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
+  const text = adminText[language];
+  const now = useNow();
+  const number = new Intl.NumberFormat(overviewLocales[language]);
+  const percent = new Intl.NumberFormat(overviewLocales[language], {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
+  const bookings = reservations.filter((booking) => booking.userId === user.id);
+  const recent = bookings.filter((booking) => {
+    const startsAt = new Date(booking.startsAt).getTime();
+    return startsAt >= now - 30 * 86400000 && startsAt <= now;
+  });
+  const completed = recent.filter((booking) => booking.status === 'completed');
+  const cancellations = recent.filter((booking) => booking.status === 'cancelled').length;
+  const upcoming = bookings.filter(
+    (booking) => booking.status === 'confirmed' && new Date(booking.startsAt).getTime() > now,
+  ).length;
+  const weeks = Array.from({ length: 4 }, (_, index) => {
+    const start = now - (4 - index) * 7 * 86400000;
+    const end = start + 7 * 86400000;
+    return {
+      label: `${text.week} ${number.format(index + 1)}`,
+      value: completed.filter((booking) => {
+        const time = new Date(booking.startsAt).getTime();
+        return time >= start && time < end;
+      }).length,
+    };
+  });
+  const used = recent.filter((booking) => booking.status !== 'cancelled');
+  const preferred = (['study', 'meeting'] as const).map((type) => ({
+    label: text[type],
+    value: used.filter((booking) => rooms.find((room) => room.id === booking.roomId)?.type === type)
+      .length,
+  }));
+
+  const sortedBookings = [...bookings].sort((firstBooking, secondBooking) =>
+    secondBooking.startsAt.localeCompare(firstBooking.startsAt),
+  );
+
+  return (
+    <AdminLayout
+      activePage="users"
+      {...page}
+      language={language}
+      onLanguageChange={setLanguage}
+      preview={page.preview ?? properties.user === undefined}
+      title={`${user.name} · ${text.activity}`}
+      description={text.activityDescription}
+      actions={
+        <Button variant="secondary" disabled={!onBack} onClick={onBack}>
+          {text.cancel}
+        </Button>
+      }
+    >
+      <div className="row g-3 mb-3">
+        <div className="col-12 col-md-4">
+          <StatCard
+            label={text.completedSessions}
+            value={number.format(completed.length)}
+            hint={text.last30Days}
+          />
+        </div>
+        <div className="col-12 col-md-4">
+          <StatCard
+            label={text.cancellationRate}
+            value={percent.format(recent.length ? cancellations / recent.length : 0)}
+            hint={text.last30Days}
+          />
+        </div>
+        <div className="col-12 col-md-4">
+          <StatCard label={text.upcomingCount} value={number.format(upcoming)} />
+        </div>
+      </div>
+      {bookings.length === 0 ? (
+        <Card>
+          <EmptyState title={text.noActivity} />
+        </Card>
+      ) : (
+        <>
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-lg-8">
+              <Card className="h-100">
+                <BarChart
+                  title={text.weeklyPattern}
+                  items={weeks}
+                  highlightIndex={3}
+                  formatValue={(value) => number.format(value)}
+                />
+              </Card>
+            </div>
+            <div className="col-12 col-lg-4">
+              <Card className="h-100">
+                <h2 className="h6 mb-4">{text.preferredRoomType}</h2>
+                {used.length === 0 ? (
+                  <EmptyState title={text.noActivity} />
+                ) : (
+                  preferred.map((item) => (
+                    <div className="utilization-item" key={item.label}>
+                      <ProgressBar
+                        label={`${item.label} · ${percent.format(item.value / used.length)}`}
+                        value={(item.value / used.length) * 100}
+                        showValue={false}
+                      />
+                    </div>
+                  ))
+                )}
+              </Card>
+            </div>
+          </div>
+          <Card>
+            <h2 className="h6 mb-3">{text.recentActivity}</h2>
+            <Table
+              caption={text.recentActivity}
+              rows={sortedBookings}
+              getRowKey={(booking) => booking.id}
+              columns={[
+                {
+                  key: 'date',
+                  header: text.start,
+                  render: (booking) => formatDate(booking.startsAt, language),
+                },
+                {
+                  key: 'room',
+                  header: text.room,
+                  render: (booking) =>
+                    rooms.find((room) => room.id === booking.roomId)?.name ?? '—',
+                },
+                { key: 'status', header: text.status, render: (booking) => text[booking.status] },
+              ]}
+            />
+          </Card>
+        </>
+      )}
+    </AdminLayout>
+  );
+}

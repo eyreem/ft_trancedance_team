@@ -10,13 +10,11 @@ import {
   Input,
   StatusBadge,
 } from '../../components';
-import useAdminLanguage from '../../hooks/useAdminLanguage';
 import { adminText } from '../../i18n/admin';
-import AdminLayout from '../../layouts/AdminLayout';
-import { formatDate } from '../../utils/dates';
-import { previewUsers } from '../../preview/adminData';
-import type { AdminUser, PageProps } from '../../types/admin';
-import useAdminAction from '../../hooks/useAdminAction';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import { useAdminLanguage, formatDate } from './adminHelpers';
+import { previewUsers } from './adminData';
+import type { AdminUser } from './adminData';
 
 type Props = PageProps & {
   users?: AdminUser[];
@@ -30,13 +28,9 @@ const badges = {
   suspended: 'Suspended',
 } as const;
 
-export default function Applications({
-  language: providedLanguage,
-  onLanguageChange,
-  users,
-  onReview,
-  ...page
-}: Props = {}) {
+export default function Applications(properties: Props = {}) {
+  const { language: providedLanguage, onLanguageChange, users, onReview, ...page } = properties;
+
   const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
   const text = adminText[language];
   const source = (users ?? previewUsers).filter((user) => user.role === 'student');
@@ -46,7 +40,8 @@ export default function Applications({
   const [note, setNote] = useState('');
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
-  const action = useAdminAction(text.actionError);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
   const rows = source.filter((user) => user.status === status);
   const selected = rows.find((user) => user.id === selectedId);
 
@@ -58,20 +53,28 @@ export default function Applications({
   }
 
   async function review(decision: 'approved' | 'rejected') {
-    if (
-      !selected ||
-      !onReview ||
-      (decision === 'approved' && !verified) ||
-      (decision === 'rejected' && !reason.trim())
-    )
+    if (busy || !selected || !onReview) {
       return;
-    const saved = await action.run(() =>
-      onReview(selected.id, decision, decision === 'rejected' ? reason.trim() : note.trim()),
-    );
-    if (saved) {
+    }
+    if (decision === 'approved' && !verified) {
+      return;
+    }
+    if (decision === 'rejected' && !reason.trim()) {
+      return;
+    }
+
+    setBusy(true);
+    setActionError('');
+    try {
+      const reviewNote = decision === 'rejected' ? reason.trim() : note.trim();
+      await onReview(selected.id, decision, reviewNote);
       setRejecting(false);
       setSelectedId('');
       setVerified(false);
+    } catch {
+      setActionError(text.actionError);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -84,7 +87,7 @@ export default function Applications({
       title={text.applications}
       description={text.applicationDescription}
       preview={page.preview ?? users === undefined}
-      actionError={action.error}
+      actionError={actionError}
     >
       <div className="filter-tabs" role="group" aria-label={text.status}>
         {statuses.map((value) => (
@@ -92,7 +95,7 @@ export default function Applications({
             key={value}
             type="button"
             aria-pressed={status === value}
-            disabled={action.busy}
+            disabled={busy}
             onClick={() => {
               setStatus(value);
               setSelectedId('');
@@ -126,7 +129,7 @@ export default function Applications({
                   </div>
                   <Button
                     variant="link"
-                    disabled={action.busy}
+                    disabled={busy}
                     aria-pressed={selectedId === user.id}
                     onClick={() => selectUser(user)}
                   >
@@ -161,7 +164,7 @@ export default function Applications({
                       id="eligibility"
                       label={text.eligibility}
                       checked={verified}
-                      disabled={action.busy}
+                      disabled={busy}
                       onChange={(event) => setVerified(event.target.checked)}
                     />
                     <div className="mt-3">
@@ -169,21 +172,21 @@ export default function Applications({
                         id="review-note"
                         label={text.reviewNote}
                         value={note}
-                        disabled={action.busy}
+                        disabled={busy}
                         onChange={(event) => setNote(event.target.value)}
                       />
                     </div>
                     <div className="review-actions">
                       <Button
                         disabled={!onReview || !verified}
-                        loading={action.busy}
+                        loading={busy}
                         onClick={() => review('approved')}
                       >
                         {text.approve}
                       </Button>
                       <Button
                         variant="secondary"
-                        disabled={!onReview || action.busy}
+                        disabled={!onReview || busy}
                         onClick={() => setRejecting(true)}
                       >
                         {text.reject}
@@ -201,7 +204,7 @@ export default function Applications({
         title={text.reject}
         onCancel={() => setRejecting(false)}
         onConfirm={() => review('rejected')}
-        busy={action.busy}
+        busy={busy}
         confirmDisabled={!reason.trim() || !selected}
         confirmLabel={text.reject}
         cancelLabel={text.cancel}
@@ -213,12 +216,12 @@ export default function Applications({
         <Input
           id="reject-reason"
           label={text.reason}
-          disabled={action.busy}
+          disabled={busy}
           required
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {action.error && <Alert variant="danger">{action.error}</Alert>}
+        {actionError && <Alert variant="danger">{actionError}</Alert>}
       </ConfirmDialog>
     </AdminLayout>
   );

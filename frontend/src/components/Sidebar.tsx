@@ -15,20 +15,26 @@ type SidebarProps = {
   homeHref: string;
   onHome?: () => void;
   onLinkClick: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
-  labels: { workspace: string; timezone: string; tools?: string; connection?: string };
+  labels: {
+    workspace: string;
+    timezone: string;
+    tools?: string;
+    connection?: string;
+  };
 };
 
-export default function Sidebar({
-  items,
-  activeHref,
-  homeHref,
-  onHome,
-  onLinkClick,
-  labels,
-}: SidebarProps) {
+export default function Sidebar(properties: SidebarProps) {
+  const { items, activeHref, homeHref, onHome, onLinkClick, labels } = properties;
+
   const groups = [
-    { label: labels.workspace, items: items.filter((item) => item.group !== 'tools') },
-    { label: labels.tools ?? 'Tools', items: items.filter((item) => item.group === 'tools') },
+    {
+      label: labels.workspace,
+      items: items.filter((item) => item.group !== 'tools'),
+    },
+    {
+      label: labels.tools ?? 'Tools',
+      items: items.filter((item) => item.group === 'tools'),
+    },
   ];
   return (
     <div className="sidebar-content">
