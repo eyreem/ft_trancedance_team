@@ -5,6 +5,10 @@ import { AppService } from './app.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { PrismaModule } from './prisma.module.js';
+import { AccountStatusGuard } from './auth/account-status.guard.js';
+import { RolesGuard } from './auth/roles.guard.js';
+import { SessionGuard } from './auth/session.guard.js';
+import { AdminController } from './auth/admin.controller.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,7 +24,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'backend',
     }),
   ],
-  controllers: [AppController, AuthController],
-  providers: [AppService, AuthService],
+  controllers: [AppController, AuthController, AdminController],
+  providers: [
+    AppService,
+    AuthService,
+    SessionGuard,
+    RolesGuard,
+    AccountStatusGuard,
+  ],
 })
 export class AppModule {}

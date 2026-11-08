@@ -8,11 +8,13 @@ datasource db {
 
 enum UserRole {
   STUDENT
+  ADMIN
 }
 
 enum UserStatus {
   PENDING
   APPROVED
+  REJECTED
   SUSPENDED
 }
 
@@ -24,4 +26,17 @@ model User {
   status       UserStatus @default(PENDING)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
