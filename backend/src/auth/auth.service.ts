@@ -8,6 +8,7 @@ import { UserResponseDto } from '../common/errors/user-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { PrismaService } from '../prisma.service.js';
+import type { AuthenticatedUser } from './authorization.types.js';
 
 const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = 'sid';
@@ -93,14 +94,6 @@ export class AuthService {
       );
     }
 
-    if (user.status === 'PENDING') {
-      throw new AppException(
-        403,
-        ErrorCode.ACCOUNT_PENDING,
-        'Account is pending approval',
-      );
-    }
-
     if (user.status === 'SUSPENDED') {
       throw new AppException(
         403,
@@ -121,7 +114,7 @@ export class AuthService {
     return { token, user: this.toUserResponse(user) };
   }
 
-  async findUserBySessionToken(token: string): Promise<UserResponseDto> {
+  async getUserBySessionToken(token: string): Promise<AuthenticatedUser> {
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: this.hashToken(token) },
       include: { user: true },
@@ -138,15 +131,11 @@ export class AuthService {
       );
     }
 
-    if (session.user.status !== 'APPROVED') {
-      throw new AppException(
-        401,
-        ErrorCode.UNAUTHENTICATED,
-        'Authentication required',
-      );
-    }
+    return session.user;
+  }
 
-    return this.toUserResponse(session.user);
+  async findUserBySessionToken(token: string): Promise<UserResponseDto> {
+    return this.toUserResponse(await this.getUserBySessionToken(token));
   }
 
   async logout(token: string | undefined): Promise<void> {
@@ -159,11 +148,32 @@ export class AuthService {
     });
   }
 
+  async updateAccountStatus(
+    userId: string,
+    status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+  ): Promise<UserResponseDto> {
+    try {
+      const user = await this.prisma.user.update({
+        where: { id: userId },
+        data: { status },
+      });
+      return this.toUserResponse(user);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+      throw error;
+    }
+  }
+
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  private toUserResponse(user: {
+  toUserResponse(user: {
     id: string;
     email: string;
     role: string;

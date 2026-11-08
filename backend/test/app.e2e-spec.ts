@@ -139,18 +139,72 @@ describe('AppController (e2e)', () => {
   });
 
   it('rejects unknown emails and wrong passwords', async () => {
-        const email = `invalid-login-${Date.now()}@example.com`;
+    const email = `invalid-login-${Date.now()}@example.com`;
 
-        await request(app.getHttpServer())
-          .post('/auth/login')
-          .send({ email, password: 'WrongPassword123!' })
-          .expect(401)
-          .expect((response) => {
-            expect(response.body).toMatchObject({
-              code: 'INVALID_CREDENTIALS',
-              message: 'Invalid email or password',
-          });
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password: 'WrongPassword123!' })
+      .expect(401)
+      .expect((response) => {
+        expect(response.body).toMatchObject({
+          code: 'INVALID_CREDENTIALS',
+          message: 'Invalid email or password',
+        });
       });
+  });
+
+  it('enforces session, current status, and role on protected operations', async () => {
+    const email = `authorization-${Date.now()}@example.com`;
+    const password = 'StrongPassword123!';
+    const prisma = app.get(PrismaService);
+    const agent = request.agent(app.getHttpServer());
+
+    await agent.get('/auth/student-area').expect(401);
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email, password })
+      .expect(201);
+    await agent.post('/auth/login').send({ email, password }).expect(200);
+
+    await agent.get('/auth/me').expect(200).expect((response) => {
+      expect(response.body.status).toBe('PENDING');
+    });
+    await agent.get('/auth/student-area').expect(403);
+
+    await prisma.user.update({
+      where: { email },
+      data: { status: 'APPROVED' },
+    });
+    await agent.get('/auth/student-area').expect(200, { allowed: true });
+    await agent.get('/auth/admin-area').expect(403);
+
+    await prisma.user.update({
+      where: { email },
+      data: { status: 'SUSPENDED' },
+    });
+    await agent.get('/auth/student-area').expect(403);
+
+    await prisma.user.update({
+      where: { email },
+      data: { status: 'APPROVED', role: 'ADMIN' },
+    });
+    await agent.get('/auth/admin-area').expect(200, { allowed: true });
+    await agent.get('/auth/student-area').expect(403);
+
+    const targetEmail = `target-${Date.now()}@example.com`;
+    const target = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: targetEmail, password })
+      .expect(201);
+    await agent
+      .patch(`/admin/users/${target.body.id}/status`)
+      .send({ status: 'APPROVED', role: 'STUDENT' })
+      .expect(400);
+    await agent
+      .patch(`/admin/users/${target.body.id}/status`)
+      .send({ status: 'APPROVED' })
+      .expect(200)
+      .expect((response) => expect(response.body.status).toBe('APPROVED'));
   });
 
   it('serves the OpenAPI document', () => {

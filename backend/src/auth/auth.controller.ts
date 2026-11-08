@@ -6,6 +6,7 @@ import {
   Get,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AppException } from '../common/errors/app.exception.js';
@@ -29,6 +30,11 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_MS,
 } from './auth.service.js';
+import { CurrentUser, Roles } from './decorators.js';
+import { AccountStatusGuard } from './account-status.guard.js';
+import { RolesGuard } from './roles.guard.js';
+import { SessionGuard } from './session.guard.js';
+import type { AuthenticatedUser } from './authorization.types.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -58,6 +64,7 @@ export class AuthController {
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) response: Response,
@@ -68,13 +75,30 @@ export class AuthController {
   }
 
   @Get('me')
+  @UseGuards(SessionGuard)
   @ApiOperation({ summary: 'Get the user for the current session' })
   @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
-  me(@Req() request: Request): Promise<UserResponseDto> {
-    return this.authService.findUserBySessionToken(
-      this.readSessionToken(request),
-    );
+  me(@CurrentUser() user: AuthenticatedUser): UserResponseDto {
+    return this.authService['toUserResponse'](user);
+  }
+
+  @Get('student-area')
+  @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
+  @Roles('STUDENT')
+  @ApiOperation({ summary: 'Example approved student operation' })
+  @ApiOkResponse({ schema: { example: { allowed: true } } })
+  studentArea(): { allowed: true } {
+    return { allowed: true };
+  }
+
+  @Get('admin-area')
+  @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Example approved admin operation' })
+  @ApiOkResponse({ schema: { example: { allowed: true } } })
+  adminArea(): { allowed: true } {
+    return { allowed: true };
   }
 
   @Post('logout')

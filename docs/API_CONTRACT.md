@@ -127,8 +127,9 @@ The backend must:
 
 | Value | Description |
 |---|---|
-| `PENDING` | Account registered and waiting for admin approval. Cannot log in. |
+| `PENDING` | Account registered and waiting for admin approval. It can view its status, but cannot use protected operations. |
 | `APPROVED` | Account approved and active. Can log in. |
+| `REJECTED` | Account rejected. The session may expose account status, but protected operations are forbidden. |
 | `SUSPENDED` | Account suspended by an administrator. Cannot log in. |
 
 ### 3.2 User Roles
@@ -139,6 +140,28 @@ The backend must:
 | Other roles | Assigned and managed by the backend/admins. |
 
 The frontend must never assign its own user roles or account statuses.
+
+### 3.3 Authorization
+
+Authorization is enforced by the backend, not by frontend visibility:
+
+- `SessionGuard` reads `sid`, validates expiration, and loads the current user
+  from the database on every protected request.
+- `AccountStatusGuard` allows `APPROVED` by default. Pending, rejected, and
+  suspended accounts receive `403 FORBIDDEN` for protected operations.
+- `RolesGuard` enforces endpoint roles. `STUDENT` and `ADMIN` are separate
+  permissions; changing role or status in a request body has no effect.
+- `/auth/me` is session-protected and can return the current status so a
+  pending account can see its approval state.
+- `/auth/student-area` requires an approved student.
+- `/auth/admin-area` requires an approved admin.
+- `PATCH /admin/users/:id/status` requires an approved admin and accepts only
+  `PENDING`, `APPROVED`, `REJECTED`, or `SUSPENDED`. Role changes are not
+  accepted by this endpoint.
+
+Because status is loaded from the database for every request, suspending an
+approved user immediately blocks the next request even if their old session
+cookie remains present.
 
 ### 3.3 User Response Object
 

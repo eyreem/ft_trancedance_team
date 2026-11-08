@@ -8,11 +8,13 @@ datasource db {
 
 enum UserRole {
   STUDENT
+  ADMIN
 }
 
 enum UserStatus {
   PENDING
   APPROVED
+  REJECTED
   SUSPENDED
 }
 
