@@ -6,6 +6,11 @@ import { ErrorCode } from './common/errors/error-codes.js';
 import { toValidationDetails } from './common/errors/validation-errors.js';
 
 export function configureApp(app: INestApplication): void {
+  app.enableCors({
+    origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5174',
+    credentials: true,
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
