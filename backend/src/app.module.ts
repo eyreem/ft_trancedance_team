@@ -9,6 +9,8 @@ import { AccountStatusGuard } from './auth/account-status.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
 import { SessionGuard } from './auth/session.guard.js';
 import { AdminController } from './auth/admin.controller.js';
+import { ReadyController } from './ready.controller.js';
+import { RoomsController } from './rooms/rooms.controller.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -24,7 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'backend',
     }),
   ],
-  controllers: [AppController, AuthController, AdminController],
+  controllers: [AppController, AuthController, AdminController, ReadyController, RoomsController],
   providers: [
     AppService,
     AuthService,
