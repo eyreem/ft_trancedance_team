@@ -156,6 +156,10 @@ Authorization is enforced by the backend, not by frontend visibility:
   The backend loads the target from PostgreSQL and atomically allows only a
   `PENDING` to `APPROVED` or `REJECTED` transition. These endpoints do not
   accept a request body.
+- `PATCH /admin/users/:id/suspend` and
+  `PATCH /admin/users/:id/reactivate` use the same authorization. Suspension
+  is allowed only for `APPROVED` accounts; reactivation is allowed only for
+  `SUSPENDED` accounts.
 - `/auth/me` is session-protected and can return the current status so a
   pending account can see its approval state.
 - `/auth/student-area` requires an approved student.
@@ -353,7 +357,37 @@ NOT_FOUND`; an already decided account returns `409
 ACCOUNT_STATUS_CONFLICT`. The update is persisted in PostgreSQL through
 Prisma and is conditional on the current `PENDING` status.
 
-### 4.5 Logout
+### 4.5 Suspend or reactivate an account
+
+**Methods:** `PATCH`
+
+**Endpoints:**
+
+- `/admin/users/:id/suspend`
+- `/admin/users/:id/reactivate`
+
+**Authentication:** Required; the session user must be an approved `ADMIN`.
+
+**Request body:** None.
+
+Suspension changes `APPROVED` to `SUSPENDED`, deletes all existing sessions
+for the target user, and returns:
+
+```json
+{
+  "id": "uuid",
+  "status": "SUSPENDED",
+  "message": "Account suspended successfully"
+}
+```
+
+Reactivation changes `SUSPENDED` to `APPROVED` and returns the same shape with
+`"Account reactivated successfully"`. Reactivation does not restore revoked
+sessions; the user must log in again. Both transitions are persisted through
+Prisma and reject invalid current states with `409
+ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
+
+### 4.6 Logout
 
 **Method:** `POST`
 

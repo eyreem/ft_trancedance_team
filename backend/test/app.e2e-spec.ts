@@ -282,6 +282,73 @@ describe('AppController (e2e)', () => {
     await adminAgent.patch('/admin/users/not-a-real-user/approve').expect(404);
   });
 
+  it('revokes existing sessions when suspending and restores access after reactivation', async () => {
+    const suffix = Date.now();
+    const password = 'StrongPassword123!';
+    const adminEmail = `suspension-admin-${suffix}@example.com`;
+    const userEmail = `suspension-user-${suffix}@example.com`;
+    const adminAgent = request.agent(app.getHttpServer());
+    const userAgent = request.agent(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+
+    const admin = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: adminEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: admin.body.id },
+      data: { status: 'APPROVED', role: 'ADMIN' },
+    });
+    const user = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: userEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: user.body.id },
+      data: { status: 'APPROVED' },
+    });
+
+    await userAgent.post('/auth/login').send({ email: userEmail, password }).expect(200);
+    await adminAgent.post('/auth/login').send({ email: adminEmail, password }).expect(200);
+    await userAgent.get('/auth/student-area').expect(200);
+
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/suspend`)
+      .expect(200)
+      .expect({
+        id: user.body.id,
+        status: 'SUSPENDED',
+        message: 'Account suspended successfully',
+      });
+    await userAgent.get('/auth/student-area').expect(401);
+    await userAgent.post('/auth/login').send({ email: userEmail, password }).expect(403);
+
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/suspend`)
+      .expect(409);
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/reactivate`)
+      .expect(200)
+      .expect({
+        id: user.body.id,
+        status: 'APPROVED',
+        message: 'Account reactivated successfully',
+      });
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/reactivate`)
+      .expect(409);
+    await userAgent.post('/auth/login').send({ email: userEmail, password }).expect(200);
+    await userAgent.get('/auth/student-area').expect(200);
+
+    const pending = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: `pending-${suffix}@example.com`, password })
+      .expect(201);
+    await adminAgent.patch(`/admin/users/${pending.body.id}/suspend`).expect(409);
+    await adminAgent.patch(`/admin/users/${pending.body.id}/reactivate`).expect(409);
+    await adminAgent.patch('/admin/users/missing-user/suspend').expect(404);
+  });
+
   it('serves the OpenAPI document', () => {
     return request(app.getHttpServer())
       .get('/api-json')
@@ -291,6 +358,8 @@ describe('AppController (e2e)', () => {
         expect(response.body.paths['/auth/login']).toBeDefined();
         expect(response.body.paths['/admin/users/{id}/approve']).toBeDefined();
         expect(response.body.paths['/admin/users/{id}/reject']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/suspend']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/reactivate']).toBeDefined();
       });
   });
 

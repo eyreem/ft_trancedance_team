@@ -58,6 +58,32 @@ export class AdminController {
     return this.authService.rejectAccount(userId);
   }
 
+  @Patch(':id/suspend')
+  @ApiOperation({ summary: 'Suspend an approved user account' })
+  @ApiOkResponse({ type: AccountStatusActionResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  suspend(
+    @Param('id') userId: string,
+  ): Promise<AccountStatusActionResponseDto> {
+    return this.authService.suspendAccount(userId);
+  }
+
+  @Patch(':id/reactivate')
+  @ApiOperation({ summary: 'Reactivate a suspended user account' })
+  @ApiOkResponse({ type: AccountStatusActionResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  reactivate(
+    @Param('id') userId: string,
+  ): Promise<AccountStatusActionResponseDto> {
+    return this.authService.reactivateAccount(userId);
+  }
+
   @Patch(':id/status')
   @ApiOperation({ summary: 'Approve, reject, or suspend a user account' })
   @ApiOkResponse({ type: UserResponseDto })
