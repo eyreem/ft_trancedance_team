@@ -7,7 +7,7 @@ export class UserResponseDto {
   email: string;
   @ApiProperty({ enum: ['STUDENT'] })
   role: string;
-  @ApiProperty({ enum: ['PENDING', 'APPROVED', 'SUSPENDED'] })
+  @ApiProperty({ enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'] })
   status: string;
   @ApiProperty({ example: '2026-11-01T18:00:00.000Z' }) createdAt: string;
 }

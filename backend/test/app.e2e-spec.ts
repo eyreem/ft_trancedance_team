@@ -102,6 +102,22 @@ describe('AppController (e2e)', () => {
       });
   });
 
+  it('rejects passwords over bcrypt 72-byte limit', async () => {
+    const password = `${'a'.repeat(70)}A1!`;
+
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: `long-password-${Date.now()}@example.com`, password })
+      .expect(400)
+      .expect((response) => {
+        expect(response.body.details).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ field: 'password', rule: 'isByteLength' }),
+          ]),
+        );
+      });
+  });
+
   it('creates a session, resolves it, and invalidates it on logout', async () => {
         const email = `login-${Date.now()}@example.com`;
         const password = 'StrongPassword123!';
@@ -115,6 +131,33 @@ describe('AppController (e2e)', () => {
         await prisma.user.update({
           where: { email },
           data: { status: 'APPROVED' },
+        });
+
+        it('returns 401 for concurrent requests using an expired session', async () => {
+          const email = `expired-${Date.now()}@example.com`;
+          const password = 'StrongPassword123!';
+          const agent = request.agent(app.getHttpServer());
+          const prisma = app.get(PrismaService);
+
+          const registered = await request(app.getHttpServer())
+            .post('/auth/register')
+            .send({ email, password })
+            .expect(201);
+          await prisma.user.update({
+            where: { id: registered.body.id },
+            data: { status: 'APPROVED' },
+          });
+          await agent.post('/auth/login').send({ email, password }).expect(200);
+          await prisma.session.updateMany({
+            where: { userId: registered.body.id },
+            data: { expiresAt: new Date(Date.now() - 1000) },
+          });
+
+          const responses = await Promise.all([
+            agent.get('/auth/me'),
+            agent.get('/auth/me'),
+          ]);
+          expect(responses.map((response) => response.status)).toEqual([401, 401]);
         });
 
         await agent
@@ -164,17 +207,13 @@ describe('AppController (e2e)', () => {
       .post('/auth/register')
       .send({ email, password })
       .expect(201);
-    await agent.post('/auth/login').send({ email, password }).expect(200);
-
-    await agent.get('/auth/me').expect(200).expect((response) => {
-      expect(response.body.status).toBe('PENDING');
-    });
-    await agent.get('/auth/student-area').expect(403);
+    await agent.post('/auth/login').send({ email, password }).expect(403);
 
     await prisma.user.update({
       where: { email },
       data: { status: 'APPROVED' },
     });
+    await agent.post('/auth/login').send({ email, password }).expect(200);
     await agent.get('/auth/student-area').expect(200, { allowed: true });
     await agent.get('/auth/admin-area').expect(403);
 
@@ -207,6 +246,162 @@ describe('AppController (e2e)', () => {
       .expect((response) => expect(response.body.status).toBe('APPROVED'));
   });
 
+  it('allows only approved admins to approve and reject pending accounts', async () => {
+    const suffix = Date.now();
+    const password = 'StrongPassword123!';
+    const adminEmail = `approval-admin-${suffix}@example.com`;
+    const targetEmail = `approval-target-${suffix}@example.com`;
+    const studentEmail = `approval-student-${suffix}@example.com`;
+    const adminAgent = request.agent(app.getHttpServer());
+    const studentAgent = request.agent(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+
+    const admin = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: adminEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: admin.body.id },
+      data: { status: 'APPROVED', role: 'ADMIN' },
+    });
+    const target = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: targetEmail, password })
+      .expect(201);
+    const student = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: studentEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: student.body.id },
+      data: { status: 'APPROVED' },
+    });
+
+    await request(app.getHttpServer())
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(401);
+    await studentAgent
+      .post('/auth/login')
+      .send({ email: studentEmail, password })
+      .expect(200);
+    await adminAgent
+      .post('/auth/login')
+      .send({ email: adminEmail, password })
+      .expect(200);
+
+    await studentAgent
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(403);
+    await adminAgent
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(200)
+      .expect({
+        id: target.body.id,
+        status: 'APPROVED',
+        message: 'Account approved successfully',
+      });
+    await adminAgent
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(409)
+      .expect((response) => {
+        expect(response.body.code).toBe('ACCOUNT_STATUS_CONFLICT');
+      });
+
+    const rejected = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: `rejected-${suffix}@example.com`, password })
+      .expect(201);
+    await adminAgent
+      .patch(`/admin/users/${rejected.body.id}/reject`)
+      .expect(200)
+      .expect({
+        id: rejected.body.id,
+        status: 'REJECTED',
+        message: 'Account rejected successfully',
+      });
+    await adminAgent
+      .patch(`/admin/users/${rejected.body.id}/reject`)
+      .expect(409);
+    await adminAgent.patch('/admin/users/not-a-real-user/approve').expect(404);
+  });
+
+  it('revokes existing sessions when suspending and restores access after reactivation', async () => {
+    const suffix = Date.now();
+    const password = 'StrongPassword123!';
+    const adminEmail = `suspension-admin-${suffix}@example.com`;
+    const userEmail = `suspension-user-${suffix}@example.com`;
+    const adminAgent = request.agent(app.getHttpServer());
+    const userAgent = request.agent(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+
+    const admin = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: adminEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: admin.body.id },
+      data: { status: 'APPROVED', role: 'ADMIN' },
+    });
+    const user = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: userEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: user.body.id },
+      data: { status: 'APPROVED' },
+    });
+
+    await userAgent.post('/auth/login').send({ email: userEmail, password }).expect(200);
+    await adminAgent.post('/auth/login').send({ email: adminEmail, password }).expect(200);
+    await userAgent.get('/auth/student-area').expect(200);
+
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/suspend`)
+      .expect(200)
+      .expect({
+        id: user.body.id,
+        status: 'SUSPENDED',
+        message: 'Account suspended successfully',
+      });
+    await userAgent.get('/auth/student-area').expect(401);
+    await userAgent.post('/auth/login').send({ email: userEmail, password }).expect(403);
+
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/suspend`)
+      .expect(409);
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/reactivate`)
+      .expect(200)
+      .expect({
+        id: user.body.id,
+        status: 'APPROVED',
+        message: 'Account reactivated successfully',
+      });
+    await adminAgent
+      .patch(`/admin/users/${user.body.id}/reactivate`)
+      .expect(409);
+    await userAgent.post('/auth/login').send({ email: userEmail, password }).expect(200);
+    await userAgent.get('/auth/student-area').expect(200);
+
+    const pending = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: `pending-${suffix}@example.com`, password })
+      .expect(201);
+    await adminAgent.patch(`/admin/users/${pending.body.id}/suspend`).expect(409);
+    await adminAgent.patch(`/admin/users/${pending.body.id}/reactivate`).expect(409);
+    await adminAgent.patch('/admin/users/missing-user/suspend').expect(404);
+    await adminAgent
+      .patch(`/admin/users/${admin.body.id}/suspend`)
+      .expect(403);
+    await adminAgent
+      .patch(`/admin/users/${admin.body.id}/status`)
+      .send({ status: 'REJECTED' })
+      .expect(403);
+    await prisma.user
+      .findUnique({ where: { id: admin.body.id }, select: { status: true } })
+      .then((result) => expect(result?.status).toBe('APPROVED'));
+  });
+
   it('serves the OpenAPI document', () => {
     return request(app.getHttpServer())
       .get('/api-json')
@@ -214,6 +409,10 @@ describe('AppController (e2e)', () => {
       .expect((response) => {
         expect(response.body.paths['/auth/register']).toBeDefined();
         expect(response.body.paths['/auth/login']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/approve']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/reject']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/suspend']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/reactivate']).toBeDefined();
       });
   });
 

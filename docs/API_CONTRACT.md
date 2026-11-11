@@ -72,6 +72,10 @@ Unknown emails and incorrect passwords return `401 INVALID_CREDENTIALS`.
 Pending and suspended accounts return `403` with `ACCOUNT_PENDING` or
 `ACCOUNT_SUSPENDED`.
 
+Passwords must be between 8 and 72 UTF-8 bytes. The 72-byte upper bound is
+required by bcrypt; longer passwords are rejected with `400
+VALIDATION_ERROR` rather than silently truncated.
+
 #### `GET /auth/me`
 
 Reads the `sid` cookie, hashes the token, checks the database session and its
@@ -151,6 +155,15 @@ Authorization is enforced by the backend, not by frontend visibility:
   suspended accounts receive `403 FORBIDDEN` for protected operations.
 - `RolesGuard` enforces endpoint roles. `STUDENT` and `ADMIN` are separate
   permissions; changing role or status in a request body has no effect.
+- `PATCH /admin/users/:id/approve` and
+  `PATCH /admin/users/:id/reject` require an authenticated, approved `ADMIN`.
+  The backend loads the target from PostgreSQL and atomically allows only a
+  `PENDING` to `APPROVED` or `REJECTED` transition. These endpoints do not
+  accept a request body.
+- `PATCH /admin/users/:id/suspend` and
+  `PATCH /admin/users/:id/reactivate` use the same authorization. Suspension
+  is allowed only for `APPROVED` accounts; reactivation is allowed only for
+  `SUSPENDED` accounts.
 - `/auth/me` is session-protected and can return the current status so a
   pending account can see its approval state.
 - `/auth/student-area` requires an approved student.
@@ -247,6 +260,7 @@ Response:
 - Registration does not automatically create an authenticated session.
 - Email addresses must be unique.
 - Passwords must be hashed server-side.
+- Passwords must be 8-72 UTF-8 bytes to match bcrypt's input limit.
 
 **Possible errors:**
 
@@ -312,9 +326,73 @@ Response body:
 | 400 | `VALIDATION_ERROR` | Invalid request data |
 | 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
 | 403 | `ACCOUNT_PENDING` | Account awaiting approval |
+| 403 | `ACCOUNT_REJECTED` | Account rejected |
 | 403 | `ACCOUNT_SUSPENDED` | Account suspended |
 
-### 4.4 Logout
+### 4.4 Approve or reject an account
+
+**Methods:** `PATCH`
+
+**Endpoints:**
+
+- `/admin/users/:id/approve`
+- `/admin/users/:id/reject`
+
+**Authentication:** Required; the session user must be an approved `ADMIN`.
+
+**Request body:** None.
+
+**Success:** `200 OK`
+
+Approval response:
+
+```json
+{
+  "id": "uuid",
+  "status": "APPROVED",
+  "message": "Account approved successfully"
+}
+```
+
+Rejection returns the same shape with `REJECTED` and
+`"Account rejected successfully"`.
+
+The target must exist and be `PENDING`. A missing target returns `404
+NOT_FOUND`; an already decided account returns `409
+ACCOUNT_STATUS_CONFLICT`. The update is persisted in PostgreSQL through
+Prisma and is conditional on the current `PENDING` status.
+
+### 4.5 Suspend or reactivate an account
+
+**Methods:** `PATCH`
+
+**Endpoints:**
+
+- `/admin/users/:id/suspend`
+- `/admin/users/:id/reactivate`
+
+**Authentication:** Required; the session user must be an approved `ADMIN`.
+
+**Request body:** None.
+
+Suspension changes `APPROVED` to `SUSPENDED`, deletes all existing sessions
+for the target user, and returns:
+
+```json
+{
+  "id": "uuid",
+  "status": "SUSPENDED",
+  "message": "Account suspended successfully"
+}
+```
+
+Reactivation changes `SUSPENDED` to `APPROVED` and returns the same shape with
+`"Account reactivated successfully"`. Reactivation does not restore revoked
+sessions; the user must log in again. Both transitions are persisted through
+Prisma and reject invalid current states with `409
+ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
+
+### 4.6 Logout
 
 **Method:** `POST`
 
@@ -392,7 +470,7 @@ All incoming request data must be validated by the backend.
 | Required | Yes |
 | Type | String |
 | Minimum length | 8 characters |
-| Maximum length | 128 characters |
+| Maximum length | 72 UTF-8 bytes |
 
 Passwords must be hashed server-side using a secure password hashing algorithm.
 
@@ -537,7 +615,7 @@ HTTP `400 Bad Request`
 
 The following points must be confirmed before considering this contract final:
 
-1. **Password rules:** Are minimum 8 and maximum 128 characters sufficient? Is additional complexity required?
+1. **Password rules:** Are minimum 8 and maximum 72 UTF-8 bytes sufficient? Is additional complexity required?
 2. **Registration fields:** Is email and password sufficient, or do we also need first name, last name, or other information?
 3. **Account status:** Do we need a `REJECTED` status in addition to `PENDING`, `APPROVED`, and `SUSPENDED`?
 4. **Session expiration:** What should be the session lifetime and expiration policy?

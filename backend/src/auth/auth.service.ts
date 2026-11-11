@@ -101,6 +101,20 @@ export class AuthService {
         'Account is suspended',
       );
     }
+    if (user.status === 'PENDING') {
+      throw new AppException(
+        403,
+        ErrorCode.ACCOUNT_PENDING,
+        'Account is pending approval',
+      );
+    }
+    if (user.status === 'REJECTED') {
+      throw new AppException(
+        403,
+        ErrorCode.ACCOUNT_REJECTED,
+        'Account was rejected',
+      );
+    }
 
     const token = randomBytes(32).toString('base64url');
     await this.prisma.session.create({
@@ -122,7 +136,7 @@ export class AuthService {
 
     if (!session || session.expiresAt <= new Date()) {
       if (session) {
-        await this.prisma.session.delete({ where: { id: session.id } });
+        await this.prisma.session.deleteMany({ where: { id: session.id } });
       }
       throw new AppException(
         401,
@@ -151,7 +165,14 @@ export class AuthService {
   async updateAccountStatus(
     userId: string,
     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+    actorId: string,
   ): Promise<UserResponseDto> {
+    this.assertAdminCanChangeOwnAccess(userId, actorId, status);
+    if (status === 'SUSPENDED') {
+      await this.suspendAccount(userId, actorId);
+      return this.getUserResponseById(userId);
+    }
+
     try {
       const user = await this.prisma.user.update({
         where: { id: userId },
@@ -167,6 +188,149 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async approveAccount(
+    userId: string,
+  ): Promise<{ id: string; status: 'APPROVED'; message: string }> {
+    return this.transitionAccountStatus(
+      userId,
+      'APPROVED',
+      'Account approved successfully',
+    );
+  }
+
+  async rejectAccount(
+    userId: string,
+  ): Promise<{ id: string; status: 'REJECTED'; message: string }> {
+    return this.transitionAccountStatus(
+      userId,
+      'REJECTED',
+      'Account rejected successfully',
+    );
+  }
+
+  async suspendAccount(
+    userId: string,
+    actorId: string,
+  ): Promise<{ id: string; status: 'SUSPENDED'; message: string }> {
+    this.assertAdminCanChangeOwnAccess(userId, actorId, 'SUSPENDED');
+    const result = await this.prisma.$transaction(async (transaction) => {
+      const updated = await transaction.user.updateMany({
+        where: { id: userId, status: 'APPROVED' },
+        data: { status: 'SUSPENDED' },
+      });
+
+      if (updated.count === 0) {
+        return null;
+      }
+
+      await transaction.session.deleteMany({ where: { userId } });
+      return {
+        id: userId,
+        status: 'SUSPENDED' as const,
+        message: 'Account suspended successfully',
+      };
+    });
+
+    if (result) {
+      return result;
+    }
+
+    await this.throwAccountStatusConflict(userId, 'APPROVED');
+    throw new Error('Unreachable account suspension state');
+  }
+
+  async reactivateAccount(
+    userId: string,
+  ): Promise<{ id: string; status: 'APPROVED'; message: string }> {
+    const result = await this.prisma.user.updateMany({
+      where: { id: userId, status: 'SUSPENDED' },
+      data: { status: 'APPROVED' },
+    });
+
+    if (result.count === 0) {
+      await this.throwAccountStatusConflict(userId, 'SUSPENDED');
+      throw new Error('Unreachable account reactivation state');
+    }
+
+    return {
+      id: userId,
+      status: 'APPROVED',
+      message: 'Account reactivated successfully',
+    };
+  }
+
+  private assertAdminCanChangeOwnAccess(
+    userId: string,
+    actorId: string,
+    status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+  ): void {
+    if (userId === actorId && status !== 'APPROVED') {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        'Administrators cannot disable their own access',
+      );
+    }
+  }
+
+  private async getUserResponseById(userId: string): Promise<UserResponseDto> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+    }
+    return this.toUserResponse(user);
+  }
+
+  private async throwAccountStatusConflict(
+    userId: string,
+    expectedStatus: 'APPROVED' | 'SUSPENDED',
+  ): Promise<never> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { status: true },
+    });
+
+    if (!user) {
+      throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+    }
+
+    throw new AppException(
+      409,
+      ErrorCode.ACCOUNT_STATUS_CONFLICT,
+      `Account must be ${expectedStatus} to perform this action`,
+    );
+  }
+
+  private async transitionAccountStatus<T extends 'APPROVED' | 'REJECTED'>(
+    userId: string,
+    status: T,
+    message: string,
+  ): Promise<{ id: string; status: T; message: string }> {
+    const result = await this.prisma.user.updateMany({
+      where: { id: userId, status: 'PENDING' },
+      data: { status },
+    });
+
+    if (result.count === 0) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { status: true },
+      });
+
+      if (!user) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+
+      throw new AppException(
+        409,
+        ErrorCode.ACCOUNT_STATUS_CONFLICT,
+        `Account is already ${user.status.toLowerCase()}`,
+      );
+    }
+
+    return { id: userId, status, message };
   }
 
   private hashToken(token: string): string {
