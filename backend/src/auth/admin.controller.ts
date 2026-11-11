@@ -22,6 +22,8 @@ import { AuthService } from './auth.service.js';
 import { Roles } from './decorators.js';
 import { UpdateAccountStatusDto } from './dto/update-account-status.dto.js';
 import { AccountStatusActionResponseDto } from './dto/account-status-action-response.dto.js';
+import { CurrentUser } from './decorators.js';
+import type { AuthenticatedUser } from './authorization.types.js';
 import { RolesGuard } from './roles.guard.js';
 import { SessionGuard } from './session.guard.js';
 
@@ -67,8 +69,9 @@ export class AdminController {
   @ApiConflictResponse({ type: ApiErrorDto })
   suspend(
     @Param('id') userId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<AccountStatusActionResponseDto> {
-    return this.authService.suspendAccount(userId);
+    return this.authService.suspendAccount(userId, actor.id);
   }
 
   @Patch(':id/reactivate')
@@ -94,7 +97,8 @@ export class AdminController {
   updateStatus(
     @Param('id') userId: string,
     @Body() dto: UpdateAccountStatusDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    return this.authService.updateAccountStatus(userId, dto.status);
+    return this.authService.updateAccountStatus(userId, dto.status, actor.id);
   }
 }

@@ -72,6 +72,10 @@ Unknown emails and incorrect passwords return `401 INVALID_CREDENTIALS`.
 Pending and suspended accounts return `403` with `ACCOUNT_PENDING` or
 `ACCOUNT_SUSPENDED`.
 
+Passwords must be between 8 and 72 UTF-8 bytes. The 72-byte upper bound is
+required by bcrypt; longer passwords are rejected with `400
+VALIDATION_ERROR` rather than silently truncated.
+
 #### `GET /auth/me`
 
 Reads the `sid` cookie, hashes the token, checks the database session and its
@@ -256,6 +260,7 @@ Response:
 - Registration does not automatically create an authenticated session.
 - Email addresses must be unique.
 - Passwords must be hashed server-side.
+- Passwords must be 8-72 UTF-8 bytes to match bcrypt's input limit.
 
 **Possible errors:**
 
@@ -465,7 +470,7 @@ All incoming request data must be validated by the backend.
 | Required | Yes |
 | Type | String |
 | Minimum length | 8 characters |
-| Maximum length | 128 characters |
+| Maximum length | 72 UTF-8 bytes |
 
 Passwords must be hashed server-side using a secure password hashing algorithm.
 
@@ -610,7 +615,7 @@ HTTP `400 Bad Request`
 
 The following points must be confirmed before considering this contract final:
 
-1. **Password rules:** Are minimum 8 and maximum 128 characters sufficient? Is additional complexity required?
+1. **Password rules:** Are minimum 8 and maximum 72 UTF-8 bytes sufficient? Is additional complexity required?
 2. **Registration fields:** Is email and password sufficient, or do we also need first name, last name, or other information?
 3. **Account status:** Do we need a `REJECTED` status in addition to `PENDING`, `APPROVED`, and `SUSPENDED`?
 4. **Session expiration:** What should be the session lifetime and expiration policy?

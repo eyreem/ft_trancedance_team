@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsByteLength,
   IsString,
   Matches,
   MaxLength,
@@ -17,10 +18,12 @@ export class RegisterDto {
   @MaxLength(254)
   email: string;
 
-  @ApiProperty({ example: 'StrongPassword123!', minLength: 8, maxLength: 128 })
+  @ApiProperty({ example: 'StrongPassword123!', minLength: 8, maxLength: 72 })
   @IsString()
   @MinLength(8)
-  @MaxLength(128)
+  @IsByteLength(8, 72, {
+    message: 'password must be between 8 and 72 UTF-8 bytes',
+  })
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, {
     message:
       'password must contain lowercase, uppercase, number, and special character',

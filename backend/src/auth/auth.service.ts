@@ -136,7 +136,7 @@ export class AuthService {
 
     if (!session || session.expiresAt <= new Date()) {
       if (session) {
-        await this.prisma.session.delete({ where: { id: session.id } });
+        await this.prisma.session.deleteMany({ where: { id: session.id } });
       }
       throw new AppException(
         401,
@@ -165,9 +165,11 @@ export class AuthService {
   async updateAccountStatus(
     userId: string,
     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+    actorId: string,
   ): Promise<UserResponseDto> {
+    this.assertAdminCanChangeOwnAccess(userId, actorId, status);
     if (status === 'SUSPENDED') {
-      await this.suspendAccount(userId);
+      await this.suspendAccount(userId, actorId);
       return this.getUserResponseById(userId);
     }
 
@@ -210,7 +212,9 @@ export class AuthService {
 
   async suspendAccount(
     userId: string,
+    actorId: string,
   ): Promise<{ id: string; status: 'SUSPENDED'; message: string }> {
+    this.assertAdminCanChangeOwnAccess(userId, actorId, 'SUSPENDED');
     const result = await this.prisma.$transaction(async (transaction) => {
       const updated = await transaction.user.updateMany({
         where: { id: userId, status: 'APPROVED' },
@@ -255,6 +259,20 @@ export class AuthService {
       status: 'APPROVED',
       message: 'Account reactivated successfully',
     };
+  }
+
+  private assertAdminCanChangeOwnAccess(
+    userId: string,
+    actorId: string,
+    status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+  ): void {
+    if (userId === actorId && status !== 'APPROVED') {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        'Administrators cannot disable their own access',
+      );
+    }
   }
 
   private async getUserResponseById(userId: string): Promise<UserResponseDto> {
