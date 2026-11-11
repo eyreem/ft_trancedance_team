@@ -101,6 +101,20 @@ export class AuthService {
         'Account is suspended',
       );
     }
+    if (user.status === 'PENDING') {
+      throw new AppException(
+        403,
+        ErrorCode.ACCOUNT_PENDING,
+        'Account is pending approval',
+      );
+    }
+    if (user.status === 'REJECTED') {
+      throw new AppException(
+        403,
+        ErrorCode.ACCOUNT_REJECTED,
+        'Account was rejected',
+      );
+    }
 
     const token = randomBytes(32).toString('base64url');
     await this.prisma.session.create({
@@ -167,6 +181,56 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async approveAccount(
+    userId: string,
+  ): Promise<{ id: string; status: 'APPROVED'; message: string }> {
+    return this.transitionAccountStatus(
+      userId,
+      'APPROVED',
+      'Account approved successfully',
+    );
+  }
+
+  async rejectAccount(
+    userId: string,
+  ): Promise<{ id: string; status: 'REJECTED'; message: string }> {
+    return this.transitionAccountStatus(
+      userId,
+      'REJECTED',
+      'Account rejected successfully',
+    );
+  }
+
+  private async transitionAccountStatus<T extends 'APPROVED' | 'REJECTED'>(
+    userId: string,
+    status: T,
+    message: string,
+  ): Promise<{ id: string; status: T; message: string }> {
+    const result = await this.prisma.user.updateMany({
+      where: { id: userId, status: 'PENDING' },
+      data: { status },
+    });
+
+    if (result.count === 0) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { status: true },
+      });
+
+      if (!user) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+
+      throw new AppException(
+        409,
+        ErrorCode.ACCOUNT_STATUS_CONFLICT,
+        `Account is already ${user.status.toLowerCase()}`,
+      );
+    }
+
+    return { id: userId, status, message };
   }
 
   private hashToken(token: string): string {

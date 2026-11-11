@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -20,6 +21,7 @@ import { AccountStatusGuard } from './account-status.guard.js';
 import { AuthService } from './auth.service.js';
 import { Roles } from './decorators.js';
 import { UpdateAccountStatusDto } from './dto/update-account-status.dto.js';
+import { AccountStatusActionResponseDto } from './dto/account-status-action-response.dto.js';
 import { RolesGuard } from './roles.guard.js';
 import { SessionGuard } from './session.guard.js';
 
@@ -29,6 +31,32 @@ import { SessionGuard } from './session.guard.js';
 @Roles('ADMIN')
 export class AdminController {
   constructor(private readonly authService: AuthService) {}
+
+  @Patch(':id/approve')
+  @ApiOperation({ summary: 'Approve a pending user account' })
+  @ApiOkResponse({ type: AccountStatusActionResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  approve(
+    @Param('id') userId: string,
+  ): Promise<AccountStatusActionResponseDto> {
+    return this.authService.approveAccount(userId);
+  }
+
+  @Patch(':id/reject')
+  @ApiOperation({ summary: 'Reject a pending user account' })
+  @ApiOkResponse({ type: AccountStatusActionResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  reject(
+    @Param('id') userId: string,
+  ): Promise<AccountStatusActionResponseDto> {
+    return this.authService.rejectAccount(userId);
+  }
 
   @Patch(':id/status')
   @ApiOperation({ summary: 'Approve, reject, or suspend a user account' })

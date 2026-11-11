@@ -164,17 +164,13 @@ describe('AppController (e2e)', () => {
       .post('/auth/register')
       .send({ email, password })
       .expect(201);
-    await agent.post('/auth/login').send({ email, password }).expect(200);
-
-    await agent.get('/auth/me').expect(200).expect((response) => {
-      expect(response.body.status).toBe('PENDING');
-    });
-    await agent.get('/auth/student-area').expect(403);
+    await agent.post('/auth/login').send({ email, password }).expect(403);
 
     await prisma.user.update({
       where: { email },
       data: { status: 'APPROVED' },
     });
+    await agent.post('/auth/login').send({ email, password }).expect(200);
     await agent.get('/auth/student-area').expect(200, { allowed: true });
     await agent.get('/auth/admin-area').expect(403);
 
@@ -207,6 +203,85 @@ describe('AppController (e2e)', () => {
       .expect((response) => expect(response.body.status).toBe('APPROVED'));
   });
 
+  it('allows only approved admins to approve and reject pending accounts', async () => {
+    const suffix = Date.now();
+    const password = 'StrongPassword123!';
+    const adminEmail = `approval-admin-${suffix}@example.com`;
+    const targetEmail = `approval-target-${suffix}@example.com`;
+    const studentEmail = `approval-student-${suffix}@example.com`;
+    const adminAgent = request.agent(app.getHttpServer());
+    const studentAgent = request.agent(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+
+    const admin = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: adminEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: admin.body.id },
+      data: { status: 'APPROVED', role: 'ADMIN' },
+    });
+    const target = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: targetEmail, password })
+      .expect(201);
+    const student = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: studentEmail, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: student.body.id },
+      data: { status: 'APPROVED' },
+    });
+
+    await request(app.getHttpServer())
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(401);
+    await studentAgent
+      .post('/auth/login')
+      .send({ email: studentEmail, password })
+      .expect(200);
+    await adminAgent
+      .post('/auth/login')
+      .send({ email: adminEmail, password })
+      .expect(200);
+
+    await studentAgent
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(403);
+    await adminAgent
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(200)
+      .expect({
+        id: target.body.id,
+        status: 'APPROVED',
+        message: 'Account approved successfully',
+      });
+    await adminAgent
+      .patch(`/admin/users/${target.body.id}/approve`)
+      .expect(409)
+      .expect((response) => {
+        expect(response.body.code).toBe('ACCOUNT_STATUS_CONFLICT');
+      });
+
+    const rejected = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: `rejected-${suffix}@example.com`, password })
+      .expect(201);
+    await adminAgent
+      .patch(`/admin/users/${rejected.body.id}/reject`)
+      .expect(200)
+      .expect({
+        id: rejected.body.id,
+        status: 'REJECTED',
+        message: 'Account rejected successfully',
+      });
+    await adminAgent
+      .patch(`/admin/users/${rejected.body.id}/reject`)
+      .expect(409);
+    await adminAgent.patch('/admin/users/not-a-real-user/approve').expect(404);
+  });
+
   it('serves the OpenAPI document', () => {
     return request(app.getHttpServer())
       .get('/api-json')
@@ -214,6 +289,8 @@ describe('AppController (e2e)', () => {
       .expect((response) => {
         expect(response.body.paths['/auth/register']).toBeDefined();
         expect(response.body.paths['/auth/login']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/approve']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/reject']).toBeDefined();
       });
   });
 

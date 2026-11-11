@@ -151,6 +151,11 @@ Authorization is enforced by the backend, not by frontend visibility:
   suspended accounts receive `403 FORBIDDEN` for protected operations.
 - `RolesGuard` enforces endpoint roles. `STUDENT` and `ADMIN` are separate
   permissions; changing role or status in a request body has no effect.
+- `PATCH /admin/users/:id/approve` and
+  `PATCH /admin/users/:id/reject` require an authenticated, approved `ADMIN`.
+  The backend loads the target from PostgreSQL and atomically allows only a
+  `PENDING` to `APPROVED` or `REJECTED` transition. These endpoints do not
+  accept a request body.
 - `/auth/me` is session-protected and can return the current status so a
   pending account can see its approval state.
 - `/auth/student-area` requires an approved student.
@@ -312,9 +317,43 @@ Response body:
 | 400 | `VALIDATION_ERROR` | Invalid request data |
 | 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
 | 403 | `ACCOUNT_PENDING` | Account awaiting approval |
+| 403 | `ACCOUNT_REJECTED` | Account rejected |
 | 403 | `ACCOUNT_SUSPENDED` | Account suspended |
 
-### 4.4 Logout
+### 4.4 Approve or reject an account
+
+**Methods:** `PATCH`
+
+**Endpoints:**
+
+- `/admin/users/:id/approve`
+- `/admin/users/:id/reject`
+
+**Authentication:** Required; the session user must be an approved `ADMIN`.
+
+**Request body:** None.
+
+**Success:** `200 OK`
+
+Approval response:
+
+```json
+{
+  "id": "uuid",
+  "status": "APPROVED",
+  "message": "Account approved successfully"
+}
+```
+
+Rejection returns the same shape with `REJECTED` and
+`"Account rejected successfully"`.
+
+The target must exist and be `PENDING`. A missing target returns `404
+NOT_FOUND`; an already decided account returns `409
+ACCOUNT_STATUS_CONFLICT`. The update is persisted in PostgreSQL through
+Prisma and is conditional on the current `PENDING` status.
+
+### 4.5 Logout
 
 **Method:** `POST`
 
