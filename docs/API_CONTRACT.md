@@ -32,6 +32,15 @@ The contract must be reviewed and approved by both teams before implementation. 
 | Swagger UI | `/api` |
 | Health Check | `/health` |
 
+### Resource security review
+
+The current backend contains no WebSocket gateway, analytics/report
+controller, or upload/download file controller. No unauthenticated live-event
+or file surface is therefore exposed by this application. When those
+surfaces are added, they must use trusted session identity, role/ownership
+checks, and server-side file validation; client-supplied user IDs or paths
+must not determine access.
+
 ---
 
 ## 2. Authentication & Session Management
@@ -171,6 +180,16 @@ Authorization is enforced by the backend, not by frontend visibility:
 - `PATCH /admin/users/:id/status` requires an approved admin and accepts only
   `PENDING`, `APPROVED`, `REJECTED`, or `SUSPENDED`. Role changes are not
   accepted by this endpoint.
+- `POST /admin/users`, `GET /admin/users`, `PATCH /admin/users/:id`, and
+  `DELETE /admin/users/:id` require the same approved-admin authorization.
+  The edit endpoint permits only email, role, and password; account status
+  remains managed by the dedicated lifecycle endpoints.
+- `PATCH /admin/users/:id/role` accepts only `STUDENT` or `ADMIN` and uses the
+  same approved-admin authorization. Admins may promote students and may
+  demote an admin only when at least one other admin remains. The database
+  transaction serializes role changes so concurrent demotions cannot remove
+  the last administrator.
+- Administrators cannot delete themselves or remove their own admin role.
 
 Because status is loaded from the database for every request, suspending an
 approved user immediately blocks the next request even if their old session
@@ -362,7 +381,56 @@ NOT_FOUND`; an already decided account returns `409
 ACCOUNT_STATUS_CONFLICT`. The update is persisted in PostgreSQL through
 Prisma and is conditional on the current `PENDING` status.
 
-### 4.5 Suspend or reactivate an account
+### 4.5 Notifications
+
+Notifications are persisted in PostgreSQL and are created internally when
+account lifecycle events occur. There is no public notification-creation
+endpoint.
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| `GET` | `/notifications` | Authenticated user |
+| `PATCH` | `/notifications/:id/read` | Authenticated owner |
+| `DELETE` | `/notifications/:id` | Authenticated owner |
+
+`GET /notifications` returns only notifications belonging to the current
+session user. Mark-read and delete operations also require ownership; a
+notification belonging to another user is treated as `404 NOT_FOUND`.
+
+The following lifecycle events create notifications for the affected user:
+
+| Event | Title |
+|---|---|
+| Account approved | `Account approved` |
+| Account rejected | `Account rejected` |
+| Account suspended | `Account suspended` |
+| Account reactivated | `Account reactivated` |
+
+Unauthenticated requests return `401 UNAUTHENTICATED`.
+
+### 4.6 Public API keys
+
+Only approved administrators can manage public API keys:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/admin/api-keys` | Create a key |
+| `GET` | `/admin/api-keys` | List key metadata |
+| `DELETE` | `/admin/api-keys/:id` | Revoke a key |
+
+Creation accepts `name`, a non-empty list of supported scopes, and an optional
+future ISO 8601 `expiresAt`. Supported scopes are `bookings:read`,
+`bookings:write`, `analytics:read`, `users:read`, and
+`notifications:read`. The raw `tk_live_...` key is returned only in the
+creation response; only its SHA-256 hash is persisted.
+
+Public endpoints must opt into API-key authentication with the reusable
+`ApiKeyGuard` and declare required scopes using `@ApiKeyScopes(...)`. Clients
+send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
+`401 API_KEY_INVALID`; valid keys without a required scope return `403
+FORBIDDEN`. Key listings never expose the raw key or its hash.
+
+### 4.7 Suspend or reactivate an account
 
 **Methods:** `PATCH`
 
@@ -392,7 +460,42 @@ sessions; the user must log in again. Both transitions are persisted through
 Prisma and reject invalid current states with `409
 ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
 
-### 4.6 Logout
+### 4.6 Admin user CRUD
+
+All endpoints in this section require an authenticated, approved `ADMIN`.
+
+#### `POST /admin/users`
+
+Creates a user with `PENDING` status. The request accepts `email`, `password`,
+and an optional `role` (`STUDENT` or `ADMIN`). Passwords are hashed and never
+returned.
+
+#### `GET /admin/users`
+
+Returns `{ "users": [...] }` with safe user response objects only. Password
+hashes and session records are never exposed.
+
+#### `PATCH /admin/users/:id`
+
+Updates only `email`, `role`, and/or `password`. Status changes must use the
+approval, rejection, suspension, or reactivation endpoints. Duplicate emails
+return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
+
+#### `PATCH /admin/users/:id/role`
+
+Accepts `{ "role": "STUDENT" }` or `{ "role": "ADMIN" }` and returns the safe
+updated user object. Invalid roles return `400 VALIDATION_ERROR`; an unknown
+user returns `404 NOT_FOUND`; attempting to remove the last administrator
+returns `409 ACCOUNT_STATUS_CONFLICT`.
+
+#### `DELETE /admin/users/:id`
+
+Deletes the user and returns `{ "message": "User deleted successfully" }`.
+The current schema has only sessions as related user data; the Prisma
+relationship uses cascade deletion, so deleting a user also revokes all of
+that user's sessions. Administrators cannot delete themselves.
+
+### 4.7 Logout
 
 **Method:** `POST`
 
@@ -416,7 +519,7 @@ ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
 |---|---|
 | 401 | `UNAUTHENTICATED` |
 
-### 4.5 Get Current User
+### 4.8 Get Current User
 
 **Method:** `GET`
 

@@ -1,0 +1,64 @@
+import {
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { ApiErrorDto } from '../common/errors/api-error.dto.js';
+import { CurrentUser } from '../auth/decorators.js';
+import { SessionGuard } from '../auth/session.guard.js';
+import type { AuthenticatedUser } from '../auth/authorization.types.js';
+import {
+  NotificationResponse,
+  NotificationsService,
+} from './notifications.service.js';
+
+@ApiTags('notifications')
+@Controller('notifications')
+@UseGuards(SessionGuard)
+export class NotificationsController {
+  constructor(private readonly notificationsService: NotificationsService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'List notifications for the current user' })
+  @ApiOkResponse({ schema: { example: { notifications: [] } } })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ notifications: NotificationResponse[] }> {
+    return this.notificationsService.listForUser(user.id);
+  }
+
+  @Patch(':id/read')
+  @ApiOperation({ summary: 'Mark an owned notification as read' })
+  @ApiOkResponse({ schema: { example: { isRead: true } } })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  markRead(
+    @Param('id') notificationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<NotificationResponse> {
+    return this.notificationsService.markRead(notificationId, user.id);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete an owned notification' })
+  @ApiOkResponse({ schema: { example: { message: 'Notification deleted successfully' } } })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  delete(
+    @Param('id') notificationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ message: string }> {
+    return this.notificationsService.delete(notificationId, user.id);
+  }
+}

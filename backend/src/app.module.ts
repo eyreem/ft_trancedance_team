@@ -9,6 +9,11 @@ import { AccountStatusGuard } from './auth/account-status.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
 import { SessionGuard } from './auth/session.guard.js';
 import { AdminController } from './auth/admin.controller.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
+import { ApiKeysController } from './api-keys/api-keys.controller.js';
+import { ApiKeysService } from './api-keys/api-keys.service.js';
+import { ApiKeyGuard } from './api-keys/api-key.guard.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -24,13 +29,22 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'backend',
     }),
   ],
-  controllers: [AppController, AuthController, AdminController],
+  controllers: [
+    AppController,
+    AuthController,
+    AdminController,
+    NotificationsController,
+    ApiKeysController,
+  ],
   providers: [
     AppService,
     AuthService,
     SessionGuard,
     RolesGuard,
     AccountStatusGuard,
+    NotificationsService,
+    ApiKeysService,
+    ApiKeyGuard,
   ],
 })
 export class AppModule {}

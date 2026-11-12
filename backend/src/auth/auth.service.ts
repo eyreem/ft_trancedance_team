@@ -7,8 +7,12 @@ import { ErrorCode } from '../common/errors/error-codes.js';
 import { UserResponseDto } from '../common/errors/user-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
+import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { PrismaService } from '../prisma.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = 'sid';
@@ -24,7 +28,10 @@ export const SESSION_TTL_MS =
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async register(dto: RegisterDto): Promise<UserResponseDto> {
     const email = dto.email;
@@ -128,6 +135,130 @@ export class AuthService {
     return { token, user: this.toUserResponse(user) };
   }
 
+  async createAdminUser(dto: CreateAdminUserDto): Promise<UserResponseDto> {
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          email: dto.email,
+          passwordHash,
+          role: dto.role ?? 'STUDENT',
+        },
+      });
+      return this.toUserResponse(user);
+    } catch (error) {
+      this.throwDuplicateEmail(error);
+      throw error;
+    }
+  }
+
+  async listUsers(): Promise<{ users: UserResponseDto[] }> {
+    const users = await this.prisma.user.findMany({
+      orderBy: { createdAt: 'asc' },
+    });
+    return { users: users.map((user) => this.toUserResponse(user)) };
+  }
+
+  async updateAdminUser(
+    userId: string,
+    dto: UpdateAdminUserDto,
+  ): Promise<UserResponseDto> {
+    if (dto.role !== undefined) {
+      await this.updateUserRole(userId, dto.role);
+    }
+
+    const data: {
+      email?: string;
+      role?: 'STUDENT' | 'ADMIN';
+      passwordHash?: string;
+    } = {};
+    if (dto.email !== undefined) data.email = dto.email;
+    if (dto.password !== undefined) {
+      data.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    }
+
+    try {
+      const user = await this.prisma.user.update({
+        where: { id: userId },
+        data,
+      });
+      return this.toUserResponse(user);
+    } catch (error) {
+      if (this.isPrismaError(error, 'P2025')) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+      this.throwDuplicateEmail(error);
+      throw error;
+    }
+  }
+
+  async updateUserRole(
+    userId: string,
+    dto: UpdateRoleDto['role'],
+  ): Promise<UserResponseDto> {
+    const user = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$executeRaw`
+        SELECT pg_advisory_xact_lock(hashtext('admin-role-change'));
+      `;
+
+      const target = await transaction.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
+      });
+      if (!target) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+
+      if (target.role === dto) {
+        return transaction.user.findUniqueOrThrow({ where: { id: userId } });
+      }
+
+      if (target.role === 'ADMIN' && dto === 'STUDENT') {
+        const adminCount = await transaction.user.count({
+          where: { role: 'ADMIN' },
+        });
+        if (adminCount <= 1) {
+          throw new AppException(
+            409,
+            ErrorCode.ACCOUNT_STATUS_CONFLICT,
+            'At least one administrator must remain',
+          );
+        }
+      }
+
+      return transaction.user.update({
+        where: { id: userId },
+        data: { role: dto },
+      });
+    });
+
+    return this.toUserResponse(user);
+  }
+
+  async deleteUser(
+    userId: string,
+    actorId: string,
+  ): Promise<{ message: string }> {
+    if (userId === actorId) {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        'Administrators cannot delete their own account',
+      );
+    }
+
+    try {
+      await this.prisma.user.delete({ where: { id: userId } });
+      return { message: 'User deleted successfully' };
+    } catch (error) {
+      if (this.isPrismaError(error, 'P2025')) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+      throw error;
+    }
+  }
+
   async getUserBySessionToken(token: string): Promise<AuthenticatedUser> {
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: this.hashToken(token) },
@@ -168,6 +299,14 @@ export class AuthService {
     actorId: string,
   ): Promise<UserResponseDto> {
     this.assertAdminCanChangeOwnAccess(userId, actorId, status);
+    if (status === 'APPROVED') {
+      await this.approveAccount(userId);
+      return this.getUserResponseById(userId);
+    }
+    if (status === 'REJECTED') {
+      await this.rejectAccount(userId);
+      return this.getUserResponseById(userId);
+    }
     if (status === 'SUSPENDED') {
       await this.suspendAccount(userId, actorId);
       return this.getUserResponseById(userId);
@@ -193,21 +332,33 @@ export class AuthService {
   async approveAccount(
     userId: string,
   ): Promise<{ id: string; status: 'APPROVED'; message: string }> {
-    return this.transitionAccountStatus(
+    const result = await this.transitionAccountStatus(
       userId,
       'APPROVED',
       'Account approved successfully',
     );
+    await this.notificationsService.create(
+      userId,
+      'Account approved',
+      'Your account has been approved.',
+    );
+    return result;
   }
 
   async rejectAccount(
     userId: string,
   ): Promise<{ id: string; status: 'REJECTED'; message: string }> {
-    return this.transitionAccountStatus(
+    const result = await this.transitionAccountStatus(
       userId,
       'REJECTED',
       'Account rejected successfully',
     );
+    await this.notificationsService.create(
+      userId,
+      'Account rejected',
+      'Your account has been rejected.',
+    );
+    return result;
   }
 
   async suspendAccount(
@@ -234,6 +385,11 @@ export class AuthService {
     });
 
     if (result) {
+      await this.notificationsService.create(
+        userId,
+        'Account suspended',
+        'Your account has been suspended.',
+      );
       return result;
     }
 
@@ -254,11 +410,17 @@ export class AuthService {
       throw new Error('Unreachable account reactivation state');
     }
 
-    return {
+    const response = {
       id: userId,
-      status: 'APPROVED',
+      status: 'APPROVED' as const,
       message: 'Account reactivated successfully',
     };
+    await this.notificationsService.create(
+      userId,
+      'Account reactivated',
+      'Your account has been reactivated.',
+    );
+    return response;
   }
 
   private assertAdminCanChangeOwnAccess(
@@ -335,6 +497,23 @@ export class AuthService {
 
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
+  }
+
+  private isPrismaError(error: unknown, code: string): boolean {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === code
+    );
+  }
+
+  private throwDuplicateEmail(error: unknown): void {
+    if (this.isPrismaError(error, 'P2002')) {
+      throw new AppException(
+        409,
+        ErrorCode.EMAIL_ALREADY_EXISTS,
+        'Email is already registered',
+      );
+    }
   }
 
   toUserResponse(user: {

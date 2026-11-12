@@ -1,13 +1,18 @@
 import {
   Body,
   Controller,
+  Delete,
+  Get,
+  HttpCode,
   Param,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -19,10 +24,13 @@ import { ApiErrorDto } from '../common/errors/api-error.dto.js';
 import { UserResponseDto } from '../common/errors/user-response.dto.js';
 import { AccountStatusGuard } from './account-status.guard.js';
 import { AuthService } from './auth.service.js';
-import { Roles } from './decorators.js';
+import { CurrentUser, Roles } from './decorators.js';
 import { UpdateAccountStatusDto } from './dto/update-account-status.dto.js';
 import { AccountStatusActionResponseDto } from './dto/account-status-action-response.dto.js';
-import { CurrentUser } from './decorators.js';
+import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
+import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
+import { UserListResponseDto } from './dto/user-list-response.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
 import type { AuthenticatedUser } from './authorization.types.js';
 import { RolesGuard } from './roles.guard.js';
 import { SessionGuard } from './session.guard.js';
@@ -33,6 +41,23 @@ import { SessionGuard } from './session.guard.js';
 @Roles('ADMIN')
 export class AdminController {
   constructor(private readonly authService: AuthService) {}
+
+  @Post()
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Create a user account' })
+  @ApiCreatedResponse({ type: UserResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  create(@Body() dto: CreateAdminUserDto): Promise<UserResponseDto> {
+    return this.authService.createAdminUser(dto);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'List user accounts' })
+  @ApiOkResponse({ type: UserListResponseDto })
+  list(): Promise<UserListResponseDto> {
+    return this.authService.listUsers();
+  }
 
   @Patch(':id/approve')
   @ApiOperation({ summary: 'Approve a pending user account' })
@@ -85,6 +110,45 @@ export class AdminController {
     @Param('id') userId: string,
   ): Promise<AccountStatusActionResponseDto> {
     return this.authService.reactivateAccount(userId);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Edit a user account' })
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  update(
+    @Param('id') userId: string,
+    @Body() dto: UpdateAdminUserDto,
+  ): Promise<UserResponseDto> {
+    return this.authService.updateAdminUser(userId, dto);
+  }
+
+  @Patch(':id/role')
+  @ApiOperation({ summary: 'Change a user role' })
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  updateRole(
+    @Param('id') userId: string,
+    @Body() dto: UpdateRoleDto,
+  ): Promise<UserResponseDto> {
+    return this.authService.updateUserRole(userId, dto.role);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete a user account and revoke its sessions' })
+  @ApiOkResponse({ schema: { example: { message: 'User deleted successfully' } } })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  delete(
+    @Param('id') userId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ): Promise<{ message: string }> {
+    return this.authService.deleteUser(userId, actor.id);
   }
 
   @Patch(':id/status')
