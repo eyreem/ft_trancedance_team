@@ -12,6 +12,7 @@ import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { PrismaService } from '../prisma.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = 'sid';
@@ -27,7 +28,10 @@ export const SESSION_TTL_MS =
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async register(dto: RegisterDto): Promise<UserResponseDto> {
     const email = dto.email;
@@ -295,6 +299,14 @@ export class AuthService {
     actorId: string,
   ): Promise<UserResponseDto> {
     this.assertAdminCanChangeOwnAccess(userId, actorId, status);
+    if (status === 'APPROVED') {
+      await this.approveAccount(userId);
+      return this.getUserResponseById(userId);
+    }
+    if (status === 'REJECTED') {
+      await this.rejectAccount(userId);
+      return this.getUserResponseById(userId);
+    }
     if (status === 'SUSPENDED') {
       await this.suspendAccount(userId, actorId);
       return this.getUserResponseById(userId);
@@ -320,21 +332,33 @@ export class AuthService {
   async approveAccount(
     userId: string,
   ): Promise<{ id: string; status: 'APPROVED'; message: string }> {
-    return this.transitionAccountStatus(
+    const result = await this.transitionAccountStatus(
       userId,
       'APPROVED',
       'Account approved successfully',
     );
+    await this.notificationsService.create(
+      userId,
+      'Account approved',
+      'Your account has been approved.',
+    );
+    return result;
   }
 
   async rejectAccount(
     userId: string,
   ): Promise<{ id: string; status: 'REJECTED'; message: string }> {
-    return this.transitionAccountStatus(
+    const result = await this.transitionAccountStatus(
       userId,
       'REJECTED',
       'Account rejected successfully',
     );
+    await this.notificationsService.create(
+      userId,
+      'Account rejected',
+      'Your account has been rejected.',
+    );
+    return result;
   }
 
   async suspendAccount(
@@ -361,6 +385,11 @@ export class AuthService {
     });
 
     if (result) {
+      await this.notificationsService.create(
+        userId,
+        'Account suspended',
+        'Your account has been suspended.',
+      );
       return result;
     }
 
@@ -381,11 +410,17 @@ export class AuthService {
       throw new Error('Unreachable account reactivation state');
     }
 
-    return {
+    const response = {
       id: userId,
-      status: 'APPROVED',
+      status: 'APPROVED' as const,
       message: 'Account reactivated successfully',
     };
+    await this.notificationsService.create(
+      userId,
+      'Account reactivated',
+      'Your account has been reactivated.',
+    );
+    return response;
   }
 
   private assertAdminCanChangeOwnAccess(

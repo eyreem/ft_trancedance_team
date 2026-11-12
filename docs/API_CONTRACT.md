@@ -372,7 +372,34 @@ NOT_FOUND`; an already decided account returns `409
 ACCOUNT_STATUS_CONFLICT`. The update is persisted in PostgreSQL through
 Prisma and is conditional on the current `PENDING` status.
 
-### 4.5 Suspend or reactivate an account
+### 4.5 Notifications
+
+Notifications are persisted in PostgreSQL and are created internally when
+account lifecycle events occur. There is no public notification-creation
+endpoint.
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| `GET` | `/notifications` | Authenticated user |
+| `PATCH` | `/notifications/:id/read` | Authenticated owner |
+| `DELETE` | `/notifications/:id` | Authenticated owner |
+
+`GET /notifications` returns only notifications belonging to the current
+session user. Mark-read and delete operations also require ownership; a
+notification belonging to another user is treated as `404 NOT_FOUND`.
+
+The following lifecycle events create notifications for the affected user:
+
+| Event | Title |
+|---|---|
+| Account approved | `Account approved` |
+| Account rejected | `Account rejected` |
+| Account suspended | `Account suspended` |
+| Account reactivated | `Account reactivated` |
+
+Unauthenticated requests return `401 UNAUTHENTICATED`.
+
+### 4.6 Suspend or reactivate an account
 
 **Methods:** `PATCH`
 
