@@ -1,0 +1,424 @@
+.student-booking-review > .alert,
+.student-bookings > .alert {
+  margin-bottom: 18px;
+}
+
+.student-review-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 0.9fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.student-review-summary .card-body,
+.student-review-actions .card-body {
+  padding: 30px;
+}
+
+.student-review-room {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.student-review-room img {
+  width: 180px;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.student-selection-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.student-review-room h2 {
+  margin: 12px 0 5px;
+  font-size: 27px;
+}
+
+.student-review-room p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.student-review-time {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 18px;
+  padding-block: 28px;
+}
+
+.student-review-time > div {
+  display: grid;
+  gap: 7px;
+}
+
+.student-review-time > div:last-child {
+  text-align: end;
+}
+
+.student-review-time span {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.student-review-time strong {
+  font-size: 16px;
+}
+
+.student-review-summary .alert {
+  margin: 0;
+}
+
+.student-review-actions .card-body {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.student-review-actions h2 {
+  font-size: 25px;
+}
+
+.student-review-actions p {
+  color: var(--color-text-muted);
+}
+
+.student-review-actions .btn:first-of-type {
+  margin-top: auto;
+}
+
+.student-review-actions .btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.student-review-actions small {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+}
+
+.student-booking-success {
+  max-width: 650px;
+  margin: 3vh auto 0;
+}
+
+.student-success-card {
+  text-align: center;
+}
+
+.student-success-card .card-body {
+  display: grid;
+  gap: 12px;
+  padding: clamp(28px, 5vw, 52px);
+}
+
+.student-success-icon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.student-success-card .eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.student-success-card h1 {
+  margin: 0;
+  font-size: clamp(29px, 4vw, 38px);
+}
+
+.student-success-card > .card-body > p:not(.eyebrow, .student-preview-reset) {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.student-success-reservation {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 22px 0 10px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background);
+  text-align: start;
+}
+
+.student-success-reservation img {
+  width: 145px;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.student-success-reservation > div {
+  display: grid;
+  gap: 2px;
+}
+
+.student-success-reservation h2 {
+  margin: 0 0 4px;
+}
+
+.student-success-reservation span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.student-success-card > .card-body > .btn {
+  min-height: 48px;
+}
+
+.student-success-card small,
+.student-preview-reset {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.student-preview-reset {
+  margin: 4px 0 0;
+}
+
+.student-booking-tabs {
+  display: flex;
+  gap: 32px;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.student-booking-tabs button {
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 3px solid var(--color-transparent);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.student-booking-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.student-booking-panel {
+  margin-top: 22px;
+}
+
+.student-booking-list {
+  display: grid;
+  gap: 16px;
+}
+
+.student-booking-card .card-body {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 20px 14px 14px;
+}
+
+[dir='rtl'] .student-booking-card .card-body {
+  padding: 14px 14px 14px 20px;
+}
+
+.student-booking-card img {
+  width: 100%;
+  aspect-ratio: 4 / 2.7;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.student-booking-card-main {
+  min-width: 0;
+}
+
+.student-booking-card-main h2 {
+  margin: 10px 0 3px;
+  font-size: 22px;
+}
+
+.student-booking-card-main p {
+  margin: 0 0 3px;
+}
+
+.student-booking-card-main > span:last-child {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.student-booking-card-actions {
+  display: grid;
+  gap: 9px;
+}
+
+.student-booking-card-actions .btn {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-bookings > .alert:last-of-type {
+  margin-top: 20px;
+}
+
+.student-cancel-summary {
+  display: grid;
+  gap: 7px;
+}
+
+.student-cancel-summary > span {
+  color: var(--color-text-muted);
+}
+
+.student-cancel-summary .alert {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 900px) {
+  .student-review-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-review-actions .btn:first-of-type {
+    margin-top: 20px;
+  }
+
+  .student-booking-card .card-body {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+
+  .student-booking-card-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .student-review-summary .card-body,
+  .student-review-actions .card-body {
+    padding: 18px;
+  }
+
+  .student-review-room {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .student-review-room img {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+  }
+
+  .student-review-room h2 {
+    font-size: 23px;
+  }
+
+  .student-review-time {
+    gap: 9px;
+  }
+
+  .student-review-time strong {
+    font-size: 12px;
+  }
+
+  .student-booking-success {
+    margin-top: 0;
+  }
+
+  .student-success-reservation img {
+    width: 105px;
+  }
+
+  .student-booking-tabs {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .student-booking-tabs button {
+    font-size: 11px;
+  }
+
+  .student-booking-card .card-body {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+  }
+
+  .student-booking-card > .card-body > img {
+    display: none;
+  }
+
+  .student-booking-card-main h2 {
+    font-size: 19px;
+  }
+
+  .student-booking-card-main p {
+    font-size: 12px;
+  }
+
+  .student-booking-card-actions {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .student-booking-card-actions .btn:first-child:not(:only-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .student-review-time {
+    grid-template-columns: 1fr;
+  }
+
+  .student-review-time > svg {
+    transform: rotate(90deg);
+  }
+
+  [dir='rtl'] .student-review-time > svg {
+    transform: rotate(90deg);
+  }
+
+  .student-review-time > div:last-child {
+    text-align: start;
+  }
+
+  .student-success-reservation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .student-success-reservation img {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+  }
+}

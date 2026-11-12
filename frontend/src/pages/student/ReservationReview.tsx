@@ -1,0 +1,138 @@
+import { useState } from 'react';
+import { Alert, Button, Card, EmptyState, Icon, Spinner } from '../../components';
+import { bookingText } from '../../i18n/bookings';
+import { studentText } from '../../i18n/student';
+import { useLanguage } from '../../i18n/useLanguage';
+import StudentLayout from './StudentLayout';
+import {
+  bookingHour,
+  formatBookingDate,
+  maxUpcomingReservations,
+} from './bookingHelpers';
+import type { ReservationSelection, StudentPageProps } from './studentTypes';
+
+type ReservationReviewProps = StudentPageProps & {
+  selection?: ReservationSelection | null;
+  upcomingCount?: number;
+  onConfirm?: (selection: ReservationSelection) => void | Promise<void>;
+  onChangeTime?: (selection: ReservationSelection) => void;
+  onReturnToRooms?: () => void;
+};
+
+export default function ReservationReview(properties: ReservationReviewProps) {
+  const {
+    selection,
+    upcomingCount = 0,
+    language: providedLanguage,
+    onLanguageChange,
+    onNavigate,
+    onConfirm,
+    onChangeTime,
+    onReturnToRooms,
+    loading = false,
+    error,
+  } = properties;
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = bookingText[language];
+  const student = studentText[language];
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
+  const limitReached = upcomingCount >= maxUpcomingReservations;
+
+  async function confirm() {
+    if (!selection || confirming || loading || limitReached || !onConfirm) return;
+    setConfirming(true);
+    setConfirmError('');
+    try {
+      await onConfirm(selection);
+    } catch {
+      setConfirmError(text.confirmError);
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  return (
+    <StudentLayout
+      activePage="rooms"
+      language={language}
+      onLanguageChange={setLanguage}
+      onNavigate={onNavigate}
+      unreadNotifications={properties.unreadNotifications}
+      preview
+    >
+      <section className="student-booking-review" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+        {loading ? (
+          <Card><Spinner label={text.confirming} /></Card>
+        ) : error ? (
+          <Alert variant="danger">{error}</Alert>
+        ) : !selection ? (
+          <Card>
+            <EmptyState
+              title={text.missingSelection}
+              description={text.missingHint}
+              action={<Button onClick={onReturnToRooms} disabled={!onReturnToRooms}>{student.rooms}</Button>}
+            />
+          </Card>
+        ) : (
+          <>
+            <header className="student-page-header">
+              <h1>{text.reviewTitle}</h1>
+              <p>{text.reviewSubtitle}</p>
+            </header>
+            <Alert variant="info">{text.noRealBooking}</Alert>
+            {confirmError && <Alert variant="danger">{confirmError}</Alert>}
+            <div className="student-review-grid">
+              <Card className="student-review-summary">
+                <div className="student-review-room">
+                  {selection.room.image && (
+                    <img src={selection.room.image} alt="" />
+                  )}
+                  <div>
+                    <span className="student-selection-badge">{text.selectedRoom}</span>
+                    <h2>{selection.room.name[language]}</h2>
+                    <p>
+                      {selection.room.location[language]} · {student.people.replace('{count}', String(selection.room.capacity))}
+                    </p>
+                  </div>
+                </div>
+                <div className="student-review-time">
+                  <div>
+                    <span>{text.starts}</span>
+                    <strong>{formatBookingDate(selection.startsAt, language, false)} · {bookingHour(selection.startsAt)}</strong>
+                  </div>
+                  <Icon name="arrow" size={20} />
+                  <div>
+                    <span>{text.ends}</span>
+                    <strong>
+                      {formatBookingDate(selection.endsAt, language, false)} · {bookingHour(selection.endsAt)}
+                      {selection.startsAt.slice(0, 10) !== selection.endsAt.slice(0, 10) ? ` (${text.nextDay})` : ''}
+                    </strong>
+                  </div>
+                </div>
+                <Alert variant={limitReached ? 'warning' : 'info'}>
+                  {limitReached
+                    ? text.bookingLimit
+                    : text.bookingNumber
+                        .replace('{count}', String(upcomingCount + 1))
+                        .replace('{limit}', String(maxUpcomingReservations))}
+                </Alert>
+              </Card>
+              <Card className="student-review-actions">
+                <h2>{text.readyToConfirm}</h2>
+                <p>{text.noRealBooking}</p>
+                <Button loading={confirming} disabled={limitReached || !onConfirm} onClick={() => void confirm()}>
+                  <Icon name="check" size={17} /> {confirming ? text.confirming : text.confirmBooking}
+                </Button>
+                <Button variant="secondary" disabled={!onChangeTime} onClick={() => onChangeTime?.(selection)}>
+                  {text.changeTime}
+                </Button>
+                <small>{text.freeToCancel}</small>
+              </Card>
+            </div>
+          </>
+        )}
+      </section>
+    </StudentLayout>
+  );
+}

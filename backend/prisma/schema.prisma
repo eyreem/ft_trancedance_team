@@ -66,3 +66,17 @@ model ApiKey {
 
   @@index([revokedAt, expiresAt])
 }
+
+enum RoomType {
+  study
+  meeting
+}
+
+model Room {
+  id       String   @id @default(uuid())
+  name     String
+  type     RoomType
+  capacity Int
+  location String
+  active   Boolean  @default(true)
+}
