@@ -7,6 +7,8 @@ import { ErrorCode } from '../common/errors/error-codes.js';
 import { UserResponseDto } from '../common/errors/user-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
+import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
 import { PrismaService } from '../prisma.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
 
@@ -126,6 +128,93 @@ export class AuthService {
     });
 
     return { token, user: this.toUserResponse(user) };
+  }
+
+  async createAdminUser(dto: CreateAdminUserDto): Promise<UserResponseDto> {
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          email: dto.email,
+          passwordHash,
+          role: dto.role ?? 'STUDENT',
+        },
+      });
+      return this.toUserResponse(user);
+    } catch (error) {
+      this.throwDuplicateEmail(error);
+      throw error;
+    }
+  }
+
+  async listUsers(): Promise<{ users: UserResponseDto[] }> {
+    const users = await this.prisma.user.findMany({
+      orderBy: { createdAt: 'asc' },
+    });
+    return { users: users.map((user) => this.toUserResponse(user)) };
+  }
+
+  async updateAdminUser(
+    userId: string,
+    dto: UpdateAdminUserDto,
+    actorId: string,
+  ): Promise<UserResponseDto> {
+    if (userId === actorId && dto.role && dto.role !== 'ADMIN') {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        'Administrators cannot remove their own admin access',
+      );
+    }
+
+    const data: {
+      email?: string;
+      role?: 'STUDENT' | 'ADMIN';
+      passwordHash?: string;
+    } = {};
+    if (dto.email !== undefined) data.email = dto.email;
+    if (dto.role !== undefined) data.role = dto.role;
+    if (dto.password !== undefined) {
+      data.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    }
+
+    try {
+      const user = await this.prisma.user.update({
+        where: { id: userId },
+        data,
+      });
+      return this.toUserResponse(user);
+    } catch (error) {
+      if (this.isPrismaError(error, 'P2025')) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+      this.throwDuplicateEmail(error);
+      throw error;
+    }
+  }
+
+  async deleteUser(
+    userId: string,
+    actorId: string,
+  ): Promise<{ message: string }> {
+    if (userId === actorId) {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        'Administrators cannot delete their own account',
+      );
+    }
+
+    try {
+      await this.prisma.user.delete({ where: { id: userId } });
+      return { message: 'User deleted successfully' };
+    } catch (error) {
+      if (this.isPrismaError(error, 'P2025')) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+      throw error;
+    }
   }
 
   async getUserBySessionToken(token: string): Promise<AuthenticatedUser> {
@@ -335,6 +424,23 @@ export class AuthService {
 
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
+  }
+
+  private isPrismaError(error: unknown, code: string): boolean {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === code
+    );
+  }
+
+  private throwDuplicateEmail(error: unknown): void {
+    if (this.isPrismaError(error, 'P2002')) {
+      throw new AppException(
+        409,
+        ErrorCode.EMAIL_ALREADY_EXISTS,
+        'Email is already registered',
+      );
+    }
   }
 
   toUserResponse(user: {

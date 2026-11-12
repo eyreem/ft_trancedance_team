@@ -171,6 +171,11 @@ Authorization is enforced by the backend, not by frontend visibility:
 - `PATCH /admin/users/:id/status` requires an approved admin and accepts only
   `PENDING`, `APPROVED`, `REJECTED`, or `SUSPENDED`. Role changes are not
   accepted by this endpoint.
+- `POST /admin/users`, `GET /admin/users`, `PATCH /admin/users/:id`, and
+  `DELETE /admin/users/:id` require the same approved-admin authorization.
+  The edit endpoint permits only email, role, and password; account status
+  remains managed by the dedicated lifecycle endpoints.
+- Administrators cannot delete themselves or remove their own admin role.
 
 Because status is loaded from the database for every request, suspending an
 approved user immediately blocks the next request even if their old session
@@ -392,7 +397,35 @@ sessions; the user must log in again. Both transitions are persisted through
 Prisma and reject invalid current states with `409
 ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
 
-### 4.6 Logout
+### 4.6 Admin user CRUD
+
+All endpoints in this section require an authenticated, approved `ADMIN`.
+
+#### `POST /admin/users`
+
+Creates a user with `PENDING` status. The request accepts `email`, `password`,
+and an optional `role` (`STUDENT` or `ADMIN`). Passwords are hashed and never
+returned.
+
+#### `GET /admin/users`
+
+Returns `{ "users": [...] }` with safe user response objects only. Password
+hashes and session records are never exposed.
+
+#### `PATCH /admin/users/:id`
+
+Updates only `email`, `role`, and/or `password`. Status changes must use the
+approval, rejection, suspension, or reactivation endpoints. Duplicate emails
+return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
+
+#### `DELETE /admin/users/:id`
+
+Deletes the user and returns `{ "message": "User deleted successfully" }`.
+The current schema has only sessions as related user data; the Prisma
+relationship uses cascade deletion, so deleting a user also revokes all of
+that user's sessions. Administrators cannot delete themselves.
+
+### 4.7 Logout
 
 **Method:** `POST`
 
@@ -416,7 +449,7 @@ ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
 |---|---|
 | 401 | `UNAUTHENTICATED` |
 
-### 4.5 Get Current User
+### 4.8 Get Current User
 
 **Method:** `GET`
 
