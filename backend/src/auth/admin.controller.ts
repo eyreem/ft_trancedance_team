@@ -30,6 +30,7 @@ import { AccountStatusActionResponseDto } from './dto/account-status-action-resp
 import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
 import { UserListResponseDto } from './dto/user-list-response.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
 import type { AuthenticatedUser } from './authorization.types.js';
 import { RolesGuard } from './roles.guard.js';
 import { SessionGuard } from './session.guard.js';
@@ -120,9 +121,21 @@ export class AdminController {
   update(
     @Param('id') userId: string,
     @Body() dto: UpdateAdminUserDto,
-    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    return this.authService.updateAdminUser(userId, dto, actor.id);
+    return this.authService.updateAdminUser(userId, dto);
+  }
+
+  @Patch(':id/role')
+  @ApiOperation({ summary: 'Change a user role' })
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  updateRole(
+    @Param('id') userId: string,
+    @Body() dto: UpdateRoleDto,
+  ): Promise<UserResponseDto> {
+    return this.authService.updateUserRole(userId, dto.role);
   }
 
   @Delete(':id')

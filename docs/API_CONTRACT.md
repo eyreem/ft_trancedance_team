@@ -175,6 +175,11 @@ Authorization is enforced by the backend, not by frontend visibility:
   `DELETE /admin/users/:id` require the same approved-admin authorization.
   The edit endpoint permits only email, role, and password; account status
   remains managed by the dedicated lifecycle endpoints.
+- `PATCH /admin/users/:id/role` accepts only `STUDENT` or `ADMIN` and uses the
+  same approved-admin authorization. Admins may promote students and may
+  demote an admin only when at least one other admin remains. The database
+  transaction serializes role changes so concurrent demotions cannot remove
+  the last administrator.
 - Administrators cannot delete themselves or remove their own admin role.
 
 Because status is loaded from the database for every request, suspending an
@@ -417,6 +422,13 @@ hashes and session records are never exposed.
 Updates only `email`, `role`, and/or `password`. Status changes must use the
 approval, rejection, suspension, or reactivation endpoints. Duplicate emails
 return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
+
+#### `PATCH /admin/users/:id/role`
+
+Accepts `{ "role": "STUDENT" }` or `{ "role": "ADMIN" }` and returns the safe
+updated user object. Invalid roles return `400 VALIDATION_ERROR`; an unknown
+user returns `404 NOT_FOUND`; attempting to remove the last administrator
+returns `409 ACCOUNT_STATUS_CONFLICT`.
 
 #### `DELETE /admin/users/:id`
 

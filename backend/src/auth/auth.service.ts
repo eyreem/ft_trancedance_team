@@ -9,6 +9,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { PrismaService } from '../prisma.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
 
@@ -158,14 +159,9 @@ export class AuthService {
   async updateAdminUser(
     userId: string,
     dto: UpdateAdminUserDto,
-    actorId: string,
   ): Promise<UserResponseDto> {
-    if (userId === actorId && dto.role && dto.role !== 'ADMIN') {
-      throw new AppException(
-        403,
-        ErrorCode.FORBIDDEN,
-        'Administrators cannot remove their own admin access',
-      );
+    if (dto.role !== undefined) {
+      await this.updateUserRole(userId, dto.role);
     }
 
     const data: {
@@ -174,7 +170,6 @@ export class AuthService {
       passwordHash?: string;
     } = {};
     if (dto.email !== undefined) data.email = dto.email;
-    if (dto.role !== undefined) data.role = dto.role;
     if (dto.password !== undefined) {
       data.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     }
@@ -192,6 +187,49 @@ export class AuthService {
       this.throwDuplicateEmail(error);
       throw error;
     }
+  }
+
+  async updateUserRole(
+    userId: string,
+    dto: UpdateRoleDto['role'],
+  ): Promise<UserResponseDto> {
+    const user = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$executeRaw`
+        SELECT pg_advisory_xact_lock(hashtext('admin-role-change'));
+      `;
+
+      const target = await transaction.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
+      });
+      if (!target) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+
+      if (target.role === dto) {
+        return transaction.user.findUniqueOrThrow({ where: { id: userId } });
+      }
+
+      if (target.role === 'ADMIN' && dto === 'STUDENT') {
+        const adminCount = await transaction.user.count({
+          where: { role: 'ADMIN' },
+        });
+        if (adminCount <= 1) {
+          throw new AppException(
+            409,
+            ErrorCode.ACCOUNT_STATUS_CONFLICT,
+            'At least one administrator must remain',
+          );
+        }
+      }
+
+      return transaction.user.update({
+        where: { id: userId },
+        data: { role: dto },
+      });
+    });
+
+    return this.toUserResponse(user);
   }
 
   async deleteUser(

@@ -348,6 +348,10 @@ describe('AppController (e2e)', () => {
           });
         });
       await adminAgent
+        .patch(`/admin/users/${created.body.id}/role`)
+        .send({ role: 'SUPER_ADMIN' })
+        .expect(400);
+      await adminAgent
         .patch(`/admin/users/${created.body.id}`)
         .send({ status: 'APPROVED' })
         .expect(400);
@@ -358,6 +362,100 @@ describe('AppController (e2e)', () => {
         .expect(200, { message: 'User deleted successfully' });
       await adminAgent.delete(`/admin/users/${created.body.id}`).expect(404);
       await adminAgent.delete(`/admin/users/${admin.body.id}`).expect(403);
+    });
+
+    it('allows admins to promote users and protects the last administrator', async () => {
+      const suffix = Date.now();
+      const password = 'StrongPassword123!';
+      const adminEmail = `role-admin-${suffix}@example.com`;
+      const studentEmail = `role-student-${suffix}@example.com`;
+      const adminAgent = request.agent(app.getHttpServer());
+      const studentAgent = request.agent(app.getHttpServer());
+      const prisma = app.get(PrismaService);
+
+      const admin = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: adminEmail, password })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: admin.body.id },
+        data: { status: 'APPROVED', role: 'ADMIN' },
+      });
+      const student = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: studentEmail, password })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: student.body.id },
+        data: { status: 'APPROVED' },
+      });
+      await adminAgent.post('/auth/login').send({ email: adminEmail, password }).expect(200);
+      await studentAgent.post('/auth/login').send({ email: studentEmail, password }).expect(200);
+
+      await studentAgent
+        .patch(`/admin/users/${student.body.id}/role`)
+        .send({ role: 'ADMIN' })
+        .expect(403);
+      await adminAgent
+        .patch(`/admin/users/${student.body.id}/role`)
+        .send({ role: 'ADMIN' })
+        .expect(200)
+        .expect((response) => expect(response.body.role).toBe('ADMIN'));
+      await studentAgent
+        .post('/auth/login')
+        .send({ email: studentEmail, password })
+        .expect(200);
+      await studentAgent
+        .patch(`/admin/users/${admin.body.id}/role`)
+        .send({ role: 'STUDENT' })
+        .expect(200);
+      await studentAgent
+        .patch(`/admin/users/${student.body.id}/role`)
+        .send({ role: 'STUDENT' })
+        .expect(409);
+      await prisma.user
+        .findUnique({ where: { id: admin.body.id }, select: { role: true } })
+        .then((result) => expect(result?.role).toBe('STUDENT'));
+    });
+
+    it('serializes concurrent admin demotions so one administrator remains', async () => {
+      const suffix = Date.now();
+      const password = 'StrongPassword123!';
+      const firstEmail = `concurrent-admin-a-${suffix}@example.com`;
+      const secondEmail = `concurrent-admin-b-${suffix}@example.com`;
+      const firstAgent = request.agent(app.getHttpServer());
+      const secondAgent = request.agent(app.getHttpServer());
+      const prisma = app.get(PrismaService);
+
+      const first = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: firstEmail, password })
+        .expect(201);
+      const second = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: secondEmail, password })
+        .expect(201);
+      await prisma.user.updateMany({
+        where: { id: { in: [first.body.id, second.body.id] } },
+        data: { status: 'APPROVED', role: 'ADMIN' },
+      });
+      await firstAgent.post('/auth/login').send({ email: firstEmail, password }).expect(200);
+      await secondAgent.post('/auth/login').send({ email: secondEmail, password }).expect(200);
+
+      const responses = await Promise.all([
+        firstAgent
+          .patch(`/admin/users/${first.body.id}/role`)
+          .send({ role: 'STUDENT' }),
+        secondAgent
+          .patch(`/admin/users/${second.body.id}/role`)
+          .send({ role: 'STUDENT' }),
+      ]);
+      expect(
+        responses.map((response) => response.status).sort((a, b) => a - b),
+      ).toEqual([200, 409]);
+      await expect(
+        prisma.user.count({ where: { role: 'ADMIN' } }),
+      ).resolves.toBe(1);
     });
     const target = await request(app.getHttpServer())
       .post('/auth/register')
@@ -510,6 +608,7 @@ describe('AppController (e2e)', () => {
         expect(response.body.paths['/admin/users/{id}/reactivate']).toBeDefined();
         expect(response.body.paths['/admin/users']).toBeDefined();
         expect(response.body.paths['/admin/users/{id}']).toBeDefined();
+        expect(response.body.paths['/admin/users/{id}/role']).toBeDefined();
       });
   });
 
