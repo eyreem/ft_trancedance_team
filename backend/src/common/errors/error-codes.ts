@@ -10,6 +10,7 @@ export const ErrorCode = {
   ACCOUNT_STATUS_CONFLICT: 'ACCOUNT_STATUS_CONFLICT',
   EMAIL_ALREADY_EXISTS: 'EMAIL_ALREADY_EXISTS',
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
+  API_KEY_INVALID: 'API_KEY_INVALID',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -32,6 +32,15 @@ The contract must be reviewed and approved by both teams before implementation. 
 | Swagger UI | `/api` |
 | Health Check | `/health` |
 
+### Resource security review
+
+The current backend contains no WebSocket gateway, analytics/report
+controller, or upload/download file controller. No unauthenticated live-event
+or file surface is therefore exposed by this application. When those
+surfaces are added, they must use trusted session identity, role/ownership
+checks, and server-side file validation; client-supplied user IDs or paths
+must not determine access.
+
 ---
 
 ## 2. Authentication & Session Management
@@ -399,7 +408,29 @@ The following lifecycle events create notifications for the affected user:
 
 Unauthenticated requests return `401 UNAUTHENTICATED`.
 
-### 4.6 Suspend or reactivate an account
+### 4.6 Public API keys
+
+Only approved administrators can manage public API keys:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/admin/api-keys` | Create a key |
+| `GET` | `/admin/api-keys` | List key metadata |
+| `DELETE` | `/admin/api-keys/:id` | Revoke a key |
+
+Creation accepts `name`, a non-empty list of supported scopes, and an optional
+future ISO 8601 `expiresAt`. Supported scopes are `bookings:read`,
+`bookings:write`, `analytics:read`, `users:read`, and
+`notifications:read`. The raw `tk_live_...` key is returned only in the
+creation response; only its SHA-256 hash is persisted.
+
+Public endpoints must opt into API-key authentication with the reusable
+`ApiKeyGuard` and declare required scopes using `@ApiKeyScopes(...)`. Clients
+send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
+`401 API_KEY_INVALID`; valid keys without a required scope return `403
+FORBIDDEN`. Key listings never expose the raw key or its hash.
+
+### 4.7 Suspend or reactivate an account
 
 **Methods:** `PATCH`
 

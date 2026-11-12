@@ -11,6 +11,9 @@ import { SessionGuard } from './auth/session.guard.js';
 import { AdminController } from './auth/admin.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
+import { ApiKeysController } from './api-keys/api-keys.controller.js';
+import { ApiKeysService } from './api-keys/api-keys.service.js';
+import { ApiKeyGuard } from './api-keys/api-key.guard.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -31,6 +34,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthController,
     AdminController,
     NotificationsController,
+    ApiKeysController,
   ],
   providers: [
     AppService,
@@ -39,6 +43,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     RolesGuard,
     AccountStatusGuard,
     NotificationsService,
+    ApiKeysService,
+    ApiKeyGuard,
   ],
 })
 export class AppModule {}
