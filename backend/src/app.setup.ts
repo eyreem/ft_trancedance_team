@@ -30,11 +30,13 @@ export function configureApp(app: INestApplication): void {
 
   const config = new DocumentBuilder()
     .setTitle("BookIt Campus API")
-    .setDescription("BookIt backend API")
+    .setDescription(
+      "BookIt backend API. Public API clients authenticate with scoped Bearer API keys.",
+    )
     .setVersion("1.0")
     .addCookieAuth("sid")
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("api", app, document);
+  SwaggerModule.setup("api/docs", app, document);
 }

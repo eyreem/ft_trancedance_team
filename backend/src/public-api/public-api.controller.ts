@@ -16,6 +16,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -34,6 +35,21 @@ import { RoomsService } from "../rooms/rooms.service.js";
 @Controller("api/public")
 @UseGuards(ApiKeyGuard)
 @ApiUnauthorizedResponse({ type: ApiErrorDto })
+@ApiResponse({
+  status: 403,
+  description: "The API key does not have the required scope.",
+  type: ApiErrorDto,
+})
+@ApiResponse({
+  status: 429,
+  description: "The API key exceeded its fixed-window request limit.",
+  type: ApiErrorDto,
+  headers: {
+    "X-RateLimit-Limit": { description: "Maximum requests in the window." },
+    "X-RateLimit-Remaining": { description: "Requests remaining." },
+    "Retry-After": { description: "Seconds until the window resets." },
+  },
+})
 export class PublicApiController {
   constructor(
     private readonly roomsService: RoomsService,
@@ -43,7 +59,20 @@ export class PublicApiController {
   @Get("rooms")
   @ApiKeyScopes("rooms:read")
   @ApiOperation({ summary: "List active rooms" })
-  @ApiOkResponse({ schema: { example: { rooms: [] } } })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        rooms: [
+          {
+            id: "550e8400-e29b-41d4-a716-446655440000",
+            name: "Conference Room",
+            capacity: 20,
+            available: true,
+          },
+        ],
+      },
+    },
+  })
   listRooms(): ReturnType<RoomsService["listPublic"]> {
     return this.roomsService.listPublic();
   }
@@ -53,7 +82,12 @@ export class PublicApiController {
   @ApiOperation({ summary: "Get an active room" })
   @ApiOkResponse({
     schema: {
-      example: { id: "room-id", name: "Room A", capacity: 20, available: true },
+      example: {
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        name: "Conference Room",
+        capacity: 20,
+        available: true,
+      },
     },
   })
   @ApiNotFoundResponse({ type: ApiErrorDto })
@@ -64,7 +98,21 @@ export class PublicApiController {
   @Get("bookings")
   @ApiKeyScopes("bookings:read")
   @ApiOperation({ summary: "List bookings owned by the API key" })
-  @ApiOkResponse({ schema: { example: { bookings: [] } } })
+  @ApiOkResponse({
+    schema: {
+      example: {
+        bookings: [
+          {
+            id: "650e8400-e29b-41d4-a716-446655440000",
+            roomId: "550e8400-e29b-41d4-a716-446655440000",
+            startTime: "2026-11-20T10:00:00.000Z",
+            endTime: "2026-11-20T11:00:00.000Z",
+            createdAt: "2026-11-13T10:00:00.000Z",
+          },
+        ],
+      },
+    },
+  })
   listBookings(
     @Req() request: ApiKeyRequest,
   ): ReturnType<BookingsService["listForApiKey"]> {
@@ -76,7 +124,15 @@ export class PublicApiController {
   @ApiKeyScopes("bookings:write")
   @ApiOperation({ summary: "Create a booking using shared booking rules" })
   @ApiCreatedResponse({
-    schema: { example: { id: "booking-id", roomId: "room-id" } },
+    schema: {
+      example: {
+        id: "650e8400-e29b-41d4-a716-446655440000",
+        roomId: "550e8400-e29b-41d4-a716-446655440000",
+        startTime: "2026-11-20T10:00:00.000Z",
+        endTime: "2026-11-20T11:00:00.000Z",
+        createdAt: "2026-11-13T10:00:00.000Z",
+      },
+    },
   })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiConflictResponse({ type: ApiErrorDto })
@@ -92,7 +148,15 @@ export class PublicApiController {
   @ApiKeyScopes("bookings:read")
   @ApiOperation({ summary: "Get a booking owned by the API key" })
   @ApiOkResponse({
-    schema: { example: { id: "booking-id", roomId: "room-id" } },
+    schema: {
+      example: {
+        id: "650e8400-e29b-41d4-a716-446655440000",
+        roomId: "550e8400-e29b-41d4-a716-446655440000",
+        startTime: "2026-11-20T10:00:00.000Z",
+        endTime: "2026-11-20T11:00:00.000Z",
+        createdAt: "2026-11-13T10:00:00.000Z",
+      },
+    },
   })
   @ApiNotFoundResponse({ type: ApiErrorDto })
   getBooking(
