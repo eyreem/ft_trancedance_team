@@ -430,6 +430,16 @@ send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
 `401 API_KEY_INVALID`; valid keys without a required scope return `403
 FORBIDDEN`. Key listings never expose the raw key or its hash.
 
+API-key-authenticated public endpoints are limited independently per API key to
+100 requests per 60-second fixed window. The counter uses the API key ID, so
+different keys have independent quotas. Valid requests include
+`X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` headers. Once
+the quota is exhausted, requests return `429 RATE_LIMIT_EXCEEDED` with the
+same headers; `Retry-After` is the number of seconds before the window resets.
+The default limit and window can be changed with `PUBLIC_API_RATE_LIMIT` and
+`PUBLIC_API_RATE_WINDOW_MS`. Counters are process-local; a shared store such as
+Redis is required before running multiple backend instances.
+
 ### 4.7 Suspend or reactivate an account
 
 **Methods:** `PATCH`

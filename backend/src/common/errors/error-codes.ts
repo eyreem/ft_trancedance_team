@@ -11,6 +11,7 @@ export const ErrorCode = {
   EMAIL_ALREADY_EXISTS: 'EMAIL_ALREADY_EXISTS',
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
   API_KEY_INVALID: 'API_KEY_INVALID',
+  RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

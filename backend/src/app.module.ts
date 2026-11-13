@@ -14,6 +14,7 @@ import { NotificationsService } from './notifications/notifications.service.js';
 import { ApiKeysController } from './api-keys/api-keys.controller.js';
 import { ApiKeysService } from './api-keys/api-keys.service.js';
 import { ApiKeyGuard } from './api-keys/api-key.guard.js';
+import { ApiKeyRateLimitService } from './api-keys/rate-limit.service.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -45,6 +46,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsService,
     ApiKeysService,
     ApiKeyGuard,
+    ApiKeyRateLimitService,
   ],
 })
 export class AppModule {}
