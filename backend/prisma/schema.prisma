@@ -63,6 +63,32 @@ model ApiKey {
   expiresAt   DateTime?
   revokedAt   DateTime?
   lastUsedAt  DateTime?
+  bookings    Booking[]
 
   @@index([revokedAt, expiresAt])
+}
+
+model Room {
+  id        String    @id @default(uuid())
+  name      String
+  capacity  Int
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+
+  @@index([isActive])
+}
+
+model Booking {
+  id        String   @id @default(uuid())
+  roomId    String
+  apiKeyId  String
+  startTime DateTime
+  endTime   DateTime
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  apiKey    ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, startTime, endTime])
+  @@index([apiKeyId, startTime])
 }

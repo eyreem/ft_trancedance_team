@@ -5,11 +5,11 @@ import {
   ExceptionFilter,
   HttpException,
   Logger,
-} from '@nestjs/common';
-import { Response } from 'express';
-import { AppException } from './app.exception.js';
-import { ErrorCode } from './error-codes.js';
-import { ErrorResponse } from './error-response.js';
+} from "@nestjs/common";
+import { Response } from "express";
+import { AppException } from "./app.exception.js";
+import { ErrorCode } from "./error-codes.js";
+import { ErrorResponse } from "./error-response.js";
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -51,18 +51,25 @@ export class AllExceptionsFilter implements ExceptionFilter {
     return {
       statusCode: 500,
       code: ErrorCode.INTERNAL_SERVER_ERROR,
-      message: 'Internal server error',
+      message: "Internal server error",
       details: [],
     };
   }
 
   private codeFromStatus(status: number): ErrorCode {
     switch (status) {
-      case 400: return ErrorCode.VALIDATION_ERROR;
-      case 401: return ErrorCode.UNAUTHENTICATED;
-      case 403: return ErrorCode.FORBIDDEN;
-      case 404: return ErrorCode.NOT_FOUND;
-      default:  return ErrorCode.INTERNAL_SERVER_ERROR;
+      case 400:
+        return ErrorCode.VALIDATION_ERROR;
+      case 401:
+        return ErrorCode.UNAUTHENTICATED;
+      case 403:
+        return ErrorCode.FORBIDDEN;
+      case 404:
+        return ErrorCode.NOT_FOUND;
+      case 409:
+        return ErrorCode.CONFLICT;
+      default:
+        return ErrorCode.INTERNAL_SERVER_ERROR;
     }
   }
 }
