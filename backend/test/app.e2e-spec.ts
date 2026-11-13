@@ -597,7 +597,7 @@ describe('AppController (e2e)', () => {
 
   it('serves the OpenAPI document', () => {
     return request(app.getHttpServer())
-      .get('/api-json')
+      .get('/api/docs-json')
       .expect(200)
       .expect((response) => {
         expect(response.body.paths['/auth/register']).toBeDefined();

@@ -178,3 +178,25 @@ After the limit is reached, the API returns `429` with
 `{"statusCode":429,"code":"RATE_LIMIT_EXCEEDED","message":"Too many requests","details":[]}`.
 Wait for `Retry-After` seconds before retrying. The defaults can be changed
 with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`.
+
+## Reproducing security tests
+
+Run unit and service-level security tests with:
+
+```bash
+cd backend
+npm test -- --run
+npm run lint
+```
+
+The end-to-end suite uses PostgreSQL and applies the configured migrations:
+
+```bash
+docker compose up -d db
+cd backend
+npm run test:e2e
+```
+
+The tests cover login failures, pending/rejected/suspended accounts, session
+revocation, admin-only role changes, API-key scope enforcement, public endpoint
+delegation, booking conflicts, and booking ownership isolation.
