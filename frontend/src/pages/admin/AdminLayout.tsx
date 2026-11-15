@@ -74,62 +74,62 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   const navigation: (NavigationItem & { id: AdminSection })[] = [
     {
       id: 'overview',
-      href: '#overview',
+      href: '#admin/overview',
       label: text.overview,
       icon: <Icon name="overview" />,
       mobile: true,
     },
     {
       id: 'applications',
-      href: '#applications',
+      href: '#admin/applications',
       label: text.navApplications,
       icon: <Icon name="applications" />,
       badge: pendingApplications,
     },
     {
       id: 'users',
-      href: '#users',
+      href: '#admin/users',
       label: text.people,
       icon: <Icon name="people" />,
       mobile: true,
     },
     {
       id: 'rooms',
-      href: '#rooms',
+      href: '#admin/rooms',
       label: text.navRooms,
       icon: <Icon name="rooms" />,
       mobile: true,
     },
     {
       id: 'reservations',
-      href: '#reservations',
+      href: '#admin/reservations',
       label: text.reservations,
       icon: <Icon name="reservations" />,
       mobile: true,
     },
     {
       id: 'analytics',
-      href: '#analytics',
+      href: '#admin/analytics',
       label: text.reports,
       icon: <Icon name="reports" />,
     },
     {
       id: 'importExport',
-      href: '#importExport',
+      href: '#admin/importExport',
       label: text.imports,
       icon: <Icon name="imports" />,
       group: 'tools',
     },
     {
       id: 'apiAccess',
-      href: '#apiAccess',
+      href: '#admin/apiAccess',
       label: text.apiAccess,
       icon: <Icon name="key" />,
       group: 'tools',
     },
     {
       id: 'notifications',
-      href: '#notifications',
+      href: '#admin/notifications',
       label: text.navNotifications,
       icon: <Icon name="bell" />,
       group: 'tools',
@@ -178,7 +178,7 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   return (
     <AppLayout
       navigation={navigation}
-      activeHref={`#${activePage}`}
+      activeHref={`#admin/${activePage}`}
       direction={language === 'ar' ? 'rtl' : 'ltr'}
       breadcrumb={`${text.campusWorkspace} / ${currentPage?.label}`}
       onSelect={onNavigate ? selectPage : undefined}
