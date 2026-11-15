@@ -7,12 +7,9 @@ type PageHeaderProps = {
   titleAs?: 'h1' | 'h2' | 'h3';
 };
 
-export default function PageHeader({
-  title,
-  description,
-  actions,
-  titleAs = 'h1',
-}: PageHeaderProps) {
+export default function PageHeader(properties: PageHeaderProps) {
+  const { title, description, actions, titleAs = 'h1' } = properties;
+
   const Heading = titleAs;
 
   return (

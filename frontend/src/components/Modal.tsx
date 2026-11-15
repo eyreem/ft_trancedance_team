@@ -11,32 +11,41 @@ type ModalProps = {
   busy?: boolean;
 };
 
-export default function Modal({
-  open,
-  title,
-  children,
-  onClose,
-  footer,
-  closeLabel = 'Close dialog',
-  busy = false,
-}: ModalProps) {
+export default function Modal(properties: ModalProps) {
+  const {
+    open,
+    title,
+    children,
+    onClose,
+    footer,
+    closeLabel = 'Close dialog',
+    busy = false,
+  } = properties;
+
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
   useEffect(() => {
-    // Browsers that support closedby also block native dismissal while busy.
     ref.current?.setAttribute('closedby', busy ? 'none' : 'closerequest');
   }, [busy]);
 
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!dialog) {
+      return;
+    }
+    if (open && !dialog.open) {
+      dialog.showModal();
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+    }
   }, [open]);
 
   function requestClose() {
-    if (!busy) onClose();
+    if (!busy) {
+      onClose();
+    }
   }
 
   return (
@@ -49,18 +58,23 @@ export default function Modal({
         requestClose();
       }}
       onClose={(event) => {
-        // Notify native dismissal, but not the close caused by open=false above.
-        if (open && !event.currentTarget.open) onClose();
+        if (open && !event.currentTarget.open) {
+          onClose();
+        }
       }}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget) {
+          return;
+        }
         const bounds = event.currentTarget.getBoundingClientRect();
         const outside =
           event.clientX < bounds.left ||
           event.clientX > bounds.right ||
           event.clientY < bounds.top ||
           event.clientY > bounds.bottom;
-        if (outside) requestClose();
+        if (outside) {
+          requestClose();
+        }
       }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">

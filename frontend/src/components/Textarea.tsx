@@ -6,16 +6,18 @@ type TextareaProps = ComponentPropsWithoutRef<'textarea'> & {
   error?: string;
 };
 
-export default function Textarea({
-  id,
-  label,
-  name = id,
-  rows = 3,
-  error,
-  className = '',
-  'aria-describedby': describedBy,
-  ...props
-}: TextareaProps) {
+export default function Textarea(properties: TextareaProps) {
+  const {
+    id,
+    label,
+    name = id,
+    rows = 3,
+    error,
+    className = '',
+    'aria-describedby': describedBy,
+    ...props
+  } = properties;
+
   const description = [describedBy, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div>

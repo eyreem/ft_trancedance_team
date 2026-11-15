@@ -24,6 +24,8 @@ const statusClasses = {
   Rejected: 'text-bg-danger',
 };
 
-export default function StatusBadge({ children, variant }: StatusBadgeProps) {
+export default function StatusBadge(properties: StatusBadgeProps) {
+  const { children, variant } = properties;
+
   return <span className={`badge ${statusClasses[variant]}`}>{children}</span>;
 }

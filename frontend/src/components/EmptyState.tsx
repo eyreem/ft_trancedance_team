@@ -6,7 +6,9 @@ type EmptyStateProps = {
   action?: ReactNode;
 };
 
-export default function EmptyState({ title, description, action }: EmptyStateProps) {
+export default function EmptyState(properties: EmptyStateProps) {
+  const { title, description, action } = properties;
+
   return (
     <div className="text-center py-5 px-3">
       <h3>{title}</h3>

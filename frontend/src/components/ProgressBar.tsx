@@ -2,7 +2,9 @@ import { useId } from 'react';
 
 type ProgressBarProps = { value: number; label: string; showValue?: boolean };
 
-export default function ProgressBar({ value, label, showValue = true }: ProgressBarProps) {
+export default function ProgressBar(properties: ProgressBarProps) {
+  const { value, label, showValue = true } = properties;
+
   const id = useId();
   const progress = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
   return (

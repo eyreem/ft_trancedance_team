@@ -2,7 +2,11 @@ import type { Key, ReactNode } from 'react';
 import EmptyState from './EmptyState';
 import Spinner from './Spinner';
 
-export type TableColumn<T> = { key: string; header: ReactNode; render: (row: T) => ReactNode };
+export type TableColumn<T> = {
+  key: string;
+  header: ReactNode;
+  render: (row: T) => ReactNode;
+};
 type TableProps<T> = {
   caption: string;
   columns: TableColumn<T>[];
@@ -14,16 +18,18 @@ type TableProps<T> = {
   mobileRender?: (row: T) => ReactNode;
 };
 
-export default function Table<T>({
-  caption,
-  columns,
-  rows,
-  getRowKey,
-  loading = false,
-  loadingLabel,
-  emptyMessage = 'No results found.',
-  mobileRender,
-}: TableProps<T>) {
+export default function Table<T>(properties: TableProps<T>) {
+  const {
+    caption,
+    columns,
+    rows,
+    getRowKey,
+    loading = false,
+    loadingLabel,
+    emptyMessage = 'No results found.',
+    mobileRender,
+  } = properties;
+
   let feedback: ReactNode = null;
 
   if (loading) {

@@ -7,17 +7,19 @@ type InputProps = ComponentPropsWithoutRef<'input'> & {
   hint?: string;
 };
 
-export default function Input({
-  id,
-  label,
-  type = 'text',
-  name = id,
-  error,
-  hint,
-  className = '',
-  'aria-describedby': describedBy,
-  ...props
-}: InputProps) {
+export default function Input(properties: InputProps) {
+  const {
+    id,
+    label,
+    type = 'text',
+    name = id,
+    error,
+    hint,
+    className = '',
+    'aria-describedby': describedBy,
+    ...props
+  } = properties;
+
   const description =
     [describedBy, hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') ||
     undefined;

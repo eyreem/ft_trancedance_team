@@ -1,4 +1,12 @@
+.*
 .env
 .env.*
 !.env.example
+!.gitignore
+!.dockerignore
+!.nvmrc
+!.oxlintrc.json
 create_bookit_tasks.py
+node_modules
+dist
+tsconfig.build.tsbuildinfo

@@ -1,6 +1,8 @@
 type BrandProps = { href?: string; onNavigate?: () => void };
 
-export default function Brand({ href = '/', onNavigate }: BrandProps) {
+export default function Brand(properties: BrandProps) {
+  const { href = '/', onNavigate } = properties;
+
   return (
     <a
       className="bookit-brand"
