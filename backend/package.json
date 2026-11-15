@@ -30,7 +30,9 @@
     "test:rooms": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts",
     "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts",
     "smoke:sockets": "npm run build && node scripts/socket-smoke.mjs",
-    "test:m5": "npm run test:socket && npm run smoke:sockets"
+    "test:m5": "npm run test:socket && npm run smoke:sockets",
+    "db:audit": "node --env-file-if-exists=.env scripts/audit-db.mjs",
+    "test:audit": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/database-audit.e2e-spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
