@@ -28,6 +28,7 @@ model User {
   updatedAt    DateTime   @updatedAt
   sessions     Session[]
   notifications Notification[]
+  bookings     Booking[]
 }
 
 model Notification {
@@ -79,4 +80,28 @@ model Room {
   capacity Int
   location String
   active   Boolean  @default(true)
+  equipment String[] @default([])
+  bookings Booking[]
+}
+
+enum BookingStatus {
+  confirmed
+  cancelled
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  userId      String
+  roomId      String
+  startsAt    DateTime      @db.Timestamptz(3)
+  endsAt      DateTime      @db.Timestamptz(3)
+  status      BookingStatus @default(confirmed)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime?     @db.Timestamptz(3)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room        Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  // The partial unique confirmed-slot index is defined in the SQL migration.
+  @@index([roomId, startsAt])
+  @@index([userId, status, startsAt])
 }

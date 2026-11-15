@@ -1,34 +1,118 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { AccountStatusGuard } from '../auth/account-status.guard.js';
-import { CurrentUser } from '../auth/decorators.js';
-import { SessionGuard } from '../auth/session.guard.js';
-import type { AuthenticatedUser } from '../auth/authorization.types.js';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
-import { PrismaService } from '../prisma.service.js';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { ApiCookieAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
+import { AccountStatusGuard } from "../auth/account-status.guard.js";
+import { CurrentUser, Roles } from "../auth/decorators.js";
+import { SessionGuard } from "../auth/session.guard.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import type { AuthenticatedUser } from "../auth/authorization.types.js";
+import { BookingsService } from "../bookings/bookings.service.js";
+import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
+import { RoomsService } from "./rooms.service.js";
+import { RoomResponseDto } from "./room-response.dto.js";
+import { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
+import { ExportRoomsDto, RoomQueryDto } from "./room-query.dto.js";
+import {
+  MAX_IMPORT_BYTES,
+  RoomTransferService,
+} from "./room-transfer.service.js";
 
-@ApiTags('rooms')
-@Controller('rooms')
-@UseGuards(SessionGuard, AccountStatusGuard)
+@ApiTags("rooms")
+@ApiCookieAuth()
+@Controller("rooms")
+@UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
 export class RoomsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly rooms: RoomsService,
+    private readonly bookings: BookingsService,
+    private readonly transfer: RoomTransferService,
+  ) {}
 
   @Get()
+  @ApiOkResponse({ type: RoomResponseDto, isArray: true })
   list(@CurrentUser() user: AuthenticatedUser) {
-    return this.prisma.room.findMany({
-      where: user.role === 'ADMIN' ? {} : { active: true },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    });
+    return this.rooms.list(user.role);
   }
 
-  @Get(':id')
-  async details(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    const room = await this.prisma.room.findUnique({ where: { id } });
-    if (!room || (!room.active && user.role !== 'ADMIN')) {
-      throw new AppException(404, ErrorCode.NOT_FOUND, 'Room not found');
-    }
+  @Get("search")
+  search(@Query() query: RoomQueryDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.rooms.search(query, user.role);
+  }
 
-    return room;
+  @Get("export")
+  @Roles("ADMIN")
+  async export(
+    @Query() query: ExportRoomsDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    response.setHeader(
+      "Content-Disposition",
+      `attachment; filename="rooms.${query.format}"`,
+    );
+    response.setHeader(
+      "Content-Type",
+      query.format === "csv"
+        ? "text/csv; charset=utf-8"
+        : "application/json; charset=utf-8",
+    );
+    return this.transfer.exportRooms(query.format);
+  }
+
+  @Post("import")
+  @Roles("ADMIN")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: MAX_IMPORT_BYTES, files: 1, fields: 0 },
+    }),
+  )
+  import(@Body() payload: unknown, @UploadedFile() file?: Express.Multer.File) {
+    return this.transfer.importRooms(payload, file);
+  }
+
+  @Post()
+  @Roles("ADMIN")
+  create(@Body() dto: CreateRoomDto) {
+    return this.rooms.create(dto);
+  }
+
+  @Get(":id/availability")
+  availability(
+    @Param("id") id: string,
+    @Query() query: AvailabilityQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.bookings.availability(id, query.date, user);
+  }
+
+  @Get(":id")
+  @ApiOkResponse({ type: RoomResponseDto })
+  details(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.rooms.findVisibleRoom(id, user.role);
+  }
+
+  @Patch(":id")
+  @Roles("ADMIN")
+  update(@Param("id") id: string, @Body() dto: UpdateRoomDto) {
+    return this.rooms.update(id, dto);
+  }
+
+  @Delete(":id")
+  @Roles("ADMIN")
+  deactivate(@Param("id") id: string) {
+    return this.rooms.update(id, { active: false });
   }
 }

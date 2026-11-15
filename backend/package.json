@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "0.0.1",
-  "description": "<p align=\"center\">   <a href=\"http://nestjs.com/\" target=\"blank\"><img src=\"https://nestjs.com/img/logo-small.svg\" width=\"120\" alt=\"Nest Logo\" /></a> </p>",
+  "description": "BookIt Campus API built with NestJS, Express, PostgreSQL and Prisma.",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -10,18 +10,25 @@
     "build": "nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "start": "nest start",
-    "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start",
+    "start:dev": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --watch",
+    "start:debug": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --debug --watch",
+    "start:prod": "node --env-file-if-exists=.env dist/main.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "test:socket": "vitest run --config ./vitest.config.e2e.ts test/realtime.e2e-spec.ts",
-    "demo:sockets": "node scripts/two-clients-demo.mjs"
+    "test:e2e": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts",
+    "test:socket": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/realtime.e2e-spec.ts",
+    "demo:sockets": "node scripts/two-clients-demo.mjs",
+    "db:generate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js generate",
+    "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
+    "db:status": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate status",
+    "db:seed": "node --env-file-if-exists=.env node_modules/prisma/build/index.js db seed",
+    "db:test:deploy": "node --env-file-if-exists=.env scripts/migrate-test-db.mjs",
+    "test:rooms": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts",
+    "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -36,6 +43,8 @@
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
     "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
@@ -48,6 +57,7 @@
     "@nestjs/testing": "^12.0.1",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
@@ -66,5 +76,8 @@
   "directories": {
     "test": "tests"
   },
-  "keywords": []
+  "keywords": [],
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -17,8 +17,11 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    root: './',
-    include: ['**/*.e2e-spec.ts'],
+    root: "./",
+    include: ["**/*.e2e-spec.ts"],
+    setupFiles: ["./test/database.setup.ts"],
+    fileParallelism: false,
+    testTimeout: 15_000,
     hookTimeout: 30_000,
 
     server: {
