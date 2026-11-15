@@ -20,7 +20,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts",
-    "test:socket": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/realtime.e2e-spec.ts",
+    "test:socket": "vitest run --config ./vitest.config.socket.ts",
     "demo:sockets": "node scripts/two-clients-demo.mjs",
     "db:generate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js generate",
     "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
@@ -28,7 +28,11 @@
     "db:seed": "node --env-file-if-exists=.env node_modules/prisma/build/index.js db seed",
     "db:test:deploy": "node --env-file-if-exists=.env scripts/migrate-test-db.mjs",
     "test:rooms": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts",
-    "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts"
+    "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts",
+    "smoke:sockets": "npm run build && node scripts/socket-smoke.mjs",
+    "test:m5": "npm run test:socket && npm run smoke:sockets",
+    "db:audit": "node --env-file-if-exists=.env scripts/audit-db.mjs",
+    "test:audit": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/database-audit.e2e-spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
