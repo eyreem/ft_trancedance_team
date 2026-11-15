@@ -212,3 +212,9 @@ Docker/Compose configuration is provided, but Docker was unavailable in the impl
 - PostgreSQL row locks: https://www.postgresql.org/docs/16/explicit-locking.html
 - PostgreSQL partial indexes: https://www.postgresql.org/docs/16/indexes-partial.html
 - CSV tooling: https://csv.js.org/parse/ and https://csv.js.org/stringify/
+
+## Independent database audit
+
+Task #104 adds `npm run db:audit`, a read-only Room/Booking integrity report.
+See [M4_DATABASE_AUDIT.md](M4_DATABASE_AUDIT.md) for setup, checks, exit codes,
+JSON export, and the targeted PostgreSQL tests.
