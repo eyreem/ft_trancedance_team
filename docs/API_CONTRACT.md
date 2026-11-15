@@ -32,6 +32,15 @@ The contract must be reviewed and approved by both teams before implementation. 
 | Swagger UI | `/api` |
 | Health Check | `/health` |
 
+### Resource security review
+
+The current backend contains no WebSocket gateway, analytics/report
+controller, or upload/download file controller. No unauthenticated live-event
+or file surface is therefore exposed by this application. When those
+surfaces are added, they must use trusted session identity, role/ownership
+checks, and server-side file validation; client-supplied user IDs or paths
+must not determine access.
+
 ---
 
 ## 2. Authentication & Session Management
@@ -71,6 +80,10 @@ user object without a password or session identifier.
 Unknown emails and incorrect passwords return `401 INVALID_CREDENTIALS`.
 Pending and suspended accounts return `403` with `ACCOUNT_PENDING` or
 `ACCOUNT_SUSPENDED`.
+
+Passwords must be between 8 and 72 UTF-8 bytes. The 72-byte upper bound is
+required by bcrypt; longer passwords are rejected with `400
+VALIDATION_ERROR` rather than silently truncated.
 
 #### `GET /auth/me`
 
@@ -151,6 +164,15 @@ Authorization is enforced by the backend, not by frontend visibility:
   suspended accounts receive `403 FORBIDDEN` for protected operations.
 - `RolesGuard` enforces endpoint roles. `STUDENT` and `ADMIN` are separate
   permissions; changing role or status in a request body has no effect.
+- `PATCH /admin/users/:id/approve` and
+  `PATCH /admin/users/:id/reject` require an authenticated, approved `ADMIN`.
+  The backend loads the target from PostgreSQL and atomically allows only a
+  `PENDING` to `APPROVED` or `REJECTED` transition. These endpoints do not
+  accept a request body.
+- `PATCH /admin/users/:id/suspend` and
+  `PATCH /admin/users/:id/reactivate` use the same authorization. Suspension
+  is allowed only for `APPROVED` accounts; reactivation is allowed only for
+  `SUSPENDED` accounts.
 - `/auth/me` is session-protected and can return the current status so a
   pending account can see its approval state.
 - `/auth/student-area` requires an approved student.
@@ -158,6 +180,16 @@ Authorization is enforced by the backend, not by frontend visibility:
 - `PATCH /admin/users/:id/status` requires an approved admin and accepts only
   `PENDING`, `APPROVED`, `REJECTED`, or `SUSPENDED`. Role changes are not
   accepted by this endpoint.
+- `POST /admin/users`, `GET /admin/users`, `PATCH /admin/users/:id`, and
+  `DELETE /admin/users/:id` require the same approved-admin authorization.
+  The edit endpoint permits only email, role, and password; account status
+  remains managed by the dedicated lifecycle endpoints.
+- `PATCH /admin/users/:id/role` accepts only `STUDENT` or `ADMIN` and uses the
+  same approved-admin authorization. Admins may promote students and may
+  demote an admin only when at least one other admin remains. The database
+  transaction serializes role changes so concurrent demotions cannot remove
+  the last administrator.
+- Administrators cannot delete themselves or remove their own admin role.
 
 Because status is loaded from the database for every request, suspending an
 approved user immediately blocks the next request even if their old session
@@ -247,6 +279,7 @@ Response:
 - Registration does not automatically create an authenticated session.
 - Email addresses must be unique.
 - Passwords must be hashed server-side.
+- Passwords must be 8-72 UTF-8 bytes to match bcrypt's input limit.
 
 **Possible errors:**
 
@@ -312,9 +345,157 @@ Response body:
 | 400 | `VALIDATION_ERROR` | Invalid request data |
 | 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
 | 403 | `ACCOUNT_PENDING` | Account awaiting approval |
+| 403 | `ACCOUNT_REJECTED` | Account rejected |
 | 403 | `ACCOUNT_SUSPENDED` | Account suspended |
 
-### 4.4 Logout
+### 4.4 Approve or reject an account
+
+**Methods:** `PATCH`
+
+**Endpoints:**
+
+- `/admin/users/:id/approve`
+- `/admin/users/:id/reject`
+
+**Authentication:** Required; the session user must be an approved `ADMIN`.
+
+**Request body:** None.
+
+**Success:** `200 OK`
+
+Approval response:
+
+```json
+{
+  "id": "uuid",
+  "status": "APPROVED",
+  "message": "Account approved successfully"
+}
+```
+
+Rejection returns the same shape with `REJECTED` and
+`"Account rejected successfully"`.
+
+The target must exist and be `PENDING`. A missing target returns `404
+NOT_FOUND`; an already decided account returns `409
+ACCOUNT_STATUS_CONFLICT`. The update is persisted in PostgreSQL through
+Prisma and is conditional on the current `PENDING` status.
+
+### 4.5 Notifications
+
+Notifications are persisted in PostgreSQL and are created internally when
+account lifecycle events occur. There is no public notification-creation
+endpoint.
+
+| Method | Endpoint | Authentication |
+|---|---|---|
+| `GET` | `/notifications` | Authenticated user |
+| `PATCH` | `/notifications/:id/read` | Authenticated owner |
+| `DELETE` | `/notifications/:id` | Authenticated owner |
+
+`GET /notifications` returns only notifications belonging to the current
+session user. Mark-read and delete operations also require ownership; a
+notification belonging to another user is treated as `404 NOT_FOUND`.
+
+The following lifecycle events create notifications for the affected user:
+
+| Event | Title |
+|---|---|
+| Account approved | `Account approved` |
+| Account rejected | `Account rejected` |
+| Account suspended | `Account suspended` |
+| Account reactivated | `Account reactivated` |
+
+Unauthenticated requests return `401 UNAUTHENTICATED`.
+
+### 4.6 Public API keys
+
+Only approved administrators can manage public API keys:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/admin/api-keys` | Create a key |
+| `GET` | `/admin/api-keys` | List key metadata |
+| `DELETE` | `/admin/api-keys/:id` | Revoke a key |
+
+Creation accepts `name`, a non-empty list of supported scopes, and an optional
+future ISO 8601 `expiresAt`. Supported scopes are `bookings:read`,
+`bookings:write`, `analytics:read`, `users:read`, and
+`notifications:read`. The raw `tk_live_...` key is returned only in the
+creation response; only its SHA-256 hash is persisted.
+
+Public endpoints must opt into API-key authentication with the reusable
+`ApiKeyGuard` and declare required scopes using `@ApiKeyScopes(...)`. Clients
+send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
+`401 API_KEY_INVALID`; valid keys without a required scope return `403
+FORBIDDEN`. Key listings never expose the raw key or its hash.
+
+### 4.7 Suspend or reactivate an account
+
+**Methods:** `PATCH`
+
+**Endpoints:**
+
+- `/admin/users/:id/suspend`
+- `/admin/users/:id/reactivate`
+
+**Authentication:** Required; the session user must be an approved `ADMIN`.
+
+**Request body:** None.
+
+Suspension changes `APPROVED` to `SUSPENDED`, deletes all existing sessions
+for the target user, and returns:
+
+```json
+{
+  "id": "uuid",
+  "status": "SUSPENDED",
+  "message": "Account suspended successfully"
+}
+```
+
+Reactivation changes `SUSPENDED` to `APPROVED` and returns the same shape with
+`"Account reactivated successfully"`. Reactivation does not restore revoked
+sessions; the user must log in again. Both transitions are persisted through
+Prisma and reject invalid current states with `409
+ACCOUNT_STATUS_CONFLICT`. A missing target returns `404 NOT_FOUND`.
+
+### 4.6 Admin user CRUD
+
+All endpoints in this section require an authenticated, approved `ADMIN`.
+
+#### `POST /admin/users`
+
+Creates a user with `PENDING` status. The request accepts `email`, `password`,
+and an optional `role` (`STUDENT` or `ADMIN`). Passwords are hashed and never
+returned.
+
+#### `GET /admin/users`
+
+Returns `{ "users": [...] }` with safe user response objects only. Password
+hashes and session records are never exposed.
+
+#### `PATCH /admin/users/:id`
+
+Updates only `email`, `role`, and/or `password`. Status changes must use the
+approval, rejection, suspension, or reactivation endpoints. Duplicate emails
+return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
+
+#### `PATCH /admin/users/:id/role`
+
+Accepts `{ "role": "STUDENT" }` or `{ "role": "ADMIN" }` and returns the safe
+updated user object. Invalid roles return `400 VALIDATION_ERROR`; an unknown
+user returns `404 NOT_FOUND`; attempting to remove the last administrator
+returns `409 ACCOUNT_STATUS_CONFLICT`.
+
+#### `DELETE /admin/users/:id`
+
+Deletes the user and returns `{ "message": "User deleted successfully" }`.
+The current schema has only sessions as related user data; the Prisma
+relationship uses cascade deletion, so deleting a user also revokes all of
+that user's sessions. Administrators cannot delete themselves.
+
+### 4.7 Logout
 
 **Method:** `POST`
 
@@ -338,7 +519,7 @@ Response body:
 |---|---|
 | 401 | `UNAUTHENTICATED` |
 
-### 4.5 Get Current User
+### 4.8 Get Current User
 
 **Method:** `GET`
 
@@ -392,7 +573,7 @@ All incoming request data must be validated by the backend.
 | Required | Yes |
 | Type | String |
 | Minimum length | 8 characters |
-| Maximum length | 128 characters |
+| Maximum length | 72 UTF-8 bytes |
 
 Passwords must be hashed server-side using a secure password hashing algorithm.
 
@@ -537,7 +718,7 @@ HTTP `400 Bad Request`
 
 The following points must be confirmed before considering this contract final:
 
-1. **Password rules:** Are minimum 8 and maximum 128 characters sufficient? Is additional complexity required?
+1. **Password rules:** Are minimum 8 and maximum 72 UTF-8 bytes sufficient? Is additional complexity required?
 2. **Registration fields:** Is email and password sufficient, or do we also need first name, last name, or other information?
 3. **Account status:** Do we need a `REJECTED` status in addition to `PENDING`, `APPROVED`, and `SUSPENDED`?
 4. **Session expiration:** What should be the session lifetime and expiration policy?
@@ -557,3 +738,19 @@ The following points must be confirmed before considering this contract final:
 - This document must remain consistent with the implemented API.
 
 **End of API Contract – Version 1.0 (Draft)**
+## M4: rooms, availability, bookings and data transfers
+
+The implemented M4 contract, including payloads, validation, filters, error codes, time rules and import formats, is documented in [M4 backend guide](M4_BACKEND_GUIDE.md#http-endpoints).
+
+- No `/api` prefix: routes use `/rooms` and `/bookings`; `/api` is Swagger.
+- `GET /ready` is public (200 connected, 503 unavailable).
+- All room/booking routes require an approved session. Students can view active rooms, book for themselves, and list/cancel their own bookings. Admins manage rooms and view/cancel bookings.
+- Existing `GET /rooms` retains its array response; `GET /rooms/search` adds pagination and combined filters.
+- `POST /rooms`, `PATCH /rooms/:id`, `DELETE /rooms/:id` are admin-only. Delete disables; existing bookings remain.
+- `GET /rooms/:id/availability?date=YYYY-MM-DD` returns UTC instants plus unambiguous Casablanca labels and availability flags.
+- `POST /bookings` accepts only `roomId` and timezone-qualified `startsAt`. Hourly, future, within 14 days, maximum two upcoming confirmed bookings per student.
+- `GET /bookings` returns `{items,total,page,pageSize}`; filters and ownership rules are in the guide.
+- `PATCH /bookings/:id/cancel` releases a future slot; repeated cancellation is idempotent.
+- `POST /rooms/import` and `GET /rooms/export?format=json|csv` are admin-only. Imports validate all rows and commit atomically; existing IDs are updated.
+- Conflict codes (409): `SLOT_UNAVAILABLE`, `BOOKING_LIMIT_REACHED`, `ROOM_INACTIVE`, `BOOKING_ALREADY_STARTED`. Validation remains 400; authentication 401; permissions 403; absent/hidden records 404.
+- M5 event publication/analytics and frontend integration are not provided by these endpoints.
