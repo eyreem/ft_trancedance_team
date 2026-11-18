@@ -160,7 +160,34 @@ describe("AppController (e2e)", () => {
     await agent.get("/auth/me").expect(401);
   });
 
-  it("rejects unknown emails and wrong passwords", async () => {
+  it('returns 401 for concurrent requests using an expired session', async () => {
+    const email = `expired-${Date.now()}@example.com`;
+    const password = 'StrongPassword123!';
+    const agent = request.agent(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+
+    const registered = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: registered.body.id },
+      data: { status: 'APPROVED' },
+    });
+    await agent.post('/auth/login').send({ email, password }).expect(200);
+    await prisma.session.updateMany({
+      where: { userId: registered.body.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+
+    const responses = await Promise.all([
+      agent.get('/auth/me'),
+      agent.get('/auth/me'),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([401, 401]);
+  });
+
+  it('rejects unknown emails and wrong passwords', async () => {
     const email = `invalid-login-${Date.now()}@example.com`;
 
     await request(app.getHttpServer())
@@ -244,6 +271,198 @@ describe("AppController (e2e)", () => {
       data: { status: "APPROVED", role: "ADMIN" },
     });
 
+    await Promise.resolve().then(async () => {
+      const suffix = Date.now();
+      const password = 'StrongPassword123!';
+      const adminEmail = `crud-admin-${suffix}@example.com`;
+      const adminAgent = request.agent(app.getHttpServer());
+      const studentAgent = request.agent(app.getHttpServer());
+      const prisma = app.get(PrismaService);
+
+      const admin = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: adminEmail, password })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: admin.body.id },
+        data: { status: 'APPROVED', role: 'ADMIN' },
+      });
+      await adminAgent.post('/auth/login').send({ email: adminEmail, password }).expect(200);
+      const student = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: `crud-student-${suffix}@example.com`, password })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: student.body.id },
+        data: { status: 'APPROVED' },
+      });
+      await studentAgent
+        .post('/auth/login')
+        .send({ email: `crud-student-${suffix}@example.com`, password })
+        .expect(200);
+
+      await studentAgent.get('/admin/users').expect(403);
+      const created = await adminAgent
+        .post('/admin/users')
+        .send({
+          email: `managed-${suffix}@example.com`,
+          password,
+          role: 'STUDENT',
+        })
+        .expect(201)
+        .expect((response) => {
+          expect(response.body).toMatchObject({
+            email: `managed-${suffix}@example.com`,
+            role: 'STUDENT',
+            status: 'PENDING',
+          });
+          expect(response.body.passwordHash).toBeUndefined();
+        });
+
+      await adminAgent
+        .post('/admin/users')
+        .send({
+          email: `managed-${suffix}@example.com`,
+          password,
+        })
+        .expect(409);
+      await adminAgent
+        .post('/admin/users')
+        .send({ email: 'invalid', password: 'short' })
+        .expect(400);
+
+      await adminAgent
+        .get('/admin/users')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.users).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ id: created.body.id }),
+            ]),
+          );
+          expect(response.body.users[0].passwordHash).toBeUndefined();
+        });
+      await adminAgent
+        .patch(`/admin/users/${created.body.id}`)
+        .send({ email: `renamed-${suffix}@example.com`, role: 'ADMIN' })
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toMatchObject({
+            email: `renamed-${suffix}@example.com`,
+            role: 'ADMIN',
+            status: 'PENDING',
+          });
+        });
+      await adminAgent
+        .patch(`/admin/users/${created.body.id}/role`)
+        .send({ role: 'SUPER_ADMIN' })
+        .expect(400);
+      await adminAgent
+        .patch(`/admin/users/${created.body.id}`)
+        .send({ status: 'APPROVED' })
+        .expect(400);
+      await adminAgent.patch('/admin/users/missing-user').send({ role: 'ADMIN' }).expect(404);
+
+      await adminAgent
+        .delete(`/admin/users/${created.body.id}`)
+        .expect(200, { message: 'User deleted successfully' });
+      await adminAgent.delete(`/admin/users/${created.body.id}`).expect(404);
+      await adminAgent.delete(`/admin/users/${admin.body.id}`).expect(403);
+    });
+
+    await Promise.resolve().then(async () => {
+      const suffix = Date.now();
+      const password = 'StrongPassword123!';
+      const adminEmail = `role-admin-${suffix}@example.com`;
+      const studentEmail = `role-student-${suffix}@example.com`;
+      const adminAgent = request.agent(app.getHttpServer());
+      const studentAgent = request.agent(app.getHttpServer());
+      const prisma = app.get(PrismaService);
+
+      const admin = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: adminEmail, password })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: admin.body.id },
+        data: { status: 'APPROVED', role: 'ADMIN' },
+      });
+      const student = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: studentEmail, password })
+        .expect(201);
+      await prisma.user.update({
+        where: { id: student.body.id },
+        data: { status: 'APPROVED' },
+      });
+      await adminAgent.post('/auth/login').send({ email: adminEmail, password }).expect(200);
+      await studentAgent.post('/auth/login').send({ email: studentEmail, password }).expect(200);
+
+      await studentAgent
+        .patch(`/admin/users/${student.body.id}/role`)
+        .send({ role: 'ADMIN' })
+        .expect(403);
+      await adminAgent
+        .patch(`/admin/users/${student.body.id}/role`)
+        .send({ role: 'ADMIN' })
+        .expect(200)
+        .expect((response) => expect(response.body.role).toBe('ADMIN'));
+      await studentAgent
+        .post('/auth/login')
+        .send({ email: studentEmail, password })
+        .expect(200);
+      await studentAgent
+        .patch(`/admin/users/${admin.body.id}/role`)
+        .send({ role: 'STUDENT' })
+        .expect(200);
+      await studentAgent
+        .patch(`/admin/users/${student.body.id}/role`)
+        .send({ role: 'STUDENT' })
+        .expect(409);
+      await prisma.user
+        .findUnique({ where: { id: admin.body.id }, select: { role: true } })
+        .then((result) => expect(result?.role).toBe('STUDENT'));
+    });
+
+    await Promise.resolve().then(async () => {
+      const suffix = Date.now();
+      const password = 'StrongPassword123!';
+      const firstEmail = `concurrent-admin-a-${suffix}@example.com`;
+      const secondEmail = `concurrent-admin-b-${suffix}@example.com`;
+      const firstAgent = request.agent(app.getHttpServer());
+      const secondAgent = request.agent(app.getHttpServer());
+      const prisma = app.get(PrismaService);
+
+      const first = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: firstEmail, password })
+        .expect(201);
+      const second = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email: secondEmail, password })
+        .expect(201);
+      await prisma.user.updateMany({
+        where: { id: { in: [first.body.id, second.body.id] } },
+        data: { status: 'APPROVED', role: 'ADMIN' },
+      });
+      await firstAgent.post('/auth/login').send({ email: firstEmail, password }).expect(200);
+      await secondAgent.post('/auth/login').send({ email: secondEmail, password }).expect(200);
+
+      const responses = await Promise.all([
+        firstAgent
+          .patch(`/admin/users/${first.body.id}/role`)
+          .send({ role: 'STUDENT' }),
+        secondAgent
+          .patch(`/admin/users/${second.body.id}/role`)
+          .send({ role: 'STUDENT' }),
+      ]);
+      expect(
+        responses.map((response) => response.status).sort((a, b) => a - b),
+      ).toEqual([200, 409]);
+      await expect(
+        prisma.user.count({ where: { role: 'ADMIN' } }),
+      ).resolves.toBe(1);
+    });
     const target = await request(app.getHttpServer())
       .post("/auth/register")
       .send({ email: targetEmail, password })
@@ -392,33 +611,6 @@ describe("AppController (e2e)", () => {
     await prisma.user
       .findUnique({ where: { id: admin.body.id }, select: { status: true } })
       .then((result) => expect(result?.status).toBe("APPROVED"));
-  });
-
-  it("returns 401 for concurrent requests using an expired session", async () => {
-    const email = `expired-${Date.now()}@example.com`;
-    const password = "StrongPassword123!";
-    const agent = request.agent(app.getHttpServer());
-    const prisma = app.get(PrismaService);
-
-    const registered = await request(app.getHttpServer())
-      .post("/auth/register")
-      .send({ email, password })
-      .expect(201);
-    await prisma.user.update({
-      where: { id: registered.body.id },
-      data: { status: "APPROVED" },
-    });
-    await agent.post("/auth/login").send({ email, password }).expect(200);
-    await prisma.session.updateMany({
-      where: { userId: registered.body.id },
-      data: { expiresAt: new Date(Date.now() - 1000) },
-    });
-
-    const responses = await Promise.all([
-      agent.get("/auth/me"),
-      agent.get("/auth/me"),
-    ]);
-    expect(responses.map((response) => response.status)).toEqual([401, 401]);
   });
 
   it("allows admins to create, list, edit, and delete users safely", async () => {
