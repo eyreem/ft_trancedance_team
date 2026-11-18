@@ -170,6 +170,7 @@ export class AuthService {
       passwordHash?: string;
     } = {};
     if (dto.email !== undefined) data.email = dto.email;
+    if (dto.role !== undefined) data.role = dto.role;
     if (dto.password !== undefined) {
       data.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     }

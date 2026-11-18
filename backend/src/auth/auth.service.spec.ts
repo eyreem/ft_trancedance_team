@@ -67,4 +67,35 @@ describe("AuthService security", () => {
       });
     },
   );
+
+  it("applies the role from an admin user update", async () => {
+    const updatedUser = {
+      id: "user-id",
+      email: "user@example.com",
+      role: "ADMIN",
+      status: "APPROVED",
+      createdAt: new Date(),
+    };
+    const transaction = {
+      $executeRaw: async () => 1,
+      user: {
+        findUnique: async () => ({
+          id: "user-id",
+          role: "STUDENT",
+          status: "APPROVED",
+        }),
+        count: async () => 2,
+        update: async () => updatedUser,
+      },
+    };
+    const prisma = {
+      $transaction: async (callback: (tx: typeof transaction) => unknown) =>
+        callback(transaction),
+    };
+    const service = new AuthService(prisma as never, {} as never);
+
+    await expect(
+      service.updateAdminUser("user-id", { role: "ADMIN" }),
+    ).resolves.toMatchObject({ id: "user-id", role: "ADMIN" });
+  });
 });

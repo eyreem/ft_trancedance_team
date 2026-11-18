@@ -163,7 +163,7 @@ Authorization is enforced by the backend, not by frontend visibility:
 - `AccountStatusGuard` allows `APPROVED` by default. Pending, rejected, and
   suspended accounts receive `403 FORBIDDEN` for protected operations.
 - `RolesGuard` enforces endpoint roles. `STUDENT` and `ADMIN` are separate
-  permissions; changing role or status in a request body has no effect.
+  permissions; only an authorized administrator can change a user's role.
 - `PATCH /admin/users/:id/approve` and
   `PATCH /admin/users/:id/reject` require an authenticated, approved `ADMIN`.
   The backend loads the target from PostgreSQL and atomically allows only a
@@ -319,13 +319,11 @@ Response body:
 
 ```json
 {
-  "user": {
-    "id": "uuid",
-    "email": "student@example.com",
-    "role": "STUDENT",
-    "status": "APPROVED",
-    "createdAt": "2026-11-01T18:00:00.000Z"
-  }
+  "id": "uuid",
+  "email": "student@example.com",
+  "role": "STUDENT",
+  "status": "APPROVED",
+  "createdAt": "2026-11-01T18:00:00.000Z"
 }
 ```
 
@@ -508,8 +506,8 @@ hashes and session records are never exposed.
 
 #### `PATCH /admin/users/:id`
 
-Updates only `email`, `role`, and/or `password`. Status changes must use the
-approval, rejection, suspension, or reactivation endpoints. Duplicate emails
+Updates `email`, `role`, and/or `password` atomically. Status changes must use
+the approval, rejection, suspension, or reactivation endpoints. Duplicate emails
 return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
 
 #### `PATCH /admin/users/:id/role`

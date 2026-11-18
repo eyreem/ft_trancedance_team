@@ -33,6 +33,7 @@ export class ApiKeyRateLimitService {
   }
 
   consume(apiKeyId: string, now = Date.now()): RateLimitResult {
+    this.removeExpiredWindows(now);
     const current = this.windows.get(apiKeyId);
     const window =
       !current || now - current.startedAt >= this.windowMs
@@ -46,6 +47,14 @@ export class ApiKeyRateLimitService {
     window.count += 1;
     this.windows.set(apiKeyId, window);
     return this.result(window, now, false);
+  }
+
+  private removeExpiredWindows(now: number): void {
+    for (const [apiKeyId, window] of this.windows) {
+      if (now - window.startedAt >= this.windowMs) {
+        this.windows.delete(apiKeyId);
+      }
+    }
   }
 
   private result(
