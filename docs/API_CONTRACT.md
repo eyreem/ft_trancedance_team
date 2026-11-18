@@ -419,7 +419,7 @@ Only approved administrators can manage public API keys:
 | `DELETE` | `/admin/api-keys/:id` | Revoke a key |
 
 Creation accepts `name`, a non-empty list of supported scopes, and an optional
-future ISO 8601 `expiresAt`. Supported scopes are `bookings:read`,
+future ISO 8601 `expiresAt`. Supported scopes are `rooms:read`, `bookings:read`,
 `bookings:write`, `analytics:read`, `users:read`, and
 `notifications:read`. The raw `tk_live_...` key is returned only in the
 creation response; only its SHA-256 hash is persisted.
@@ -429,6 +429,37 @@ Public endpoints must opt into API-key authentication with the reusable
 send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
 `401 API_KEY_INVALID`; valid keys without a required scope return `403
 FORBIDDEN`. Key listings never expose the raw key or its hash.
+
+Clients authenticate public endpoints with `Authorization: Bearer <key>`.
+
+The following secured public endpoints use the shared room and booking
+services:
+
+| Method | Endpoint | Required scope | Purpose |
+|---|---|---|---|
+| `GET` | `/api/public/rooms` | `rooms:read` | List active rooms |
+| `GET` | `/api/public/rooms/:id` | `rooms:read` | Get one active room |
+| `GET` | `/api/public/bookings` | `bookings:read` | List bookings owned by the API key |
+| `POST` | `/api/public/bookings` | `bookings:write` | Create a booking |
+| `GET` | `/api/public/bookings/:id` | `bookings:read` | Get an owned booking |
+
+Booking creation accepts `roomId`, `startTime`, and `endTime` as ISO 8601
+values. It rejects past or reversed times, inactive/missing rooms, and
+overlapping bookings with `400`, `404`, or `409` responses. Booking reads are
+filtered by the authenticated API key, so one client cannot read another
+client's bookings. All five endpoints return `401` for invalid keys, `403` for
+missing scopes, and are subject to the documented per-key rate limit.
+
+API-key-authenticated public endpoints are limited independently per API key to
+100 requests per 60-second fixed window. The counter uses the API key ID, so
+different keys have independent quotas. Valid requests include
+`X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` headers. Once
+the quota is exhausted, requests return `429 RATE_LIMIT_EXCEEDED` with the
+same headers; `Retry-After` is the number of seconds before the window resets.
+Clients must send the Bearer authorization scheme and the raw API key.
+The default limit and window can be changed with `PUBLIC_API_RATE_LIMIT` and
+`PUBLIC_API_RATE_WINDOW_MS`. Counters are process-local; a shared store such as
+Redis is required before running multiple backend instances.
 
 ### 4.7 Suspend or reactivate an account
 
