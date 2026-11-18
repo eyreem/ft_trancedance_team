@@ -28,6 +28,7 @@ model User {
   updatedAt    DateTime   @updatedAt
   sessions     Session[]
   notifications Notification[]
+  bookings     Booking[]
 }
 
 model Notification {
@@ -74,27 +75,38 @@ enum RoomType {
 }
 
 model Room {
-  id        String    @id @default(uuid())
-  name      String
-  type      RoomType
-  capacity  Int
-  location  String
-  active    Boolean   @default(true)
-  bookings  Booking[]
+  id       String   @id @default(uuid())
+  name     String
+  type     RoomType
+  capacity Int
+  location String
+  active   Boolean  @default(true)
+  equipment String[] @default([])
+  bookings Booking[]
+}
 
-  @@index([active])
+enum BookingStatus {
+  confirmed
+  cancelled
 }
 
 model Booking {
-  id        String   @id @default(uuid())
-  roomId    String
-  apiKeyId  String
-  startTime DateTime
-  endTime   DateTime
-  createdAt DateTime @default(now())
-  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  apiKey    ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  id          String        @id @default(uuid())
+  userId      String?
+  roomId      String
+  apiKeyId    String?
+  startsAt    DateTime      @db.Timestamptz(3)
+  endsAt      DateTime      @db.Timestamptz(3)
+  startTime   DateTime?
+  endTime     DateTime?
+  status      BookingStatus @default(confirmed)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime?     @db.Timestamptz(3)
+  user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKey      ApiKey?       @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  room        Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
 
-  @@index([roomId, startTime, endTime])
-  @@index([apiKeyId, startTime])
+  // The partial unique confirmed-slot index is defined in the SQL migration.
+  @@index([roomId, startsAt])
+  @@index([userId, status, startsAt])
 }

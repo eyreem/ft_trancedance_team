@@ -769,3 +769,19 @@ The following points must be confirmed before considering this contract final:
 - This document must remain consistent with the implemented API.
 
 **End of API Contract – Version 1.0 (Draft)**
+## M4: rooms, availability, bookings and data transfers
+
+The implemented M4 contract, including payloads, validation, filters, error codes, time rules and import formats, is documented in [M4 backend guide](M4_BACKEND_GUIDE.md#http-endpoints).
+
+- No `/api` prefix: routes use `/rooms` and `/bookings`; `/api` is Swagger.
+- `GET /ready` is public (200 connected, 503 unavailable).
+- All room/booking routes require an approved session. Students can view active rooms, book for themselves, and list/cancel their own bookings. Admins manage rooms and view/cancel bookings.
+- Existing `GET /rooms` retains its array response; `GET /rooms/search` adds pagination and combined filters.
+- `POST /rooms`, `PATCH /rooms/:id`, `DELETE /rooms/:id` are admin-only. Delete disables; existing bookings remain.
+- `GET /rooms/:id/availability?date=YYYY-MM-DD` returns UTC instants plus unambiguous Casablanca labels and availability flags.
+- `POST /bookings` accepts only `roomId` and timezone-qualified `startsAt`. Hourly, future, within 14 days, maximum two upcoming confirmed bookings per student.
+- `GET /bookings` returns `{items,total,page,pageSize}`; filters and ownership rules are in the guide.
+- `PATCH /bookings/:id/cancel` releases a future slot; repeated cancellation is idempotent.
+- `POST /rooms/import` and `GET /rooms/export?format=json|csv` are admin-only. Imports validate all rows and commit atomically; existing IDs are updated.
+- Conflict codes (409): `SLOT_UNAVAILABLE`, `BOOKING_LIMIT_REACHED`, `ROOM_INACTIVE`, `BOOKING_ALREADY_STARTED`. Validation remains 400; authentication 401; permissions 403; absent/hidden records 404.
+- M5 event publication/analytics and frontend integration are not provided by these endpoints.

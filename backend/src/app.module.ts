@@ -1,3 +1,7 @@
+import { BookingsController } from "./bookings/bookings.controller.js";
+import { BookingsService } from "./bookings/bookings.service.js";
+import { Clock } from "./bookings/clock.service.js";
+import { RoomTransferService } from "./rooms/room-transfer.service.js";
 import { Module } from "@nestjs/common";
 import { createObserveModule } from "@nestjs/observe";
 import { AppController } from "./app.controller.js";
@@ -16,11 +20,10 @@ import { ApiKeysService } from "./api-keys/api-keys.service.js";
 import { ApiKeyGuard } from "./api-keys/api-key.guard.js";
 import { ReadyController } from "./ready.controller.js";
 import { RoomsController } from "./rooms/rooms.controller.js";
+import { RoomsService } from "./rooms/rooms.service.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
 import { ApiKeyRateLimitService } from "./api-keys/rate-limit.service.js";
 import { PublicApiController } from "./public-api/public-api.controller.js";
-import { RoomsService } from "./rooms/rooms.service.js";
-import { BookingsService } from "./bookings/bookings.service.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -28,16 +31,19 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   imports: [
     PrismaModule,
     RealtimeModule,
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
-    // then run `npx @nestjs/observe link` to write your key pair into .env.
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? "YOUR_APP_KEY",
-      appSecret: process.env.OBSERVE_APP_SECRET ?? "YOUR_APP_SECRET",
-      serviceId: "backend",
-    }),
+    // Monitoring is optional; local development needs no external account.
+    ...(process.env.OBSERVE_APP_KEY && process.env.OBSERVE_APP_SECRET
+      ? [
+          ObserveModule.forRoot({
+            appKey: process.env.OBSERVE_APP_KEY,
+            appSecret: process.env.OBSERVE_APP_SECRET,
+            serviceId: "backend",
+          }),
+        ]
+      : []),
   ],
   controllers: [
+    BookingsController,
     AppController,
     AuthController,
     AdminController,
@@ -48,6 +54,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PublicApiController,
   ],
   providers: [
+    BookingsService,
+    Clock,
+    RoomTransferService,
     AppService,
     AuthService,
     SessionGuard,
@@ -56,9 +65,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsService,
     ApiKeysService,
     ApiKeyGuard,
-    ApiKeyRateLimitService,
     RoomsService,
-    BookingsService,
+    ApiKeyRateLimitService,
   ],
 })
 export class AppModule {}

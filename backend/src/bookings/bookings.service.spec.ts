@@ -18,7 +18,11 @@ describe("BookingsService", () => {
         },
       },
     } as never;
-    const service = new BookingsService(prisma);
+    const service = new BookingsService(
+      prisma,
+      {} as never,
+      { now: () => new Date() } as never,
+    );
 
     await expect(
       service.createForApiKey("key-id", {
@@ -44,7 +48,11 @@ describe("BookingsService", () => {
             : null,
       },
     } as never;
-    const service = new BookingsService(prisma);
+    const service = new BookingsService(
+      prisma,
+      {} as never,
+      { now: () => new Date() } as never,
+    );
 
     await expect(
       service.getForApiKey("booking-id", "other-key"),
