@@ -164,10 +164,6 @@ export class AuthService {
     userId: string,
     dto: UpdateAdminUserDto,
   ): Promise<UserResponseDto> {
-    if (dto.role !== undefined) {
-      await this.updateUserRole(userId, dto.role);
-    }
-
     const data: {
       email?: string;
       role?: 'STUDENT' | 'ADMIN';
@@ -179,9 +175,17 @@ export class AuthService {
     }
 
     try {
-      const user = await this.prisma.user.update({
-        where: { id: userId },
-        data,
+      const user = await this.prisma.$transaction(async (transaction) => {
+        await this.lockAdminMutations(transaction);
+        const target = await transaction.user.findUnique({
+          where: { id: userId },
+          select: { id: true, role: true, status: true },
+        });
+        if (!target) {
+          throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+        }
+        await this.assertApprovedAdminRemains(transaction, target, data.role);
+        return transaction.user.update({ where: { id: userId }, data });
       });
       return this.toUserResponse(user);
     } catch (error) {
@@ -198,13 +202,11 @@ export class AuthService {
     dto: UpdateRoleDto['role'],
   ): Promise<UserResponseDto> {
     const user = await this.prisma.$transaction(async (transaction) => {
-      await transaction.$executeRaw`
-        SELECT pg_advisory_xact_lock(hashtext('admin-role-change'));
-      `;
+      await this.lockAdminMutations(transaction);
 
       const target = await transaction.user.findUnique({
         where: { id: userId },
-        select: { id: true, role: true },
+        select: { id: true, role: true, status: true },
       });
       if (!target) {
         throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
@@ -214,18 +216,7 @@ export class AuthService {
         return transaction.user.findUniqueOrThrow({ where: { id: userId } });
       }
 
-      if (target.role === 'ADMIN' && dto === 'STUDENT') {
-        const adminCount = await transaction.user.count({
-          where: { role: 'ADMIN' },
-        });
-        if (adminCount <= 1) {
-          throw new AppException(
-            409,
-            ErrorCode.ACCOUNT_STATUS_CONFLICT,
-            'At least one administrator must remain',
-          );
-        }
-      }
+      await this.assertApprovedAdminRemains(transaction, target, dto);
 
       return transaction.user.update({
         where: { id: userId },
@@ -240,22 +231,64 @@ export class AuthService {
     userId: string,
     actorId: string,
   ): Promise<{ message: string }> {
-    if (userId === actorId) {
-      throw new AppException(
-        403,
-        ErrorCode.FORBIDDEN,
-        'Administrators cannot delete their own account',
-      );
-    }
-
     try {
-      await this.prisma.user.delete({ where: { id: userId } });
+      await this.prisma.$transaction(async (transaction) => {
+        await this.lockAdminMutations(transaction);
+        if (userId === actorId) {
+          throw new AppException(
+            403,
+            ErrorCode.FORBIDDEN,
+            'Administrators cannot delete their own account',
+          );
+        }
+        const target = await transaction.user.findUnique({
+          where: { id: userId },
+          select: { id: true, role: true, status: true },
+        });
+        if (!target) {
+          throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+        }
+        await this.assertApprovedAdminRemains(transaction, target, null);
+        await transaction.user.delete({ where: { id: userId } });
+      });
       return { message: 'User deleted successfully' };
     } catch (error) {
       if (this.isPrismaError(error, 'P2025')) {
         throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
       }
       throw error;
+    }
+  }
+
+  private async lockAdminMutations(
+    transaction: Prisma.TransactionClient,
+  ): Promise<void> {
+    await transaction.$executeRaw`
+      SELECT pg_advisory_xact_lock(hashtext('admin-access-change'));
+    `;
+  }
+
+  private async assertApprovedAdminRemains(
+    transaction: Prisma.TransactionClient,
+    target: { role: string; status: string },
+    nextRole: 'STUDENT' | 'ADMIN' | null | undefined,
+  ): Promise<void> {
+    const removesApprovedAdmin =
+      target.role === 'ADMIN' &&
+      target.status === 'APPROVED' &&
+      (nextRole === null ||
+        (nextRole !== undefined && nextRole !== 'ADMIN'));
+    if (!removesApprovedAdmin) return;
+
+    const approvedAdminCount = await transaction.user.count({
+      where: { role: 'ADMIN', status: 'APPROVED' },
+    });
+    if (approvedAdminCount <= 1) {
+      throw new AppException(
+        409,
+        ErrorCode.ACCOUNT_STATUS_CONFLICT,
+        'At least one approved administrator must remain',
+      );
     }
   }
 
@@ -313,9 +346,20 @@ export class AuthService {
     }
 
     try {
-      const user = await this.prisma.user.update({
-        where: { id: userId },
-        data: { status },
+      const user = await this.prisma.$transaction(async (transaction) => {
+        await this.lockAdminMutations(transaction);
+        const target = await transaction.user.findUnique({
+          where: { id: userId },
+          select: { id: true, role: true, status: true },
+        });
+        if (!target) {
+          throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+        }
+        await this.assertApprovedAdminRemains(transaction, target, null);
+        return transaction.user.update({
+          where: { id: userId },
+          data: { status },
+        });
       });
       return this.toUserResponse(user);
     } catch (error) {
@@ -367,6 +411,15 @@ export class AuthService {
   ): Promise<{ id: string; status: 'SUSPENDED'; message: string }> {
     this.assertAdminCanChangeOwnAccess(userId, actorId, 'SUSPENDED');
     const result = await this.prisma.$transaction(async (transaction) => {
+      await this.lockAdminMutations(transaction);
+      const target = await transaction.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true, status: true },
+      });
+      if (!target) {
+        throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
+      }
+      await this.assertApprovedAdminRemains(transaction, target, null);
       const updated = await transaction.user.updateMany({
         where: { id: userId, status: 'APPROVED' },
         data: { status: 'SUSPENDED' },

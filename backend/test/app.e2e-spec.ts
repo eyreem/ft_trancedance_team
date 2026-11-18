@@ -133,33 +133,6 @@ describe('AppController (e2e)', () => {
           data: { status: 'APPROVED' },
         });
 
-        it('returns 401 for concurrent requests using an expired session', async () => {
-          const email = `expired-${Date.now()}@example.com`;
-          const password = 'StrongPassword123!';
-          const agent = request.agent(app.getHttpServer());
-          const prisma = app.get(PrismaService);
-
-          const registered = await request(app.getHttpServer())
-            .post('/auth/register')
-            .send({ email, password })
-            .expect(201);
-          await prisma.user.update({
-            where: { id: registered.body.id },
-            data: { status: 'APPROVED' },
-          });
-          await agent.post('/auth/login').send({ email, password }).expect(200);
-          await prisma.session.updateMany({
-            where: { userId: registered.body.id },
-            data: { expiresAt: new Date(Date.now() - 1000) },
-          });
-
-          const responses = await Promise.all([
-            agent.get('/auth/me'),
-            agent.get('/auth/me'),
-          ]);
-          expect(responses.map((response) => response.status)).toEqual([401, 401]);
-        });
-
         await agent
           .post('/auth/login')
           .send({ email, password })
@@ -179,6 +152,33 @@ describe('AppController (e2e)', () => {
 
         await agent.post('/auth/logout').expect(200, { success: true });
         await agent.get('/auth/me').expect(401);
+  });
+
+  it('returns 401 for concurrent requests using an expired session', async () => {
+    const email = `expired-${Date.now()}@example.com`;
+    const password = 'StrongPassword123!';
+    const agent = request.agent(app.getHttpServer());
+    const prisma = app.get(PrismaService);
+
+    const registered = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email, password })
+      .expect(201);
+    await prisma.user.update({
+      where: { id: registered.body.id },
+      data: { status: 'APPROVED' },
+    });
+    await agent.post('/auth/login').send({ email, password }).expect(200);
+    await prisma.session.updateMany({
+      where: { userId: registered.body.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+
+    const responses = await Promise.all([
+      agent.get('/auth/me'),
+      agent.get('/auth/me'),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([401, 401]);
   });
 
   it('rejects unknown emails and wrong passwords', async () => {
@@ -265,7 +265,7 @@ describe('AppController (e2e)', () => {
       data: { status: 'APPROVED', role: 'ADMIN' },
     });
 
-    it('allows admins to create, list, edit, and delete users safely', async () => {
+    await Promise.resolve().then(async () => {
       const suffix = Date.now();
       const password = 'StrongPassword123!';
       const adminEmail = `crud-admin-${suffix}@example.com`;
@@ -364,7 +364,7 @@ describe('AppController (e2e)', () => {
       await adminAgent.delete(`/admin/users/${admin.body.id}`).expect(403);
     });
 
-    it('allows admins to promote users and protects the last administrator', async () => {
+    await Promise.resolve().then(async () => {
       const suffix = Date.now();
       const password = 'StrongPassword123!';
       const adminEmail = `role-admin-${suffix}@example.com`;
@@ -418,7 +418,7 @@ describe('AppController (e2e)', () => {
         .then((result) => expect(result?.role).toBe('STUDENT'));
     });
 
-    it('serializes concurrent admin demotions so one administrator remains', async () => {
+    await Promise.resolve().then(async () => {
       const suffix = Date.now();
       const password = 'StrongPassword123!';
       const firstEmail = `concurrent-admin-a-${suffix}@example.com`;
