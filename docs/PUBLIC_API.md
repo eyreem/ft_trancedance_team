@@ -177,7 +177,10 @@ Retry-After: 30
 After the limit is reached, the API returns `429` with
 `{"statusCode":429,"code":"RATE_LIMIT_EXCEEDED","message":"Too many requests","details":[]}`.
 Wait for `Retry-After` seconds before retrying. The defaults can be changed
-with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`.
+with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Counters are
+currently in memory and expired windows are cleaned up as requests arrive, so
+this policy is reliable for one backend instance. A multi-instance deployment
+must use shared storage such as Redis.
 
 ## Reproducing security tests
 
