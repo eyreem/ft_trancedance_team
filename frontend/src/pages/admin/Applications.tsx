@@ -8,7 +8,6 @@ import {
   ConfirmDialog,
   EmptyState,
   Input,
-  StatusBadge,
 } from '../../components';
 import { adminText } from '../../i18n/admin';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -21,11 +20,11 @@ type Props = PageProps & {
   onReview?: (id: string, decision: 'approved' | 'rejected', note: string) => void | Promise<void>;
 };
 const statuses = ['pending', 'approved', 'rejected'] as const;
-const badges = {
-  pending: 'Pending',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  suspended: 'Suspended',
+const statusColors = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+  suspended: 'danger',
 } as const;
 
 export default function Applications(properties: Props = {}) {
@@ -147,7 +146,7 @@ export default function Applications(properties: Props = {}) {
               <EmptyState title={text.selectApplication} />
             ) : (
               <>
-                <StatusBadge variant={badges[selected.status]}>{text[selected.status]}</StatusBadge>
+                <span className={`badge text-bg-${statusColors[selected.status]}`}>{text[selected.status]}</span>
                 <h2 className="h4 mt-4">
                   <bdi>{selected.name}</bdi>
                 </h2>
@@ -185,7 +184,7 @@ export default function Applications(properties: Props = {}) {
                         {text.approve}
                       </Button>
                       <Button
-                        variant="secondary"
+                        variant="outline-secondary"
                         disabled={!onReview || busy}
                         onClick={() => setRejecting(true)}
                       >
@@ -221,7 +220,7 @@ export default function Applications(properties: Props = {}) {
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
       </ConfirmDialog>
     </AdminLayout>
   );

@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import {
   Alert,
-  Avatar,
   Button,
   Card,
-  Icon,
   Input,
   Select,
-  StatusBadge,
   Table,
 } from '../../components';
 import { adminText } from '../../i18n/admin';
@@ -22,11 +19,11 @@ type Props = PageProps & {
   onEdit?: (user: AdminUser) => void;
   onActivity?: (user: AdminUser) => void;
 };
-const badges = {
-  pending: 'Pending',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  suspended: 'Suspended',
+const statusColors = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+  suspended: 'danger',
 } as const;
 
 export default function Users(properties: Props = {}) {
@@ -78,7 +75,7 @@ export default function Users(properties: Props = {}) {
       <div className="d-flex flex-wrap gap-3">
         <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(user)}>
           {text.edit}
-          <Icon name="arrow" size={13} />
+          <i className="bi bi-arrow-right" style={{ fontSize: 13 }} aria-hidden="true" />
         </Button>
         {onActivity && (
           <Button variant="link" onClick={() => onActivity(user)}>
@@ -100,7 +97,7 @@ export default function Users(properties: Props = {}) {
       preview={pageProps.preview ?? users === undefined}
       actions={
         <Button disabled={!onCreate} onClick={onCreate}>
-          <Icon name="plus" size={15} />
+          <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
           {text.createUser}
         </Button>
       }
@@ -161,24 +158,6 @@ export default function Users(properties: Props = {}) {
           rows={rows}
           getRowKey={(user) => user.id}
           emptyMessage={text.noResults}
-          mobileRender={(user) => (
-            <article className="mobile-record">
-              <Avatar name={user.name} size={30} />
-              <div className="mobile-record-info">
-                <h3>
-                  <bdi>{user.name}</bdi>
-                </h3>
-                <p className="text-secondary">
-                  <bdi>{user.email}</bdi>
-                </p>
-                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                  <StatusBadge variant={badges[user.status]}>{text[user.status]}</StatusBadge>
-                  <small>{text[user.role]}</small>
-                </div>
-                {actions(user)}
-              </div>
-            </article>
-          )}
           columns={[
             {
               key: 'name',
@@ -203,7 +182,7 @@ export default function Users(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (user) => (
-                <StatusBadge variant={badges[user.status]}>{text[user.status]}</StatusBadge>
+                <span className={`badge text-bg-${statusColors[user.status]}`}>{text[user.status]}</span>
               ),
             },
             {

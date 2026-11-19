@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Select, StatusBadge, Table, Textarea } from '../../components';
+import { Alert, Button, Card, Input, Select, Table, Textarea } from '../../components';
 import { adminText } from '../../i18n/admin';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useAdminLanguage, downloadCsv, formatDate, withinDates } from './adminHelpers';
@@ -11,10 +11,10 @@ type Props = PageProps & {
   rooms?: AdminRoom[];
   onCancel?: (booking: Reservation, reason: string) => void | Promise<void>;
 };
-const badges = {
-  confirmed: 'Confirmed',
-  cancelled: 'Cancelled',
-  completed: 'Completed',
+const statusColors = {
+  confirmed: 'success',
+  cancelled: 'secondary',
+  completed: 'success',
 } as const;
 
 export default function Reservations(properties: Props = {}) {
@@ -112,7 +112,7 @@ export default function Reservations(properties: Props = {}) {
           <p className="small text-secondary">
             {formatDate(selected.startsAt, language)} → {formatDate(selected.endsAt, language)}
           </p>
-          <StatusBadge variant={badges[selected.status]}>{text[selected.status]}</StatusBadge>
+          <span className={`badge text-bg-${statusColors[selected.status]}`}>{text[selected.status]}</span>
           {cancelling ? (
             <form
               className="mt-4"
@@ -141,7 +141,7 @@ export default function Reservations(properties: Props = {}) {
                   >
                     {text.cancelReservation}
                   </Button>
-                  <Button variant="secondary" onClick={() => setSelected(null)}>
+                  <Button variant="outline-secondary" onClick={() => setSelected(null)}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -154,7 +154,7 @@ export default function Reservations(properties: Props = {}) {
                   {text.cancelReservation}
                 </Button>
               )}
-              <Button variant="secondary" onClick={() => setSelected(null)}>
+              <Button variant="outline-secondary" onClick={() => setSelected(null)}>
                 {text.cancel}
               </Button>
             </div>
@@ -175,7 +175,7 @@ export default function Reservations(properties: Props = {}) {
       preview={preview}
       actionError={actionError}
       actions={
-        <Button variant="secondary" disabled={invalidRange || !rows.length} onClick={exportRows}>
+        <Button variant="outline-secondary" disabled={invalidRange || !rows.length} onClick={exportRows}>
           {text.exportCsv}
         </Button>
       }
@@ -252,7 +252,7 @@ export default function Reservations(properties: Props = {}) {
           </div>
         </div>
       </Card>
-      {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
+      {invalidRange && <Alert variant="warning" role="alert">{text.dateError}</Alert>}
       <Card>
         <Table
           caption={text.reservations}
@@ -292,7 +292,7 @@ export default function Reservations(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (booking) => (
-                <StatusBadge variant={badges[booking.status]}>{text[booking.status]}</StatusBadge>
+                <span className={`badge text-bg-${statusColors[booking.status]}`}>{text[booking.status]}</span>
               ),
             },
             {

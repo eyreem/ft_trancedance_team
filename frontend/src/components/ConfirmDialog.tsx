@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import Button from './Button';
-import Modal from './Modal';
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -26,28 +25,57 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
     cancelLabel = 'Go back',
     busy = false,
     confirmDisabled = false,
-    closeLabel,
+    closeLabel = 'Close dialog',
   } = properties;
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) {
+      return;
+    }
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
 
   return (
-    <Modal
-      open={open}
-      title={title}
-      closeLabel={closeLabel}
-      busy={busy}
-      onClose={onCancel}
-      footer={
-        <>
-          <Button variant="secondary" disabled={busy} onClick={onCancel}>
-            {cancelLabel}
-          </Button>
-          <Button variant="danger" disabled={confirmDisabled} loading={busy} onClick={onConfirm}>
-            {confirmLabel}
-          </Button>
-        </>
-      }
+    <dialog
+      ref={ref}
+      className="bookit-modal"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) {
+          onCancel();
+        }
+      }}
     >
-      {children}
-    </Modal>
+      <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+        <h2 id={titleId}>{title}</h2>
+        <Button
+          variant="outline-secondary"
+          className="modal-close"
+          title={closeLabel}
+          aria-label={closeLabel}
+          disabled={busy}
+          onClick={onCancel}
+        >
+          ×
+        </Button>
+      </div>
+      <div>{children}</div>
+      <div className="d-flex flex-wrap justify-content-end gap-2 mt-4">
+        <Button variant="outline-secondary" disabled={busy} onClick={onCancel}>
+          {cancelLabel}
+        </Button>
+        <Button variant="danger" disabled={confirmDisabled} loading={busy} onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </dialog>
   );
 }

@@ -113,7 +113,7 @@ export default function UserForm(properties: Props = {}) {
       description={text.usersDescription}
       actionError={actionError}
     >
-      {resetSent && <Alert variant="success">{text.requestSent}</Alert>}
+      {resetSent && <Alert variant="success" role="status">{text.requestSent}</Alert>}
       <div className="row g-3">
         <div className="col-12 col-lg-8">
           <Card>
@@ -189,7 +189,7 @@ export default function UserForm(properties: Props = {}) {
                   <Button type="submit" loading={busy} disabled={!onSave || !valid}>
                     {text.save}
                   </Button>
-                  <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
+                  <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -202,12 +202,12 @@ export default function UserForm(properties: Props = {}) {
             <h2 className="h5">{text.userActions}</h2>
             {user ? (
               <div className="d-grid gap-2">
-                <Button variant="secondary" disabled={!onActivity || busy} onClick={onActivity}>
+                <Button variant="outline-secondary" disabled={!onActivity || busy} onClick={onActivity}>
                   {text.viewActivity}
                 </Button>
                 {user.status !== 'suspended' && (
                   <Button
-                    variant="secondary"
+                    variant="outline-secondary"
                     disabled={!onSave || busy}
                     onClick={() => {
                       setValues({ ...values, status: 'suspended' });
@@ -219,7 +219,7 @@ export default function UserForm(properties: Props = {}) {
                   </Button>
                 )}
                 <Button
-                  variant="secondary"
+                  variant="outline-secondary"
                   disabled={!onResetPassword || busy}
                   onClick={() => setConfirmation('reset')}
                 >
@@ -263,7 +263,7 @@ export default function UserForm(properties: Props = {}) {
             onChange={(event) => setReason(event.target.value)}
           />
         )}
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
       </ConfirmDialog>
     </AdminLayout>
   );

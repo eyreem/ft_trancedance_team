@@ -6,7 +6,7 @@ export default function StatCard(properties: StatCardProps) {
   const { label, value, hint } = properties;
 
   return (
-    <Card className="h-100 stat-card">
+    <Card className="h-100">
       <p className="stat-card-label">{label}</p>
       <p className="stat-card-value">{value}</p>
       {hint && <p className="stat-card-hint">{hint}</p>}

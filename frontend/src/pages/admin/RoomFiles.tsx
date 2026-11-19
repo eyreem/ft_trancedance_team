@@ -119,7 +119,7 @@ export default function RoomFiles(properties: Props = {}) {
       description={text.filesDescription}
       actionError={actionError}
       actions={
-        <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
+        <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
           {text.cancel}
         </Button>
       }
@@ -149,7 +149,7 @@ export default function RoomFiles(properties: Props = {}) {
             {text.upload}
           </Button>
           {busy && !deleting && (
-            <Button variant="secondary" onClick={() => controller.current?.abort()}>
+            <Button variant="outline-secondary" onClick={() => controller.current?.abort()}>
               {text.cancelUpload}
             </Button>
           )}
@@ -223,7 +223,7 @@ export default function RoomFiles(properties: Props = {}) {
         closeLabel={text.close}
       >
         <p>{deleting?.name}</p>
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
       </ConfirmDialog>
     </AdminLayout>
   );

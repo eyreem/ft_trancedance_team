@@ -1,27 +1,26 @@
-type BrandProps = { href?: string; onNavigate?: () => void };
+import { Link } from 'react-router';
+
+type BrandProps = { href?: string; onClick?: () => void };
 
 export default function Brand(properties: BrandProps) {
-  const { href = '/', onNavigate } = properties;
+  const { href = '/', onClick } = properties;
+  const content = (
+    <>
+      <span aria-hidden="true">B</span>BookIt
+    </>
+  );
+
+  if (href.startsWith('#')) {
+    return (
+      <a className="bookit-brand" href={href} onClick={onClick}>
+        {content}
+      </a>
+    );
+  }
 
   return (
-    <a
-      className="bookit-brand"
-      href={href}
-      onClick={(event) => {
-        if (
-          onNavigate &&
-          event.button === 0 &&
-          !event.ctrlKey &&
-          !event.metaKey &&
-          !event.shiftKey &&
-          !event.altKey
-        ) {
-          event.preventDefault();
-          onNavigate();
-        }
-      }}
-    >
-      <span aria-hidden="true">B</span>BookIt
-    </a>
+    <Link className="bookit-brand" to={href} onClick={onClick}>
+      {content}
+    </Link>
   );
 }

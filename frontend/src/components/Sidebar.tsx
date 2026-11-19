@@ -1,4 +1,5 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { NavLink } from 'react-router';
 import Brand from './Brand';
 
 export type NavigationItem = {
@@ -7,24 +8,20 @@ export type NavigationItem = {
   icon?: ReactNode;
   group?: 'workspace' | 'tools';
   badge?: number;
-  mobile?: boolean;
 };
 type SidebarProps = {
   items: NavigationItem[];
-  activeHref?: string;
   homeHref: string;
-  onHome?: () => void;
-  onLinkClick: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+  onSelect?: () => void;
   labels: {
     workspace: string;
-    timezone: string;
-    tools?: string;
-    connection?: string;
+    tools: string;
+    connection: string;
   };
 };
 
 export default function Sidebar(properties: SidebarProps) {
-  const { items, activeHref, homeHref, onHome, onLinkClick, labels } = properties;
+  const { items, homeHref, onSelect, labels } = properties;
 
   const groups = [
     {
@@ -32,13 +29,13 @@ export default function Sidebar(properties: SidebarProps) {
       items: items.filter((item) => item.group !== 'tools'),
     },
     {
-      label: labels.tools ?? 'Tools',
+      label: labels.tools,
       items: items.filter((item) => item.group === 'tools'),
     },
   ];
   return (
     <div className="sidebar-content">
-      <Brand href={homeHref} onNavigate={onHome} />
+      <Brand href={homeHref} onClick={onSelect} />
       <nav aria-label={labels.workspace}>
         {groups
           .filter((group) => group.items.length > 0)
@@ -48,16 +45,15 @@ export default function Sidebar(properties: SidebarProps) {
               <ul className="list-unstyled d-grid gap-1 mb-0">
                 {group.items.map((item) => (
                   <li key={item.href}>
-                    <a
-                      href={item.href}
-                      className={`sidebar-link ${item.href === activeHref ? 'active' : ''}`}
-                      aria-current={item.href === activeHref ? 'page' : undefined}
-                      onClick={(event) => onLinkClick(event, item.href)}
+                    <NavLink
+                      to={item.href}
+                      className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+                      onClick={onSelect}
                     >
                       {item.icon}
                       {item.label}
                       {Boolean(item.badge) && <span className="nav-count">{item.badge}</span>}
-                    </a>
+                    </NavLink>
                   </li>
                 ))}
               </ul>
@@ -65,7 +61,7 @@ export default function Sidebar(properties: SidebarProps) {
           ))}
       </nav>
       <div className="sidebar-timezone">
-        <span>{labels.connection ?? labels.timezone}</span>
+        <span>{labels.connection}</span>
         <strong>Africa/Casablanca</strong>
       </div>
     </div>

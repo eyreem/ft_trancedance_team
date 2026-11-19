@@ -5,9 +5,7 @@ import {
   Card,
   Checkbox,
   ConfirmDialog,
-  Icon,
   Input,
-  StatusBadge,
   Table,
 } from '../../components';
 import { adminText } from '../../i18n/admin';
@@ -114,37 +112,39 @@ export default function ApiAccess(properties: Props = {}) {
         title={text.keyCreated}
         preview={preview}
       >
-        <Card className="key-result">
-          <StatusBadge variant="Active">{text.keyCreated}</StatusBadge>
-          <div className="mt-3">
-            <Alert variant="warning">{text.secretWarning}</Alert>
-          </div>
-          {preview && <Alert variant="info">{text.demoKeyWarning}</Alert>}
-          <Input
-            id="key-secret"
-            label={text.secret}
-            value={secret}
-            readOnly
-            dir="ltr"
-            onFocus={(event) => event.target.select()}
-          />
-          <div className="d-flex flex-wrap gap-2 mt-3">
-            <Button variant="secondary" onClick={copy}>
-              {text.copy}
-            </Button>
-            <Button
-              onClick={() => {
-                setSecret('');
-                setCopyStatus('');
-              }}
-            >
-              {text.cancel}
-            </Button>
-          </div>
-          <p className="small mt-2 mb-0" role="status">
-            {copyStatus ? text[copyStatus] : ''}
-          </p>
-        </Card>
+        <div style={{ maxWidth: 700 }}>
+          <Card>
+            <span className="badge text-bg-success">{text.keyCreated}</span>
+            <div className="mt-3">
+              <Alert variant="warning">{text.secretWarning}</Alert>
+            </div>
+            {preview && <Alert variant="info">{text.demoKeyWarning}</Alert>}
+            <Input
+              id="key-secret"
+              label={text.secret}
+              value={secret}
+              readOnly
+              dir="ltr"
+              onFocus={(event) => event.target.select()}
+            />
+            <div className="d-flex flex-wrap gap-2 mt-3">
+              <Button variant="outline-secondary" onClick={copy}>
+                {text.copy}
+              </Button>
+              <Button
+                onClick={() => {
+                  setSecret('');
+                  setCopyStatus('');
+                }}
+              >
+                {text.cancel}
+              </Button>
+            </div>
+            <p className="small mt-2 mb-0" role="status">
+              {copyStatus ? text[copyStatus] : ''}
+            </p>
+          </Card>
+        </div>
       </AdminLayout>
     );
   }
@@ -213,7 +213,7 @@ export default function ApiAccess(properties: Props = {}) {
                     <Button type="submit" loading={busy} disabled={!canCreate || !onCreate}>
                       {text.createKey}
                     </Button>
-                    <Button variant="secondary" onClick={() => setCreating(false)}>
+                    <Button variant="outline-secondary" onClick={() => setCreating(false)}>
                       {text.cancel}
                     </Button>
                   </div>
@@ -244,7 +244,7 @@ export default function ApiAccess(properties: Props = {}) {
       actionError={actionError}
       actions={
         <Button disabled={!onCreate || busy} onClick={() => setCreating(true)}>
-          <Icon name="plus" size={15} />
+          <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
           {text.createKey}
         </Button>
       }
@@ -296,9 +296,9 @@ export default function ApiAccess(properties: Props = {}) {
                   status = text.expired;
                 }
                 return (
-                  <StatusBadge variant={key.revoked || expired ? 'Disabled' : 'Active'}>
+                  <span className={`badge text-bg-${key.revoked || expired ? 'secondary' : 'success'}`}>
                     {status}
-                  </StatusBadge>
+                  </span>
                 );
               },
             },
@@ -364,7 +364,7 @@ export default function ApiAccess(properties: Props = {}) {
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
       </ConfirmDialog>
     </AdminLayout>
   );

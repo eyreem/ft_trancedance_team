@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Icon, Input, Select, StatusBadge, Table } from '../../components';
+import { Alert, Button, Card, Input, Select, Table } from '../../components';
 import { adminText } from '../../i18n/admin';
 import { overviewLocales } from '../../i18n/overview';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -133,9 +133,9 @@ export default function Rooms(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (room) => (
-                <StatusBadge variant={room.active ? 'Active' : 'Disabled'}>
+                <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
                   {room.active ? text.active : text.disabled}
-                </StatusBadge>
+                </span>
               ),
             },
             {
@@ -163,12 +163,12 @@ export default function Rooms(properties: Props = {}) {
         />
       </Card>
       <div className="d-flex flex-wrap gap-2 mt-3">
-        <Button variant="secondary" disabled={!onImport} onClick={onImport}>
-          <Icon name="imports" size={14} />
+        <Button variant="outline-secondary" disabled={!onImport} onClick={onImport}>
+          <i className="bi bi-upload" style={{ fontSize: 14 }} aria-hidden="true" />
           {text.importRooms}
         </Button>
         <Button
-          variant="secondary"
+          variant="outline-secondary"
           disabled={!rows.length}
           onClick={() =>
             downloadCsv(
@@ -181,7 +181,7 @@ export default function Rooms(properties: Props = {}) {
           {text.exportCsv}
         </Button>
         <Button
-          variant="secondary"
+          variant="outline-secondary"
           disabled={!rows.length}
           onClick={() => downloadJson('bookit-rooms.json', rows)}
         >

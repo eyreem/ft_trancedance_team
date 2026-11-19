@@ -5,13 +5,10 @@ import {
   Avatar,
   Button,
   Card,
-  Icon,
-  PageHeader,
   Spinner,
 } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
 import { adminText } from '../../i18n/admin';
-import { overviewText } from '../../i18n/overview';
 import type { OverviewLanguage } from '../../i18n/overview';
 
 export type AdminSection =
@@ -28,7 +25,6 @@ export type AdminSection =
 export type PageProps = {
   language?: OverviewLanguage;
   onLanguageChange?: (language: OverviewLanguage) => void;
-  onNavigate?: (page: AdminSection) => void;
   pendingApplications?: number;
   loading?: boolean;
   error?: string;
@@ -52,7 +48,6 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   const {
     activePage,
     language = 'en',
-    onNavigate,
     onLanguageChange,
     pendingApplications,
     title,
@@ -74,75 +69,64 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   const navigation: (NavigationItem & { id: AdminSection })[] = [
     {
       id: 'overview',
-      href: '#overview',
+      href: '/admin/overview',
       label: text.overview,
-      icon: <Icon name="overview" />,
-      mobile: true,
+      icon: <i className="bi bi-grid-1x2" aria-hidden="true" />,
     },
     {
       id: 'applications',
-      href: '#applications',
+      href: '/admin/applications',
       label: text.navApplications,
-      icon: <Icon name="applications" />,
+      icon: <i className="bi bi-person-check" aria-hidden="true" />,
       badge: pendingApplications,
     },
     {
       id: 'users',
-      href: '#users',
+      href: '/admin/users',
       label: text.people,
-      icon: <Icon name="people" />,
-      mobile: true,
+      icon: <i className="bi bi-people" aria-hidden="true" />,
     },
     {
       id: 'rooms',
-      href: '#rooms',
+      href: '/admin/rooms',
       label: text.navRooms,
-      icon: <Icon name="rooms" />,
-      mobile: true,
+      icon: <i className="bi bi-door-closed" aria-hidden="true" />,
     },
     {
       id: 'reservations',
-      href: '#reservations',
+      href: '/admin/reservations',
       label: text.reservations,
-      icon: <Icon name="reservations" />,
-      mobile: true,
+      icon: <i className="bi bi-calendar-event" aria-hidden="true" />,
     },
     {
       id: 'analytics',
-      href: '#analytics',
+      href: '/admin/analytics',
       label: text.reports,
-      icon: <Icon name="reports" />,
+      icon: <i className="bi bi-bar-chart" aria-hidden="true" />,
     },
     {
       id: 'importExport',
-      href: '#importExport',
+      href: '/admin/importExport',
       label: text.imports,
-      icon: <Icon name="imports" />,
+      icon: <i className="bi bi-upload" aria-hidden="true" />,
       group: 'tools',
     },
     {
       id: 'apiAccess',
-      href: '#apiAccess',
+      href: '/admin/apiAccess',
       label: text.apiAccess,
-      icon: <Icon name="key" />,
+      icon: <i className="bi bi-key" aria-hidden="true" />,
       group: 'tools',
     },
     {
       id: 'notifications',
-      href: '#notifications',
+      href: '/admin/notifications',
       label: text.navNotifications,
-      icon: <Icon name="bell" />,
+      icon: <i className="bi bi-bell" aria-hidden="true" />,
       group: 'tools',
     },
   ];
   const currentPage = navigation.find((item) => item.id === activePage);
-
-  function selectPage(href: string) {
-    const item = navigation.find((item) => item.href === href);
-    if (item) {
-      onNavigate?.(item.id);
-    }
-  }
 
   let pageContent: ReactNode;
   if (loading) {
@@ -153,7 +137,7 @@ export default function AdminLayout(properties: AdminLayoutProps) {
     );
   } else if (error) {
     pageContent = (
-      <Alert variant="danger">
+      <Alert variant="danger" role="alert">
         <h2 className="h6">{errorTitle ?? text.loadError}</h2>
         <p>{error}</p>
         {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
@@ -162,11 +146,11 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   } else {
     pageContent = (
       <>
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
         {children}
         {note ??
           (preview && (
-            <p className="preview-note" role="status">
+            <p className="preview-note">
               <strong>{text.preview}</strong>
               {text.previewHint}
             </p>
@@ -178,31 +162,22 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   return (
     <AppLayout
       navigation={navigation}
-      activeHref={`#${activePage}`}
       direction={language === 'ar' ? 'rtl' : 'ltr'}
       breadcrumb={`${text.campusWorkspace} / ${currentPage?.label}`}
-      onSelect={onNavigate ? selectPage : undefined}
       labels={{
-        skip: text.skip,
         menu: text.menu,
         workspace: text.workspace,
-        timezone: text.timezone,
         footer: text.footer,
         tools: text.tools,
         connection: preview ? text.previewStatus : text.timezone,
-        more: text.more,
       }}
       headerActions={
         <>
-          <div
-            className="language-switch"
-            role="group"
-            aria-label={overviewText[language].language}
-          >
+          <div className="language-switch">
             {(['en', 'fr', 'ar'] as const).map((value) => (
               <Button
                 key={value}
-                variant={language === value ? 'primary' : 'secondary'}
+                variant={language === value ? 'primary' : 'outline-secondary'}
                 title={value.toUpperCase()}
                 lang={value}
                 aria-pressed={language === value}
@@ -220,12 +195,20 @@ export default function AdminLayout(properties: AdminLayoutProps) {
         </>
       }
     >
-      <section id={activePage} lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-        <PageHeader
-          title={title}
-          description={description}
-          actions={actions && <fieldset disabled={loading || Boolean(error)}>{actions}</fieldset>}
-        />
+      <section id={`admin-${activePage}`} lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+        <header className="mb-4">
+          <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+              <h1>{title}</h1>
+              {description && <p className="text-secondary mb-0">{description}</p>}
+            </div>
+            {actions && (
+              <div className="d-flex flex-wrap gap-2">
+                <fieldset disabled={loading || Boolean(error)}>{actions}</fieldset>
+              </div>
+            )}
+          </div>
+        </header>
         {pageContent}
       </section>
     </AppLayout>

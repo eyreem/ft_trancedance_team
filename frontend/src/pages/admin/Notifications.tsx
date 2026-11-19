@@ -76,7 +76,7 @@ export default function Notifications(properties: Props = {}) {
       actionError={actionError}
       actions={
         <Button
-          variant="secondary"
+          variant="outline-secondary"
           disabled={!onMarkAllRead || !unread.length || page.loading || Boolean(page.error)}
           loading={busy}
           onClick={() => markRead()}
@@ -117,7 +117,7 @@ export default function Notifications(properties: Props = {}) {
                   </time>
                 </div>
                 {!item.read && onMarkRead && (
-                  <Button variant="secondary" disabled={busy} onClick={() => markRead(item.id)}>
+                  <Button variant="outline-secondary" disabled={busy} onClick={() => markRead(item.id)}>
                     {text.markRead}
                   </Button>
                 )}

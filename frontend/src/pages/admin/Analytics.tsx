@@ -171,7 +171,7 @@ export default function Analytics(properties: Props = {}) {
       actionError={actionError}
       actions={
         onRefresh && (
-          <Button variant="secondary" loading={busy} onClick={refresh}>
+          <Button variant="outline-secondary" loading={busy} onClick={refresh}>
             {text.refresh}
           </Button>
         )
@@ -258,14 +258,14 @@ export default function Analytics(properties: Props = {}) {
         </div>
         <div className="d-flex flex-wrap gap-2 mt-3">
           <Button
-            variant="secondary"
+            variant="outline-secondary"
             disabled={invalidRange || rows.length === 0}
             onClick={() => exportReport('csv')}
           >
             {text.exportCsv}
           </Button>
           <Button
-            variant="secondary"
+            variant="outline-secondary"
             disabled={invalidRange || rows.length === 0}
             onClick={() => exportReport('json')}
           >
@@ -273,7 +273,7 @@ export default function Analytics(properties: Props = {}) {
           </Button>
         </div>
       </Card>
-      {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
+      {invalidRange && <Alert variant="warning" role="alert">{text.dateError}</Alert>}
       <div className="row g-3 mb-3 overview-metrics">
         <div className="col-12 col-md-6 col-xl-3">
           <StatCard
@@ -312,7 +312,7 @@ export default function Analytics(properties: Props = {}) {
               emptyMessage={text.noActivity}
               formatValue={(value) => number.format(value)}
               items={daily}
-              selectedIndex={daily.findIndex((item) => item.date === activeDay)}
+              activeIndex={daily.findIndex((item) => item.date === activeDay)}
               onSelect={(index) => setSelectedDay(daily[index].date)}
             />
           </Card>

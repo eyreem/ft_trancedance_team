@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, FileUpload, Icon, Table } from '../../components';
+import { Alert, Button, Card, FileUpload, Table } from '../../components';
 import { adminText } from '../../i18n/admin';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import {
@@ -121,7 +121,7 @@ export default function ImportExport(properties: Props = {}) {
         <div className="text-center">
           <Card>
             <span className="text-brand d-inline-flex my-3">
-              <Icon name="check" size={25} />
+              <i className="bi bi-check-lg" style={{ fontSize: 25 }} aria-hidden="true" />
             </span>
             <p className="eyebrow">{text.importComplete}</p>
             <h2>
@@ -136,7 +136,7 @@ export default function ImportExport(properties: Props = {}) {
                 {text.viewRooms}
               </Button>
               <Button
-                variant="secondary"
+                variant="outline-secondary"
                 onClick={() => {
                   setSuccess(false);
                   setFile(null);
@@ -148,7 +148,7 @@ export default function ImportExport(properties: Props = {}) {
             </div>
             <div className="d-flex justify-content-center gap-2 mt-4">
               <Button
-                variant="secondary"
+                variant="outline-secondary"
                 onClick={() =>
                   downloadCsv(
                     'bookit-rooms.csv',
@@ -159,7 +159,7 @@ export default function ImportExport(properties: Props = {}) {
               >
                 {text.exportCsv}
               </Button>
-              <Button variant="secondary" onClick={() => downloadJson('bookit-rooms.json', source)}>
+              <Button variant="outline-secondary" onClick={() => downloadJson('bookit-rooms.json', source)}>
                 {text.exportJson}
               </Button>
             </div>
@@ -209,7 +209,7 @@ export default function ImportExport(properties: Props = {}) {
             {text.validate}
           </Button>
           <Button
-            variant="secondary"
+            variant="outline-secondary"
             onClick={() =>
               downloadCsv('bookit-room-template.csv', headers, [
                 ['New study room', 4, 'study', 'Building A'],
@@ -221,11 +221,11 @@ export default function ImportExport(properties: Props = {}) {
         </div>
       </Card>
       <div className="mt-3">
-        {error && <Alert variant="danger">{text[error]}</Alert>}
-        {success && <Alert variant="success">{text.importSuccess}</Alert>}
+        {error && <Alert variant="danger" role="alert">{text[error]}</Alert>}
+        {success && <Alert variant="success" role="status">{text.importSuccess}</Alert>}
         {rows.length > 0 && (
           <Card>
-            <Alert variant={valid ? 'success' : 'danger'}>
+            <Alert variant={valid ? 'success' : 'danger'} role="status">
               {valid ? text.importReady : text.importBlocked}
             </Alert>
             <Table
@@ -280,7 +280,7 @@ export default function ImportExport(properties: Props = {}) {
                   {text.importRooms}
                 </Button>
                 {!valid && (
-                  <Button variant="secondary" onClick={exportErrors}>
+                  <Button variant="outline-secondary" onClick={exportErrors}>
                     {text.downloadErrors}
                   </Button>
                 )}
@@ -294,7 +294,7 @@ export default function ImportExport(properties: Props = {}) {
           <h2 className="h5">{text.exportRooms}</h2>
           <div className="d-flex flex-wrap gap-2">
             <Button
-              variant="secondary"
+              variant="outline-secondary"
               disabled={source.length === 0}
               onClick={() =>
                 downloadCsv(
@@ -307,7 +307,7 @@ export default function ImportExport(properties: Props = {}) {
               {text.exportCsv}
             </Button>
             <Button
-              variant="secondary"
+              variant="outline-secondary"
               disabled={source.length === 0}
               onClick={() => downloadJson('bookit-rooms.json', source)}
             >

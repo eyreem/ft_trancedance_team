@@ -7,7 +7,6 @@ import {
   ConfirmDialog,
   Input,
   Select,
-  StatusBadge,
   Textarea,
 } from '../../components';
 import { adminText } from '../../i18n/admin';
@@ -206,7 +205,7 @@ export default function RoomForm(properties: Props = {}) {
                   <Button type="submit" loading={busy} disabled={!onSave || !valid}>
                     {text.save}
                   </Button>
-                  <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
+                  <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -218,9 +217,9 @@ export default function RoomForm(properties: Props = {}) {
           {room && (
             <Card>
               <h2 className="h5">{text.availability}</h2>
-              <StatusBadge variant={room.active ? 'Active' : 'Disabled'}>
+              <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
                 {room.active ? text.active : text.disabled}
-              </StatusBadge>
+              </span>
               <p className="small text-secondary mt-2">{text.slotHint}</p>
               <Button
                 variant="soft"
@@ -237,7 +236,7 @@ export default function RoomForm(properties: Props = {}) {
             {room?.image && <img className="room-preview" src={room.image} alt={room.name} />}
             <Button
               className="w-100"
-              variant="secondary"
+              variant="outline-secondary"
               disabled={!room || !onFiles || busy}
               onClick={onFiles}
             >
@@ -279,7 +278,7 @@ export default function RoomForm(properties: Props = {}) {
           required
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
       </ConfirmDialog>
     </AdminLayout>
   );

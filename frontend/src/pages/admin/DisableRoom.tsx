@@ -71,78 +71,80 @@ export default function DisableRoom(properties: Props = {}) {
       description={text.roomsDescription}
       actionError={actionError}
     >
-      <Card className="decision-card">
-        {room.active && <Alert variant="warning">{text.disableHint}</Alert>}
-        <h2 className="h5">{text.affectedBookings}</h2>
-        {affected.length === 0 ? (
-          <EmptyState title={text.noAffectedBookings} />
-        ) : (
-          <ul className="list-unstyled">
-            {affected.map((booking) => (
-              <li className="py-2 border-bottom" key={booking.id}>
-                <strong>{booking.id}</strong> · {booking.student}
-                <br />
-                <small className="text-secondary">{formatDate(booking.startsAt, language)}</small>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form
-          className="mt-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void confirm();
-          }}
-        >
-          <fieldset disabled={busy} className="d-grid gap-3">
-            {room.active && affected.length > 0 && (
-              <fieldset>
-                <legend className="fs-6">{text.reservations}</legend>
-                <label className="policy-option">
-                  <input
-                    type="radio"
-                    name="booking-policy"
-                    value="keep"
-                    checked={policy === 'keep'}
-                    onChange={() => setPolicy('keep')}
-                  />
-                  {text.keepBookings}
-                </label>
-                <label className="policy-option">
-                  <input
-                    type="radio"
-                    name="booking-policy"
-                    value="cancel"
-                    checked={policy === 'cancel'}
-                    onChange={() => setPolicy('cancel')}
-                  />
-                  {text.cancelBookings}
-                </label>
-              </fieldset>
-            )}
-            <Textarea
-              id="disable-reason"
-              label={text.reason}
-              required
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <div className="d-flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                variant={room.active ? 'danger' : 'primary'}
-                disabled={!onConfirm || !reason.trim()}
-                loading={busy}
-              >
-                {text.confirm} · {title}
-              </Button>
-              <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
-                {text.cancel}
-              </Button>
-            </div>
-          </fieldset>
-        </form>
-      </Card>
+      <div style={{ maxWidth: 740 }}>
+        <Card>
+          {room.active && <Alert variant="warning">{text.disableHint}</Alert>}
+          <h2 className="h5">{text.affectedBookings}</h2>
+          {affected.length === 0 ? (
+            <EmptyState title={text.noAffectedBookings} />
+          ) : (
+            <ul className="list-unstyled">
+              {affected.map((booking) => (
+                <li className="py-2 border-bottom" key={booking.id}>
+                  <strong>{booking.id}</strong> · {booking.student}
+                  <br />
+                  <small className="text-secondary">{formatDate(booking.startsAt, language)}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className="mt-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void confirm();
+            }}
+          >
+            <fieldset disabled={busy} className="d-grid gap-3">
+              {room.active && affected.length > 0 && (
+                <fieldset>
+                  <legend className="fs-6">{text.reservations}</legend>
+                  <label className="policy-option">
+                    <input
+                      type="radio"
+                      name="booking-policy"
+                      value="keep"
+                      checked={policy === 'keep'}
+                      onChange={() => setPolicy('keep')}
+                    />
+                    {text.keepBookings}
+                  </label>
+                  <label className="policy-option">
+                    <input
+                      type="radio"
+                      name="booking-policy"
+                      value="cancel"
+                      checked={policy === 'cancel'}
+                      onChange={() => setPolicy('cancel')}
+                    />
+                    {text.cancelBookings}
+                  </label>
+                </fieldset>
+              )}
+              <Textarea
+                id="disable-reason"
+                label={text.reason}
+                required
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <div className="d-flex flex-wrap gap-2">
+                <Button
+                  type="submit"
+                  variant={room.active ? 'danger' : 'primary'}
+                  disabled={!onConfirm || !reason.trim()}
+                  loading={busy}
+                >
+                  {text.confirm} · {title}
+                </Button>
+                <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
+                  {text.cancel}
+                </Button>
+              </div>
+            </fieldset>
+          </form>
+        </Card>
+      </div>
     </AdminLayout>
   );
 }

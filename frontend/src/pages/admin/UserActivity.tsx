@@ -73,7 +73,7 @@ export default function UserActivity(properties: Props = {}) {
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
       actions={
-        <Button variant="secondary" disabled={!onBack} onClick={onBack}>
+        <Button variant="outline-secondary" disabled={!onBack} onClick={onBack}>
           {text.cancel}
         </Button>
       }
@@ -109,7 +109,7 @@ export default function UserActivity(properties: Props = {}) {
                 <BarChart
                   title={text.weeklyPattern}
                   items={weeks}
-                  highlightIndex={3}
+                  activeIndex={3}
                   formatValue={(value) => number.format(value)}
                 />
               </Card>

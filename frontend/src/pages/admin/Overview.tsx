@@ -1,4 +1,4 @@
-import { BarChart, Button, Card, EmptyState, Icon, StatCard } from '../../components';
+import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
 import { overviewLocales, overviewText } from '../../i18n/overview';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useAdminLanguage, dateKey } from './adminHelpers';
@@ -112,32 +112,34 @@ export default function Overview(properties: OverviewProps = {}) {
         </p>
       }
     >
-      <Card className="card-dark overview-banner">
-        <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
-          <div className="d-flex align-items-center gap-3">
-            <Icon name="people" size={24} />
+      <div style={{ marginTop: 22 }}>
+        <Card className="card-dark">
+          <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+            <div className="d-flex align-items-center gap-3">
+              <i className="bi bi-people" style={{ fontSize: 24 }} aria-hidden="true" />
+              <div>
+                <p className="fw-semibold fs-6 mb-0">
+                  {summary.pendingApplications > 0
+                    ? countText(text.pendingMessage, summary.pendingApplications)
+                    : text.noPending}
+                </p>
+                <small className="d-block mt-1" style={{ color: 'var(--color-sidebar-text)', fontSize: 12 }}>{text.operations}</small>
+              </div>
+            </div>
             <div>
-              <p className="fw-semibold mb-0">
-                {summary.pendingApplications > 0
-                  ? countText(text.pendingMessage, summary.pendingApplications)
-                  : text.noPending}
-              </p>
-              <small>{text.operations}</small>
+              <Button
+                disabled={!onReviewRequests || summary.pendingApplications === 0}
+                onClick={onReviewRequests}
+              >
+                {text.reviewRequests}
+              </Button>
+              {!onReviewRequests && (
+                <p className="small opacity-75 mb-0 mt-2">{text.reviewUnavailable}</p>
+              )}
             </div>
           </div>
-          <div>
-            <Button
-              disabled={!onReviewRequests || summary.pendingApplications === 0}
-              onClick={onReviewRequests}
-            >
-              {text.reviewRequests}
-            </Button>
-            {!onReviewRequests && (
-              <p className="small opacity-75 mb-0 mt-2">{text.reviewUnavailable}</p>
-            )}
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <div className="row g-3 mt-1 overview-metrics">
         {metrics.map((metric) => (
@@ -155,7 +157,7 @@ export default function Overview(properties: OverviewProps = {}) {
               badge={preview ? text.preview : undefined}
               emptyMessage={text.noActivity}
               formatValue={(value) => number.format(value)}
-              highlightIndex={currentDayIndex < 0 ? undefined : currentDayIndex}
+              activeIndex={currentDayIndex < 0 ? undefined : currentDayIndex}
               items={summary.dailyBookings.map((item) => ({
                 label: day.format(new Date(item.date)),
                 value: item.value,
