@@ -32,23 +32,16 @@ export default function FileUpload(properties: FileUploadProps) {
     type: 'Choose a supported file type.',
     size: `Choose a file up to ${maxSizeMB} MB.`,
   };
-  const rules = accept
+  const extensions = accept
     .split(',')
     .map((rule) => rule.trim().toLowerCase())
     .filter(Boolean);
 
   function supports(file: File) {
+    const name = file.name.toLowerCase();
     return (
-      rules.length === 0 ||
-      rules.some((rule) => {
-        if (rule.startsWith('.')) {
-          return file.name.toLowerCase().endsWith(rule);
-        }
-        if (rule.endsWith('/*')) {
-          return file.type.toLowerCase().startsWith(rule.slice(0, -1));
-        }
-        return file.type.toLowerCase() === rule;
-      })
+      extensions.length === 0 ||
+      extensions.some((extension) => name.endsWith(extension))
     );
   }
 
@@ -56,15 +49,9 @@ export default function FileUpload(properties: FileUploadProps) {
     const files = Array.from(event.target.files ?? []);
 
     for (const file of files) {
-      let reason: FileError['reason'] | null = null;
-      if (file.size > maxSizeMB * 1024 * 1024) {
-        reason = 'size';
-      } else if (!supports(file)) {
-        reason = 'type';
-      }
-
-      if (reason) {
-        setError({ name: file.name, reason });
+      const tooLarge = file.size > maxSizeMB * 1024 * 1024;
+      if (tooLarge || !supports(file)) {
+        setError({ name: file.name, reason: tooLarge ? 'size' : 'type' });
         event.currentTarget.value = '';
         onFilesChange([]);
         return;
@@ -87,12 +74,12 @@ export default function FileUpload(properties: FileUploadProps) {
         accept={accept}
         multiple={multiple}
         disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
         className={`form-control ${error ? 'is-invalid' : ''}`}
-        aria-invalid={Boolean(error)}
-        aria-describedby={`${id}-help${error ? ` ${id}-error` : ''}`}
         onChange={handleChange}
       />
-      <div id={`${id}-help`} className="form-text">
+      <div id={`${id}-hint`} className="form-text">
         {helpText ?? `${accept || 'Any file type'} · Maximum ${maxSizeMB} MB per file.`}
       </div>
       {error && (
