@@ -1,12 +1,13 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-type CardProps = ComponentPropsWithoutRef<'div'> & { children: ReactNode };
+type CardProps = {
+  children: ReactNode;
+  className?: string;
+};
 
-export default function Card(properties: CardProps) {
-  const { children, className = '', ...props } = properties;
-
+export default function Card({ children, className = '' }: CardProps) {
   return (
-    <div {...props} className={`card ${className}`}>
+    <div className={`card ${className}`}>
       <div className="card-body">{children}</div>
     </div>
   );
