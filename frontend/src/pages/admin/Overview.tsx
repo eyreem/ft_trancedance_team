@@ -16,7 +16,8 @@ type OverviewProps = PageProps & {
   onReviewRequests?: () => void;
 };
 
-export default function Overview(properties: OverviewProps = {}) {
+export default function Overview(properties: OverviewProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -26,8 +27,13 @@ export default function Overview(properties: OverviewProps = {}) {
   } = properties;
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
-  const summary = data ?? getOverviewPreviewData(language);
-  const preview = page.preview ?? data === undefined;
+  // API missing (M4/M5): overview totals, weekly bookings and upcoming sessions.
+  // Agree the endpoint and response before replacing this preview.
+  let summary = data;
+  if (!summary) summary = getOverviewPreviewData(language);
+
+  let preview = page.preview;
+  if (preview === undefined) preview = data === undefined;
   const text = overviewText[language];
   const locale = locales[language];
   const number = new Intl.NumberFormat(locale);
@@ -84,16 +90,30 @@ export default function Overview(properties: OverviewProps = {}) {
   const firstDay = summary.dailyBookings[0];
   const lastDay = summary.dailyBookings.at(-1);
 
-  const period =
-    firstDay && lastDay
-      ? `${shortDate.format(new Date(firstDay.date))} – ${shortDate.format(new Date(lastDay.date))}`
-      : '';
+  let period = '';
+  if (firstDay && lastDay) {
+    const start = shortDate.format(new Date(firstDay.date));
+    const end = shortDate.format(new Date(lastDay.date));
+    period = `${start} – ${end}`;
+  }
   const description = [date.format(new Date(summary.date)), text.allRooms, period]
     .filter(Boolean)
     .join(' · ');
   const currentDayIndex = summary.dailyBookings.findIndex(
     (item) => dateKey(item.date) === dateKey(summary.date),
   );
+
+  let bannerMessage = text.noPending;
+  if (summary.pendingApplications > 0) {
+    bannerMessage = countText(text.pendingMessage, summary.pendingApplications);
+  }
+
+  let noteTitle = text.updatedTitle;
+  let noteDescription = text.updatedDescription;
+  if (preview) {
+    noteTitle = text.previewTitle;
+    noteDescription = text.previewDescription;
+  }
 
   return (
     <AdminLayout
@@ -108,9 +128,9 @@ export default function Overview(properties: OverviewProps = {}) {
       loadingLabel={text.loading}
       errorTitle={text.errorTitle}
       note={
-        <p className="preview-note" role="status">
-          <strong>{preview ? text.previewTitle : text.updatedTitle}</strong>
-          {preview ? text.previewDescription : text.updatedDescription}
+        <p className="preview-note">
+          <strong>{noteTitle}</strong>
+          {noteDescription}
         </p>
       }
     >
@@ -120,12 +140,13 @@ export default function Overview(properties: OverviewProps = {}) {
             <div className="d-flex align-items-center gap-3">
               <i className="bi bi-people" style={{ fontSize: 24 }} aria-hidden="true" />
               <div>
-                <p className="fw-semibold fs-6 mb-0">
-                  {summary.pendingApplications > 0
-                    ? countText(text.pendingMessage, summary.pendingApplications)
-                    : text.noPending}
-                </p>
-                <small className="d-block mt-1" style={{ color: 'var(--color-sidebar-text)', fontSize: 12 }}>{text.operations}</small>
+                <p className="fw-semibold fs-6 mb-0">{bannerMessage}</p>
+                <small
+                  className="d-block mt-1"
+                  style={{ color: 'var(--color-sidebar-text)', fontSize: 12 }}
+                >
+                  {text.operations}
+                </small>
               </div>
             </div>
             <div>

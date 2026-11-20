@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Checkbox,
-  ConfirmDialog,
-  Input,
-  Table,
-} from '../../components';
+import { Alert, Button, Card, Checkbox, ConfirmDialog, Input, Table } from '../../components';
 import { apiAccessText } from '../../i18n/admin/apiAccess';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -15,7 +7,7 @@ import { useNow, dateKey, formatDate } from './adminHelpers';
 import { previewKeys } from './adminData';
 import type { ApiKey, ApiKeyInput, ApiScope, CreatedApiKey } from './adminData';
 
-type Props = PageProps & {
+type ApiAccessProps = PageProps & {
   keys?: ApiKey[];
   onCreate?: (values: ApiKeyInput) => CreatedApiKey | Promise<CreatedApiKey>;
   onRevoke?: (key: ApiKey, reason: string) => void | Promise<void>;
@@ -28,7 +20,8 @@ const scopeLabels = {
 } as const;
 const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
 
-export default function ApiAccess(properties: Props = {}) {
+export default function ApiAccess(properties: ApiAccessProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -39,6 +32,7 @@ export default function ApiAccess(properties: Props = {}) {
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = apiAccessText[language];
+  // API M3: GET /admin/api-keys -> response.keys.
   const now = useNow();
   const today = dateKey(new Date(now).toISOString());
   const [creating, setCreating] = useState(false);
@@ -51,16 +45,21 @@ export default function ApiAccess(properties: Props = {}) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const preview = page.preview ?? keys === undefined;
+  let preview = page.preview;
+  if (preview === undefined) preview = keys === undefined;
+
+  let keyList = keys;
+  if (!keyList) keyList = previewKeys;
   const canCreate = Boolean(name.trim() && permissions.length && expiresAt && expiresAt >= today);
 
-  async function create() {
-    if (busy || !onCreate || !canCreate) {
-      return;
-    }
+  async function create()
+  {
+    if (busy || !onCreate || !canCreate) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M3: POST /admin/api-keys { name, scopes, expiresAt }.
+      // Map response.key to secret and metadata to record; rooms:read/write are not accepted yet.
       const result = await onCreate({ name: name.trim(), scopes: permissions, expiresAt });
       if (!result.secret) {
         throw new Error('Missing API key');
@@ -78,13 +77,13 @@ export default function ApiAccess(properties: Props = {}) {
     }
   }
 
-  async function revoke() {
-    if (busy || !revoking || !onRevoke || !reason.trim()) {
-      return;
-    }
+  async function revoke()
+  {
+    if (busy || !revoking || !onRevoke || !reason.trim()) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M3: DELETE /admin/api-keys/:id revokes the key; reason is not stored currently.
       await onRevoke(revoking, reason.trim());
       setRevoking(null);
     } catch {
@@ -94,7 +93,8 @@ export default function ApiAccess(properties: Props = {}) {
     }
   }
 
-  async function copy() {
+  async function copy()
+  {
     try {
       await navigator.clipboard.writeText(secret);
       setCopyStatus('copied');
@@ -133,7 +133,8 @@ export default function ApiAccess(properties: Props = {}) {
                 {text.copy}
               </Button>
               <Button
-                onClick={() => {
+                onClick={() =>
+                {
                   setSecret('');
                   setCopyStatus('');
                 }}
@@ -166,7 +167,8 @@ export default function ApiAccess(properties: Props = {}) {
           <div className="col-12 col-lg-8">
             <Card>
               <form
-                onSubmit={(event) => {
+                onSubmit={(event) =>
+                {
                   event.preventDefault();
                   void create();
                 }}
@@ -254,7 +256,7 @@ export default function ApiAccess(properties: Props = {}) {
       <Card>
         <Table
           caption={text.apiAccess}
-          rows={keys ?? previewKeys}
+          rows={keyList}
           getRowKey={(key) => key.id}
           emptyMessage={text.noResults}
           columns={[
@@ -283,21 +285,25 @@ export default function ApiAccess(properties: Props = {}) {
             {
               key: 'lastUsed',
               header: text.lastUsed,
-              render: (key) => (key.lastUsedAt ? formatDate(key.lastUsedAt, language) : text.never),
+              render: (key) =>
+              {
+                if (!key.lastUsedAt) return text.never;
+                return formatDate(key.lastUsedAt, language);
+              },
             },
             {
               key: 'status',
               header: text.status,
-              render: (key) => {
+              render: (key) =>
+              {
                 const expired = key.expiresAt < today;
                 let status = text.active;
-                if (key.revoked) {
-                  status = text.revoked;
-                } else if (expired) {
-                  status = text.expired;
-                }
+                if (key.revoked) status = text.revoked;
+                else if (expired) status = text.expired;
                 return (
-                  <span className={`badge text-bg-${key.revoked || expired ? 'secondary' : 'success'}`}>
+                  <span
+                    className={`badge text-bg-${key.revoked || expired ? 'secondary' : 'success'}`}
+                  >
                     {status}
                   </span>
                 );
@@ -310,7 +316,8 @@ export default function ApiAccess(properties: Props = {}) {
                 <Button
                   variant="link"
                   disabled={!onRevoke || key.revoked || busy}
-                  onClick={() => {
+                  onClick={() =>
+                  {
                     setReason('');
                     setRevoking(key);
                   }}
@@ -365,7 +372,11 @@ export default function ApiAccess(properties: Props = {}) {
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
       </ConfirmDialog>
     </AdminLayout>
   );

@@ -7,7 +7,7 @@ import { downloadCsv, formatDate, withinDates } from './adminHelpers';
 import { previewReservations, previewRooms } from './adminData';
 import type { AdminRoom, Reservation } from './adminData';
 
-type Props = PageProps & {
+type ReservationsProps = PageProps & {
   reservations?: Reservation[];
   rooms?: AdminRoom[];
   onCancel?: (booking: Reservation, reason: string) => void | Promise<void>;
@@ -18,7 +18,8 @@ const statusColors = {
   completed: 'success',
 } as const;
 
-export default function Reservations(properties: Props = {}) {
+export default function Reservations(properties: ReservationsProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -38,13 +39,17 @@ export default function Reservations(properties: Props = {}) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const preview = page.preview ?? reservations === undefined;
+  let preview = page.preview;
+  if (preview === undefined) preview = reservations === undefined;
   const invalidRange = Boolean(range.start && range.end && range.end < range.start);
-  const rows = (reservations ?? previewReservations)
-    .filter((booking) => {
-      if (invalidRange) {
-        return false;
-      }
+  // API M4: GET /bookings with roomId/status/from/to/page/pageSize -> items and total.
+  let reservationList = reservations;
+  if (!reservationList) reservationList = previewReservations;
+
+  const rows = reservationList
+    .filter((booking) =>
+    {
+      if (invalidRange) return false;
 
       const matchesRoom = roomId === '' || booking.roomId === roomId;
       const matchesStatus = status === '' || booking.status === status;
@@ -55,15 +60,22 @@ export default function Reservations(properties: Props = {}) {
     .sort((firstBooking, secondBooking) =>
       secondBooking.startsAt.localeCompare(firstBooking.startsAt),
     );
-  const roomName = (id: string) => rooms.find((room) => room.id === id)?.name ?? '—';
+  function roomName(id: string)
+  {
+    const room = rooms.find((room) => room.id === id);
+    if (!room) return '—';
+    return room.name;
+  }
 
-  function openBooking(booking: Reservation, cancel = false) {
+  function openBooking(booking: Reservation, cancel = false)
+  {
     setSelected(booking);
     setCancelling(cancel);
     setReason('');
   }
 
-  function exportRows() {
+  function exportRows()
+  {
     downloadCsv(
       'bookit-reservations.csv',
       ['id', 'student', 'room', 'startsAt', 'endsAt', 'status'],
@@ -78,13 +90,13 @@ export default function Reservations(properties: Props = {}) {
     );
   }
 
-  async function cancel() {
-    if (busy || !selected || !onCancel || !reason.trim()) {
-      return;
-    }
+  async function cancel()
+  {
+    if (busy || !selected || !onCancel || !reason.trim()) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M4: PATCH /bookings/:id/cancel; the current endpoint does not store a reason.
       await onCancel(selected, reason.trim());
       setSelected(null);
     } catch {
@@ -113,11 +125,14 @@ export default function Reservations(properties: Props = {}) {
           <p className="small text-secondary">
             {formatDate(selected.startsAt, language)} → {formatDate(selected.endsAt, language)}
           </p>
-          <span className={`badge text-bg-${statusColors[selected.status]}`}>{text[selected.status]}</span>
+          <span className={`badge text-bg-${statusColors[selected.status]}`}>
+            {text[selected.status]}
+          </span>
           {cancelling ? (
             <form
               className="mt-4"
-              onSubmit={(event) => {
+              onSubmit={(event) =>
+              {
                 event.preventDefault();
                 void cancel();
               }}
@@ -176,7 +191,11 @@ export default function Reservations(properties: Props = {}) {
       preview={preview}
       actionError={actionError}
       actions={
-        <Button variant="outline-secondary" disabled={invalidRange || !rows.length} onClick={exportRows}>
+        <Button
+          variant="outline-secondary"
+          disabled={invalidRange || !rows.length}
+          onClick={exportRows}
+        >
           {text.exportCsv}
         </Button>
       }
@@ -193,7 +212,8 @@ export default function Reservations(properties: Props = {}) {
                     label={text.from}
                     type="date"
                     value={range.start}
-                    onChange={(event) => {
+                    onChange={(event) =>
+                    {
                       const start = event.target.value;
                       setRange({
                         start,
@@ -210,7 +230,8 @@ export default function Reservations(properties: Props = {}) {
                     value={range.end}
                     min={range.start || undefined}
                     error={invalidRange ? text.dateError : undefined}
-                    onChange={(event) => {
+                    onChange={(event) =>
+                    {
                       setRange({
                         ...range,
                         end: event.target.value,
@@ -253,7 +274,7 @@ export default function Reservations(properties: Props = {}) {
           </div>
         </div>
       </Card>
-      {invalidRange && <Alert variant="warning" role="alert">{text.dateError}</Alert>}
+      {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
       <Card>
         <Table
           caption={text.reservations}
@@ -293,7 +314,9 @@ export default function Reservations(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (booking) => (
-                <span className={`badge text-bg-${statusColors[booking.status]}`}>{text[booking.status]}</span>
+                <span className={`badge text-bg-${statusColors[booking.status]}`}>
+                  {text[booking.status]}
+                </span>
               ),
             },
             {

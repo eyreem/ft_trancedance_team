@@ -26,13 +26,14 @@ import {
 import { previewReservations, previewRooms } from './adminData';
 import type { AdminRoom, Reservation } from './adminData';
 
-type Props = PageProps & {
+type AnalyticsProps = PageProps & {
   reservations?: Reservation[];
   rooms?: AdminRoom[];
   onRefresh?: () => void | Promise<void>;
 };
 
-export default function Analytics(properties: Props = {}) {
+export default function Analytics(properties: AnalyticsProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -57,17 +58,21 @@ export default function Analytics(properties: Props = {}) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const invalidRange = Boolean(range.start && range.end && range.start > range.end);
-  const filteredRooms = rooms.filter((room) => {
+  // API missing (M5): filtered analytics totals and charts; no endpoint is implemented yet.
+  const filteredRooms = rooms.filter((room) =>
+  {
     const matchesType = type === '' || room.type === type;
     const matchesRoom = roomId === '' || room.id === roomId;
 
     return matchesType && matchesRoom;
   });
 
-  const rows = (reservations ?? previewReservations).filter((booking) => {
-    if (invalidRange) {
-      return false;
-    }
+  let reservationList = reservations;
+  if (!reservationList) reservationList = previewReservations;
+
+  const rows = reservationList.filter((booking) =>
+  {
+    if (invalidRange) return false;
 
     const matchesRoom = filteredRooms.some((room) => room.id === booking.roomId);
     const matchesDates = withinDates(booking.startsAt, range.start, range.end);
@@ -81,14 +86,16 @@ export default function Analytics(properties: Props = {}) {
 
   for (const booking of rows) {
     const day = dateKey(booking.startsAt);
-    bookingsPerDay[day] = (bookingsPerDay[day] ?? 0) + 1;
+    if (bookingsPerDay[day] === undefined) bookingsPerDay[day] = 0;
+    bookingsPerDay[day]++;
     if (booking.status === 'cancelled') {
       cancellations++;
       continue;
     }
     const duration = (Date.parse(booking.endsAt) - Date.parse(booking.startsAt)) / 3600000;
     bookedHours += duration;
-    hoursPerRoom[booking.roomId] = (hoursPerRoom[booking.roomId] ?? 0) + duration;
+    if (hoursPerRoom[booking.roomId] === undefined) hoursPerRoom[booking.roomId] = 0;
+    hoursPerRoom[booking.roomId] += duration;
   }
 
   const days = Object.keys(bookingsPerDay).sort();
@@ -104,20 +111,30 @@ export default function Analytics(properties: Props = {}) {
   }));
   const start = range.start || days[0];
   const end = range.end || days.at(-1);
-  const dayCount =
-    start && end && !invalidRange
-      ? Math.max(
-          0,
-          (Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000 + 1,
-        )
-      : 0;
+  let dayCount = 0;
+  if (start && end && !invalidRange) {
+    const startTime = Date.parse(`${start}T12:00:00Z`);
+    const endTime = Date.parse(`${end}T12:00:00Z`);
+    dayCount = Math.max(0, (endTime - startTime) / 86400000 + 1);
+  }
   const capacityHours = dayCount * 24 * filteredRooms.length;
-  const activeDay = days.includes(selectedDay) ? selectedDay : '';
-  const detailRows = activeDay
-    ? rows.filter((booking) => dateKey(booking.startsAt) === activeDay)
-    : rows;
+  let activeDay = '';
+  if (days.includes(selectedDay)) activeDay = selectedDay;
 
-  function exportReport(format: 'csv' | 'json') {
+  let detailRows = rows;
+  if (activeDay) detailRows = rows.filter((booking) => dateKey(booking.startsAt) === activeDay);
+
+  let cancellationRate = 0;
+  if (rows.length > 0) cancellationRate = cancellations / rows.length;
+
+  let occupancy = '—';
+  if (capacityHours) occupancy = percent.format(bookedHours / capacityHours);
+
+  let detailTitle = text.reservations;
+  if (activeDay) detailTitle = `${text.selectedDay}: ${formatDate(activeDay, language)}`;
+
+  function exportReport(format: 'csv' | 'json')
+  {
     if (format === 'json') {
       downloadJson('bookit-analytics.json', {
         filters: { ...range, type, roomId, selectedDay: activeDay },
@@ -144,13 +161,13 @@ export default function Analytics(properties: Props = {}) {
     }
   }
 
-  async function refresh() {
-    if (busy || !onRefresh) {
-      return;
-    }
+  async function refresh()
+  {
+    if (busy || !onRefresh) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M5: refresh should reload the agreed analytics endpoint with the current filters.
       await onRefresh();
     } catch {
       setActionError(text.actionError);
@@ -189,7 +206,8 @@ export default function Analytics(properties: Props = {}) {
                     label={text.from}
                     type="date"
                     value={range.start}
-                    onChange={(event) => {
+                    onChange={(event) =>
+                    {
                       const start = event.target.value;
                       setRange({
                         start,
@@ -207,7 +225,8 @@ export default function Analytics(properties: Props = {}) {
                     value={range.end}
                     min={range.start || undefined}
                     error={invalidRange ? text.dateError : undefined}
-                    onChange={(event) => {
+                    onChange={(event) =>
+                    {
                       setRange({
                         ...range,
                         end: event.target.value,
@@ -224,7 +243,8 @@ export default function Analytics(properties: Props = {}) {
               id="analytics-type"
               label={text.type}
               value={type}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setType(event.target.value);
                 setRoomId('');
                 setSelectedDay('');
@@ -240,7 +260,8 @@ export default function Analytics(properties: Props = {}) {
               id="analytics-room"
               label={text.room}
               value={roomId}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setRoomId(event.target.value);
                 setSelectedDay('');
               }}
@@ -273,7 +294,7 @@ export default function Analytics(properties: Props = {}) {
           </Button>
         </div>
       </Card>
-      {invalidRange && <Alert variant="warning" role="alert">{text.dateError}</Alert>}
+      {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
       <div className="row g-3 mb-3 overview-metrics">
         <div className="col-12 col-md-6 col-xl-3">
           <StatCard
@@ -286,7 +307,7 @@ export default function Analytics(properties: Props = {}) {
           <StatCard
             label={text.cancellations}
             value={number.format(cancellations)}
-            hint={percent.format(rows.length ? cancellations / rows.length : 0)}
+            hint={percent.format(cancellationRate)}
           />
         </div>
         <div className="col-12 col-md-6 col-xl-3">
@@ -297,11 +318,7 @@ export default function Analytics(properties: Props = {}) {
           />
         </div>
         <div className="col-12 col-md-6 col-xl-3">
-          <StatCard
-            label={text.occupancy}
-            value={capacityHours ? percent.format(bookedHours / capacityHours) : '—'}
-            hint={text.occupancyHint}
-          />
+          <StatCard label={text.occupancy} value={occupancy} hint={text.occupancyHint} />
         </div>
       </div>
       <div className="row g-3 mb-3">
@@ -323,9 +340,13 @@ export default function Analytics(properties: Props = {}) {
             {filteredRooms.length === 0 ? (
               <EmptyState title={text.noActivity} />
             ) : (
-              filteredRooms.map((room) => {
-                const roomHours = hoursPerRoom[room.id] ?? 0;
-                const ratio = dayCount ? roomHours / (dayCount * 24) : 0;
+              filteredRooms.map((room) =>
+              {
+                let roomHours = hoursPerRoom[room.id];
+                if (roomHours === undefined) roomHours = 0;
+
+                let ratio = 0;
+                if (dayCount) ratio = roomHours / (dayCount * 24);
                 return (
                   <div className="mb-3" key={room.id}>
                     <ProgressBar
@@ -354,11 +375,7 @@ export default function Analytics(properties: Props = {}) {
             </option>
           ))}
         </Select>
-        <h2 className="h6 mt-3">
-          {activeDay
-            ? `${text.selectedDay}: ${formatDate(activeDay, language)}`
-            : text.reservations}
-        </h2>
+        <h2 className="h6 mt-3">{detailTitle}</h2>
         <Table
           caption={text.reservations}
           rows={detailRows}
@@ -373,7 +390,12 @@ export default function Analytics(properties: Props = {}) {
             {
               key: 'room',
               header: text.room,
-              render: (booking) => rooms.find((room) => room.id === booking.roomId)?.name ?? '—',
+              render: (booking) =>
+              {
+                const room = rooms.find((room) => room.id === booking.roomId);
+                if (!room) return '—';
+                return room.name;
+              },
             },
             {
               key: 'date',

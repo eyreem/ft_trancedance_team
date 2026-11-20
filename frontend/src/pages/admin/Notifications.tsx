@@ -7,7 +7,7 @@ import { formatDate } from './adminHelpers';
 import { previewNotifications } from './adminData';
 import type { AdminNotification } from './adminData';
 
-type Props = PageProps & {
+type NotificationsProps = PageProps & {
   notifications?: AdminNotification[];
   onMarkRead?: (id: string) => void | Promise<void>;
   onMarkAllRead?: () => void | Promise<void>;
@@ -19,7 +19,8 @@ const messages = {
   bookingCancelled: 'bookingCancelledMessage',
 } as const;
 
-export default function Notifications(properties: Props = {}) {
+export default function Notifications(properties: NotificationsProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -31,31 +32,33 @@ export default function Notifications(properties: Props = {}) {
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = notificationsText[language];
-  const source = notifications ?? previewNotifications;
+  // API M3: GET /notifications -> response.notifications; map title/message/isRead to the UI.
+  let source = notifications;
+  if (!source) source = previewNotifications;
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const unread = source.filter((item) => !item.read);
-  const visible = [...(filter === 'unread' ? unread : source)].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
+  let filtered = source;
+  if (filter === 'unread') filtered = unread;
+
+  const visible = [...filtered].sort((firstNotification, secondNotification) =>
+    secondNotification.createdAt.localeCompare(firstNotification.createdAt),
   );
 
-  async function markRead(id?: string) {
-    if (busy) {
-      return;
-    }
-    if (id && !onMarkRead) {
-      return;
-    }
-    if (!id && !onMarkAllRead) {
-      return;
-    }
+  async function markRead(id?: string)
+  {
+    if (busy) return;
+    if (id && !onMarkRead) return;
+    if (!id && !onMarkAllRead) return;
     setBusy(true);
     setActionError('');
     try {
       if (id) {
+        // API M3: PATCH /notifications/:id/read.
         await onMarkRead?.(id);
       } else {
+        // No bulk-read endpoint yet: use PATCH /notifications/:id/read for each unread ID.
         await onMarkAllRead?.();
       }
     } catch {
@@ -86,12 +89,18 @@ export default function Notifications(properties: Props = {}) {
         </Button>
       }
     >
-      <div className="filter-tabs" role="group" aria-label={text.notifications}>
-        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+      <div className="filter-tabs">
+        <button
+          type="button"
+          className={filter === 'all' ? 'active' : ''}
+          aria-pressed={filter === 'all'}
+          onClick={() => setFilter('all')}
+        >
           {text.all}
         </button>
         <button
           type="button"
+          className={filter === 'unread' ? 'active' : ''}
           aria-pressed={filter === 'unread'}
           onClick={() => setFilter('unread')}
         >
@@ -118,7 +127,11 @@ export default function Notifications(properties: Props = {}) {
                   </time>
                 </div>
                 {!item.read && onMarkRead && (
-                  <Button variant="outline-secondary" disabled={busy} onClick={() => markRead(item.id)}>
+                  <Button
+                    variant="outline-secondary"
+                    disabled={busy}
+                    onClick={() => markRead(item.id)}
+                  >
                     {text.markRead}
                   </Button>
                 )}
