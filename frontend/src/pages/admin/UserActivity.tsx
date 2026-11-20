@@ -7,14 +7,15 @@ import { useNow, formatDate } from './adminHelpers';
 import type { AdminRoom, AdminUser, Reservation } from './adminData';
 import { previewUsers, previewReservations, previewRooms } from './adminData';
 
-type Props = PageProps & {
+type UserActivityProps = PageProps & {
   user?: AdminUser;
   reservations?: Reservation[];
   rooms?: AdminRoom[];
   onBack?: () => void;
 };
 
-export default function UserActivity(properties: Props = {}) {
+export default function UserActivity(properties: UserActivityProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -32,8 +33,11 @@ export default function UserActivity(properties: Props = {}) {
     style: 'percent',
     maximumFractionDigits: 1,
   });
+  // API M4: GET /bookings?userId=:id -> response.items; load all relevant pages for totals.
+  // API missing (M5): user activity summary; map past confirmed sessions to completed.
   const bookings = reservations.filter((booking) => booking.userId === user.id);
-  const recent = bookings.filter((booking) => {
+  const recent = bookings.filter((booking) =>
+  {
     const startsAt = new Date(booking.startsAt).getTime();
     return startsAt >= now - 30 * 86400000 && startsAt <= now;
   });
@@ -42,12 +46,14 @@ export default function UserActivity(properties: Props = {}) {
   const upcoming = bookings.filter(
     (booking) => booking.status === 'confirmed' && new Date(booking.startsAt).getTime() > now,
   ).length;
-  const weeks = Array.from({ length: 4 }, (_, index) => {
+  const weeks = Array.from({ length: 4 }, (_, index) =>
+  {
     const start = now - (4 - index) * 7 * 86400000;
     const end = start + 7 * 86400000;
     return {
       label: `${text.week} ${number.format(index + 1)}`,
-      value: completed.filter((booking) => {
+      value: completed.filter((booking) =>
+      {
         const time = new Date(booking.startsAt).getTime();
         return time >= start && time < end;
       }).length,
@@ -63,6 +69,9 @@ export default function UserActivity(properties: Props = {}) {
   const sortedBookings = [...bookings].sort((firstBooking, secondBooking) =>
     secondBooking.startsAt.localeCompare(firstBooking.startsAt),
   );
+
+  let cancellationRate = 0;
+  if (recent.length > 0) cancellationRate = cancellations / recent.length;
 
   return (
     <AdminLayout
@@ -90,7 +99,7 @@ export default function UserActivity(properties: Props = {}) {
         <div className="col-12 col-md-4">
           <StatCard
             label={text.cancellationRate}
-            value={percent.format(recent.length ? cancellations / recent.length : 0)}
+            value={percent.format(cancellationRate)}
             hint={text.last30Days}
           />
         </div>
@@ -150,7 +159,11 @@ export default function UserActivity(properties: Props = {}) {
                   key: 'room',
                   header: text.room,
                   render: (booking) =>
-                    rooms.find((room) => room.id === booking.roomId)?.name ?? '—',
+                  {
+                    const room = rooms.find((room) => room.id === booking.roomId);
+                    if (!room) return '—';
+                    return room.name;
+                  },
                 },
                 { key: 'status', header: text.status, render: (booking) => text[booking.status] },
               ]}

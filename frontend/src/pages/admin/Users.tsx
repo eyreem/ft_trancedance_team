@@ -1,19 +1,12 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Input,
-  Select,
-  Table,
-} from '../../components';
+import { Alert, Button, Card, Input, Select, Table } from '../../components';
 import { usersText } from '../../i18n/admin/users';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
 
-type Props = PageProps & {
+type UsersProps = PageProps & {
   users?: AdminUser[];
   onCreate?: () => void;
   onEdit?: (user: AdminUser) => void;
@@ -26,7 +19,8 @@ const statusColors = {
   suspended: 'danger',
 } as const;
 
-export default function Users(properties: Props = {}) {
+export default function Users(properties: UsersProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -45,7 +39,13 @@ export default function Users(properties: Props = {}) {
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const searchText = query.trim().toLocaleLowerCase(language);
-  const filtered = (users ?? previewUsers).filter((user) => {
+  // API M3: GET /admin/users -> response.users; search, filters and pagination are local.
+  // Map backend uppercase roles/statuses to the lowercase UI values.
+  let userList = users;
+  if (!userList) userList = previewUsers;
+
+  const filtered = userList.filter((user) =>
+  {
     const matchesStatus = status === '' || user.status === status;
     const matchesRole = role === '' || user.role === role;
     const userText = `${user.name} ${user.email}`.toLocaleLowerCase(language);
@@ -54,10 +54,9 @@ export default function Users(properties: Props = {}) {
     return matchesStatus && matchesRole && matchesSearch;
   });
 
-  filtered.sort((firstUser, secondUser) => {
-    if (sort === 'name') {
-      return firstUser.name.localeCompare(secondUser.name, language);
-    }
+  filtered.sort((firstUser, secondUser) =>
+  {
+    if (sort === 'name') return firstUser.name.localeCompare(secondUser.name, language);
 
     return secondUser.createdAt.localeCompare(firstUser.createdAt);
   });
@@ -65,12 +64,16 @@ export default function Users(properties: Props = {}) {
   const currentPage = Math.min(page, Math.max(1, totalPages));
   const rows = filtered.slice((currentPage - 1) * 5, currentPage * 5);
   const number = new Intl.NumberFormat(language);
+  let firstResult = 0;
+  if (rows.length > 0) firstResult = (currentPage - 1) * 5 + 1;
+
   const showing = text.showing
-    .replace('{from}', number.format(rows.length ? (currentPage - 1) * 5 + 1 : 0))
+    .replace('{from}', number.format(firstResult))
     .replace('{to}', number.format(Math.min(currentPage * 5, filtered.length)))
     .replace('{count}', number.format(filtered.length));
 
-  function actions(user: AdminUser) {
+  function actions(user: AdminUser)
+  {
     return (
       <div className="d-flex flex-wrap gap-3">
         <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(user)}>
@@ -111,7 +114,8 @@ export default function Users(properties: Props = {}) {
               label={text.search}
               placeholder={text.searchHint}
               value={query}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setQuery(event.target.value);
                 setPage(1);
               }}
@@ -122,7 +126,8 @@ export default function Users(properties: Props = {}) {
               id="users-status"
               label={text.status}
               value={status}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setStatus(event.target.value);
                 setPage(1);
               }}
@@ -140,7 +145,8 @@ export default function Users(properties: Props = {}) {
               id="users-role"
               label={text.role}
               value={role}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setRole(event.target.value);
                 setPage(1);
               }}
@@ -182,7 +188,9 @@ export default function Users(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (user) => (
-                <span className={`badge text-bg-${statusColors[user.status]}`}>{text[user.status]}</span>
+                <span className={`badge text-bg-${statusColors[user.status]}`}>
+                  {text[user.status]}
+                </span>
               ),
             },
             {
@@ -199,7 +207,8 @@ export default function Users(properties: Props = {}) {
           id="users-sort"
           label={text.sort}
           value={sort}
-          onChange={(event) => {
+          onChange={(event) =>
+          {
             setSort(event.target.value);
             setPage(1);
           }}
@@ -208,7 +217,7 @@ export default function Users(properties: Props = {}) {
           <option value="date">{text.submitted}</option>
         </Select>
         {totalPages > 1 && (
-          <nav aria-label={text.users}>
+          <nav aria-label={text.page}>
             <ul className="pagination flex-wrap gap-1 mb-0">
               <li className="page-item">
                 <button
@@ -221,7 +230,7 @@ export default function Users(properties: Props = {}) {
                 </button>
               </li>
               <li className="page-item">
-                <span className="page-link" aria-current="page">
+                <span className="page-link">
                   {text.page} {number.format(currentPage)} / {number.format(totalPages)}
                 </span>
               </li>
