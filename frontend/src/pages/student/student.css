@@ -1,0 +1,934 @@
+.student-layout {
+  min-height: 100dvh;
+  background: var(--color-background);
+}
+
+.student-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.student-header-inner {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) auto minmax(310px, 1fr);
+  align-items: center;
+  gap: 28px;
+  width: min(100% - 48px, 1440px);
+  min-height: 70px;
+  margin-inline: auto;
+}
+
+.student-brand-group,
+.student-header-actions,
+.student-account,
+.student-desktop-nav,
+.student-catalog-toolbar,
+.student-room-card-footer,
+.student-footer,
+.student-pagination {
+  display: flex;
+  align-items: center;
+}
+
+.student-brand-group {
+  gap: 18px;
+}
+
+.student-brand-caption {
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.student-desktop-nav {
+  align-self: stretch;
+  gap: 32px;
+}
+
+.student-desktop-nav a {
+  display: grid;
+  align-items: center;
+  border-bottom: 3px solid var(--color-transparent);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.student-desktop-nav a:hover,
+.student-desktop-nav a.active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.student-header-actions {
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.student-account {
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.student-auth-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-auth-links a {
+  padding: 7px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 7px;
+  color: var(--color-text);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.student-auth-links a.student-auth-primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+}
+
+.student-notification-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  color: var(--color-text);
+}
+
+.student-notification-link:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.student-unread-count {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 0;
+  min-width: 17px;
+  padding: 1px 4px;
+  border: 2px solid var(--color-surface);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: white;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.student-main {
+  width: min(100% - 48px, 1440px);
+  min-height: calc(100dvh - 118px);
+  margin-inline: auto;
+  padding-block: 52px 60px;
+}
+
+.student-page-header {
+  margin-bottom: 30px;
+}
+
+.student-page-header .eyebrow {
+  margin-bottom: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.student-page-header h1 {
+  margin-bottom: 8px;
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.student-page-header > p:last-child {
+  max-width: 690px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 16px;
+}
+
+.student-filter-card {
+  margin-bottom: 22px;
+}
+
+.student-filter-card .card-body {
+  padding: 14px;
+}
+
+.student-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 2.6fr) repeat(3, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.student-filter-grid .form-label,
+.student-sort-control .form-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.student-filter-grid .form-control,
+.student-filter-grid .form-select {
+  min-height: 48px;
+  background-color: var(--color-surface);
+}
+
+.student-search-field {
+  position: relative;
+}
+
+.student-search-field > .bi {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.student-search-field .form-control {
+  padding-inline-start: 42px;
+}
+
+.student-catalog-toolbar {
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.student-sort-control {
+  width: 210px;
+}
+
+.student-sort-control .form-select {
+  background-color: var(--color-transparent);
+}
+
+.student-catalog > .alert {
+  margin-bottom: 18px;
+}
+
+.student-room-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.student-room-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.student-room-card .card-body {
+  display: flex;
+  height: 100%;
+  padding: 0;
+  flex-direction: column;
+}
+
+.student-room-image,
+.student-room-image-fallback {
+  width: 100%;
+  aspect-ratio: 16 / 6.8;
+}
+
+.student-room-image {
+  display: block;
+  object-fit: cover;
+}
+
+.student-room-image-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.student-room-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px;
+}
+
+.student-room-card-content > .badge {
+  align-self: flex-start;
+}
+
+.student-room-card h2 {
+  margin: 12px 0 2px;
+  font-size: 20px;
+}
+
+.student-room-location,
+.student-room-features {
+  margin-bottom: 5px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.student-room-features {
+  min-height: 40px;
+}
+
+.student-room-card-footer {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.student-mobile-action {
+  display: none;
+}
+
+.student-pagination {
+  justify-content: center;
+  gap: 16px;
+  margin-top: 28px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.student-footer {
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 48px;
+  padding: 12px max(24px, calc((100% - 1440px) / 2));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.student-mobile-nav {
+  display: none;
+}
+
+.student-placeholder {
+  max-width: 720px;
+  margin: 8vh auto 0;
+}
+
+.student-room-details > .alert {
+  margin-bottom: 22px;
+}
+
+.student-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 26px;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.student-back-link:hover {
+  text-decoration: underline;
+}
+
+.student-detail-heading,
+.student-availability-heading,
+.student-availability-labels,
+.student-selected-period,
+.student-room-file-preview {
+  display: flex;
+}
+
+.student-detail-heading {
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.student-detail-heading .eyebrow {
+  margin-bottom: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.student-detail-heading h1 {
+  margin-bottom: 6px;
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.student-detail-heading p:last-child {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.student-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(560px, 1.12fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.student-detail-information {
+  display: grid;
+  gap: 18px;
+}
+
+.student-detail-image,
+.student-detail-image-fallback {
+  width: 100%;
+  aspect-ratio: 16 / 8.8;
+  border-radius: 16px;
+}
+
+.student-detail-image {
+  display: block;
+  object-fit: cover;
+}
+
+.student-detail-image-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.student-detail-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.student-detail-features li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-description-card h2,
+.student-availability-card h2 {
+  margin-bottom: 8px;
+  font-size: 24px;
+}
+
+.student-description-card p,
+.student-availability-heading p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.student-room-files {
+  display: grid;
+  gap: 9px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.student-room-files h3 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.student-room-files a,
+.student-room-file-preview > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.student-room-file-preview {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-room-file-preview small {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.student-availability-card {
+  position: sticky;
+  top: 92px;
+}
+
+.student-availability-card .card-body {
+  padding: 28px;
+}
+
+.student-availability-heading {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.student-preview-pill {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.student-date-control {
+  display: grid;
+  grid-template-columns: 38px minmax(165px, 210px) 1fr 38px;
+  align-items: end;
+  gap: 10px;
+  margin: 24px 0 18px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.student-date-control .btn {
+  align-self: center;
+  min-width: 38px;
+  padding-inline: 8px;
+  font-size: 24px;
+}
+
+.student-date-control .form-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.student-date-control .form-control {
+  min-height: 42px;
+}
+
+.student-date-control > strong {
+  align-self: center;
+  color: var(--color-text);
+  font-size: 12px;
+  text-align: center;
+}
+
+.student-availability-labels {
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.student-availability-labels strong {
+  color: var(--color-primary);
+}
+
+.student-availability-labels span {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.student-availability-card .alert {
+  margin-bottom: 14px;
+}
+
+.student-availability-card .alert p {
+  margin: 3px 0 0;
+}
+
+.student-availability-state {
+  min-height: 260px;
+  display: grid;
+  place-items: center;
+}
+
+.student-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.student-slot {
+  display: flex;
+  min-width: 0;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 10px;
+}
+
+.student-slot strong {
+  font-size: 13px;
+}
+
+.student-slot:not(:disabled):hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+.student-slot.is-booked {
+  border-color: var(--color-transparent);
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+
+.student-slot.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  text-decoration: none;
+  opacity: 1;
+}
+
+.student-selected-period {
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.student-selected-period > div {
+  display: grid;
+  gap: 2px;
+}
+
+.student-selected-period span {
+  font-size: 10px;
+}
+
+.student-review-button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .student-header-inner {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .student-brand-caption,
+  .student-account > span {
+    display: none;
+  }
+
+  .student-desktop-nav {
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .student-filter-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .student-search-field {
+    grid-column: 1 / -1;
+  }
+
+  .student-room-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-detail-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(520px, 1.2fr);
+  }
+
+  .student-date-control {
+    grid-template-columns: 34px minmax(145px, 180px) 1fr 34px;
+  }
+}
+
+@media (max-width: 767px) {
+  .student-header-inner {
+    display: flex;
+    justify-content: space-between;
+    width: calc(100% - 32px);
+    min-height: 62px;
+  }
+
+  .student-desktop-nav,
+  .student-notification-link,
+  .student-account,
+  .student-footer {
+    display: none;
+  }
+
+  .student-header-actions {
+    margin-inline-start: auto;
+  }
+
+  .student-auth-links a:last-child {
+    display: none;
+  }
+
+  .student-main {
+    width: calc(100% - 32px);
+    padding-block: 28px 104px;
+  }
+
+  .student-page-header {
+    margin-bottom: 22px;
+  }
+
+  .student-page-header h1 {
+    font-size: 30px;
+  }
+
+  .student-page-header > p:last-child {
+    font-size: 13px;
+  }
+
+  .student-filter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .student-filter-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .student-catalog-toolbar {
+    align-items: flex-end;
+  }
+
+  .student-sort-control {
+    width: 155px;
+  }
+
+  .student-room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-room-image,
+  .student-room-image-fallback {
+    aspect-ratio: 16 / 7;
+  }
+
+  .student-room-card-content {
+    padding: 16px;
+  }
+
+  .student-room-card h2 {
+    font-size: 18px;
+  }
+
+  .student-back-link {
+    margin-bottom: 18px;
+  }
+
+  .student-detail-heading {
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .student-detail-heading .eyebrow,
+  .student-detail-heading > .badge {
+    display: none;
+  }
+
+  .student-detail-heading h1 {
+    font-size: 30px;
+  }
+
+  .student-detail-heading p:last-child {
+    font-size: 12px;
+  }
+
+  .student-detail-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .student-detail-information,
+  .student-availability-card {
+    width: 100%;
+  }
+
+  .student-detail-information {
+    display: contents;
+  }
+
+  .student-detail-image,
+  .student-detail-image-fallback {
+    aspect-ratio: 16 / 8;
+    order: 1;
+  }
+
+  .student-detail-features {
+    font-size: 11px;
+    order: 2;
+  }
+
+  .student-description-card {
+    order: 4;
+  }
+
+  .student-availability-card {
+    position: static;
+    order: 3;
+  }
+
+  .student-availability-card .card-body {
+    padding: 18px;
+  }
+
+  .student-description-card h2,
+  .student-availability-card h2 {
+    font-size: 22px;
+  }
+
+  .student-availability-heading p,
+  .student-preview-pill,
+  .student-availability-labels {
+    display: none;
+  }
+
+  .student-date-control {
+    grid-template-columns: 32px 1fr 32px;
+    align-items: center;
+    margin-top: 18px;
+  }
+
+  .student-date-control > div {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .student-date-control > strong {
+    display: none;
+  }
+
+  .student-date-control > .btn:last-child {
+    grid-column: 3;
+  }
+
+  .student-slot-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .student-slot {
+    min-height: 46px;
+  }
+
+  .student-slot span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .student-room-file-preview {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .student-desktop-action {
+    display: none;
+  }
+
+  .student-mobile-action {
+    display: inline;
+  }
+
+  .student-mobile-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: space-around;
+    padding: 9px 4px calc(9px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .student-mobile-nav a {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 1px;
+    color: var(--color-text-muted);
+    font-size: 9px;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .student-mobile-nav a[aria-current='page'] {
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 420px) {
+  .student-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-filter-grid > :last-child {
+    grid-column: auto;
+  }
+
+  .student-catalog-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .student-sort-control {
+    width: 100%;
+  }
+}
