@@ -14,8 +14,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomInput } from './adminData';
 
-
-type Props = PageProps & {
+type RoomFormProps = PageProps & {
   room?: AdminRoom;
   onBack?: () => void;
   onSave?: (values: RoomInput) => void | Promise<void>;
@@ -31,7 +30,8 @@ const equipmentLabels = {
   Projector: 'projector',
 } as const;
 
-export default function RoomForm(properties: Props = {}) {
+export default function RoomForm(properties: RoomFormProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -62,10 +62,9 @@ export default function RoomForm(properties: Props = {}) {
     Number(capacity) > 0;
   const options = [...new Set([...Object.keys(equipmentLabels), ...equipment])];
 
-  async function save() {
-    if (busy || !onSave || !valid) {
-      return;
-    }
+  async function save()
+  {
+    if (busy || !onSave || !valid) return;
     const values: RoomInput = {
       name: name.trim(),
       location: location.trim(),
@@ -79,6 +78,8 @@ export default function RoomForm(properties: Props = {}) {
     setBusy(true);
     setActionError('');
     try {
+      // API M4: POST /rooms to create; PATCH /rooms/:id to edit.
+      // Send name/type/capacity/location/active/equipment; description/image are not supported.
       await onSave(values);
       onBack?.();
     } catch {
@@ -88,13 +89,13 @@ export default function RoomForm(properties: Props = {}) {
     }
   }
 
-  async function remove() {
-    if (busy || !room || !onDelete || !reason.trim()) {
-      return;
-    }
+  async function remove()
+  {
+    if (busy || !room || !onDelete || !reason.trim()) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M4: DELETE /rooms/:id only disables a room; agree this button's meaning first.
       await onDelete(room, reason.trim());
       setDeleting(false);
       onBack?.();
@@ -120,7 +121,8 @@ export default function RoomForm(properties: Props = {}) {
           <Card>
             <h2 className="h5 mb-4">{text.roomInformation}</h2>
             <form
-              onSubmit={(event) => {
+              onSubmit={(event) =>
+              {
                 event.preventDefault();
                 void save();
               }}
@@ -248,7 +250,8 @@ export default function RoomForm(properties: Props = {}) {
                 className="w-100 mt-3"
                 variant="danger"
                 disabled={!onDelete || busy}
-                onClick={() => {
+                onClick={() =>
+                {
                   setReason('');
                   setDeleting(true);
                 }}
@@ -279,7 +282,11 @@ export default function RoomForm(properties: Props = {}) {
           required
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
       </ConfirmDialog>
     </AdminLayout>
   );

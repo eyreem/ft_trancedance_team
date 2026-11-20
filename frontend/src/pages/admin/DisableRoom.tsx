@@ -9,14 +9,15 @@ import type { AdminRoom, DisableRoomDecision, Reservation } from './adminData';
 export type { DisableRoomDecision } from './adminData';
 import { previewRooms, previewReservations } from './adminData';
 
-type Props = PageProps & {
+type DisableRoomProps = PageProps & {
   room?: AdminRoom;
   reservations?: Reservation[];
   onBack?: () => void;
   onConfirm?: (decision: DisableRoomDecision) => void | Promise<void>;
 };
 
-export default function DisableRoom(properties: Props = {}) {
+export default function DisableRoom(properties: DisableRoomProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -33,21 +34,24 @@ export default function DisableRoom(properties: Props = {}) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const now = useNow();
+  // API M4: GET /bookings?roomId=:id&status=confirmed -> response.items; include all pages.
   const affected = reservations.filter(
     (booking) =>
       booking.roomId === room.id &&
       booking.status === 'confirmed' &&
       new Date(booking.endsAt).getTime() > now,
   );
-  const title = room.active ? text.disableRoom : text.enableRoom;
+  let title = text.enableRoom;
+  if (room.active) title = text.disableRoom;
 
-  async function confirm() {
-    if (busy || !onConfirm || !reason.trim()) {
-      return;
-    }
+  async function confirm()
+  {
+    if (busy || !onConfirm || !reason.trim()) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M4: DELETE /rooms/:id to disable; PATCH /rooms/:id { active: true } to enable.
+      // Missing: one atomic disable-and-cancel operation; reason is not stored currently.
       await onConfirm({
         active: !room.active,
         cancelExisting: room.active && affected.length > 0 && policy === 'cancel',
@@ -91,7 +95,8 @@ export default function DisableRoom(properties: Props = {}) {
           )}
           <form
             className="mt-3"
-            onSubmit={(event) => {
+            onSubmit={(event) =>
+            {
               event.preventDefault();
               void confirm();
             }}

@@ -8,7 +8,7 @@ import { downloadCsv, downloadJson } from './adminHelpers';
 import { previewRooms } from './adminData';
 import type { AdminRoom } from './adminData';
 
-type Props = PageProps & {
+type RoomsProps = PageProps & {
   rooms?: AdminRoom[];
   onCreate?: () => void;
   onImport?: () => void;
@@ -17,7 +17,8 @@ type Props = PageProps & {
   onAvailability?: (room: AdminRoom) => void;
 };
 
-export default function Rooms(properties: Props = {}) {
+export default function Rooms(properties: RoomsProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -37,7 +38,12 @@ export default function Rooms(properties: Props = {}) {
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
   const searchText = query.trim().toLocaleLowerCase(language);
-  const rows = (rooms ?? previewRooms).filter((room) => {
+  // API M4: GET /rooms/search with q/type/active/page/pageSize -> response.items and total.
+  let roomList = rooms;
+  if (!roomList) roomList = previewRooms;
+
+  const rows = roomList.filter((room) =>
+  {
     const roomText = `${room.name} ${room.location}`.toLocaleLowerCase(language);
     const matchesSearch = roomText.includes(searchText);
     const matchesType = type === '' || room.type === type;
@@ -168,6 +174,7 @@ export default function Rooms(properties: Props = {}) {
           <i className="bi bi-upload" style={{ fontSize: 14 }} aria-hidden="true" />
           {text.importRooms}
         </Button>
+        {/* API M4: GET /rooms/export?format=csv or json; backend currently exports all rooms. */}
         <Button
           variant="outline-secondary"
           disabled={!rows.length}
