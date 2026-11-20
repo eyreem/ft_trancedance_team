@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Button, EmptyState } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { notificationsText } from '../../i18n/admin/notifications';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, formatDate } from './adminHelpers';
+import { formatDate } from './adminHelpers';
 import { previewNotifications } from './adminData';
 import type { AdminNotification } from './adminData';
 
@@ -28,8 +29,8 @@ export default function Notifications(properties: Props = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = notificationsText[language];
   const source = notifications ?? previewNotifications;
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [busy, setBusy] = useState(false);

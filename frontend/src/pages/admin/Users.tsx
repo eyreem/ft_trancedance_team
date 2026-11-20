@@ -7,9 +7,9 @@ import {
   Select,
   Table,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { usersText } from '../../i18n/admin/users';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage } from './adminHelpers';
 import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
 
@@ -37,8 +37,8 @@ export default function Users(properties: Props = {}) {
     ...pageProps
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = usersText[language];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [role, setRole] = useState('');

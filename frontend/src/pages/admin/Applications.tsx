@@ -9,9 +9,10 @@ import {
   EmptyState,
   Input,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { applicationsText } from '../../i18n/admin/applications';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, formatDate } from './adminHelpers';
+import { formatDate } from './adminHelpers';
 import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
 
@@ -30,8 +31,8 @@ const statusColors = {
 export default function Applications(properties: Props = {}) {
   const { language: providedLanguage, onLanguageChange, users, onReview, ...page } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = applicationsText[language];
   const source = (users ?? previewUsers).filter((user) => user.role === 'student');
   const [status, setStatus] = useState<(typeof statuses)[number]>('pending');
   const [selectedId, setSelectedId] = useState('');

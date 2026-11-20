@@ -8,8 +8,8 @@ import {
   Spinner,
 } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
-import { adminText } from '../../i18n/admin';
-import type { OverviewLanguage } from '../../i18n/overview';
+import { adminLayoutText } from '../../i18n/admin/adminLayout';
+import type { Language } from '../../i18n/languages';
 
 export type AdminSection =
   | 'overview'
@@ -23,8 +23,8 @@ export type AdminSection =
   | 'notifications';
 
 export type PageProps = {
-  language?: OverviewLanguage;
-  onLanguageChange?: (language: OverviewLanguage) => void;
+  language?: Language;
+  onLanguageChange?: (language: Language) => void;
   pendingApplications?: number;
   loading?: boolean;
   error?: string;
@@ -64,7 +64,7 @@ export default function AdminLayout(properties: AdminLayoutProps) {
     onRetry,
   } = properties;
 
-  const text = adminText[language];
+  const text = adminLayoutText[language];
 
   const navigation: (NavigationItem & { id: AdminSection })[] = [
     {

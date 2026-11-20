@@ -8,9 +8,10 @@ import {
   Input,
   Table,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { apiAccessText } from '../../i18n/admin/apiAccess';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, useNow, dateKey, formatDate } from './adminHelpers';
+import { useNow, dateKey, formatDate } from './adminHelpers';
 import { previewKeys } from './adminData';
 import type { ApiKey, ApiKeyInput, ApiScope, CreatedApiKey } from './adminData';
 
@@ -36,8 +37,8 @@ export default function ApiAccess(properties: Props = {}) {
     onRevoke,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = apiAccessText[language];
   const now = useNow();
   const today = dateKey(new Date(now).toISOString());
   const [creating, setCreating] = useState(false);

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AdminRoom, RoomInput } from './adminData';
-import type { OverviewLanguage as AdminLanguage } from '../../i18n/overview';
-import { overviewLocales } from '../../i18n/overview';
+import { locales, type Language } from '../../i18n/languages';
 
 export const campusTimezone = 'Africa/Casablanca';
 
@@ -16,12 +15,12 @@ export function useNow() {
   return now;
 }
 
-export function formatDate(value: string, language: AdminLanguage) {
+export function formatDate(value: string, language: Language) {
   const date = new Date(value.length === 10 ? `${value}T12:00:00Z` : value);
   if (!Number.isFinite(date.getTime())) {
     return '—';
   }
-  return new Intl.DateTimeFormat(overviewLocales[language], {
+  return new Intl.DateTimeFormat(locales[language], {
     timeZone: campusTimezone,
     day: 'numeric',
     month: 'short',
@@ -209,33 +208,4 @@ export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedR
     }
     return result;
   });
-}
-
-function savedLanguage(): AdminLanguage {
-  try {
-    const value = localStorage.getItem('bookit-language');
-    if (value === 'en' || value === 'fr' || value === 'ar') {
-      return value;
-    }
-  } catch {}
-  return 'en';
-}
-
-export function useAdminLanguage(
-  providedLanguage?: AdminLanguage,
-  onChange?: (language: AdminLanguage) => void,
-) {
-  const [localLanguage, setLocalLanguage] = useState(savedLanguage);
-  const language = providedLanguage ?? localLanguage;
-  const setLanguage = providedLanguage === undefined ? setLocalLanguage : onChange;
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    try {
-      localStorage.setItem('bookit-language', language);
-    } catch {}
-  }, [language]);
-
-  return { language, setLanguage };
 }

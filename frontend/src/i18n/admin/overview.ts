@@ -1,10 +1,6 @@
-export type OverviewLanguage = 'en' | 'fr' | 'ar';
-
 const en = {
   pageTitle: 'Campus at a glance.',
   allRooms: 'All rooms',
-  language: 'Interface language',
-  components: 'Shared components',
   operations: 'Review eligibility to give them access to BookIt.',
   pendingMessage: '{count} student requests need a decision.',
   noPending: 'All student applications have been reviewed.',
@@ -31,19 +27,16 @@ const en = {
   updatedDescription: 'The latest supplied room and booking figures are displayed above.',
   loading: 'Loading campus overview…',
   errorTitle: 'Unable to load the overview',
-  retry: 'Try again',
   meetingRoom: 'Meeting Room B',
   studyRoomC: 'Study Room C',
   studyRoomA: 'Study Room A',
 };
 
-type OverviewText = Record<keyof typeof en, string>;
+type OverviewText = typeof en;
 
 const fr: OverviewText = {
   pageTitle: 'Le campus en un coup d’œil.',
   allRooms: 'Toutes les salles',
-  language: 'Langue de l’interface',
-  components: 'Composants partagés',
   operations: 'Vérifiez leur éligibilité pour leur donner accès à BookIt.',
   pendingMessage: '{count} demandes étudiantes attendent une décision.',
   noPending: 'Toutes les demandes étudiantes ont été examinées.',
@@ -65,14 +58,11 @@ const fr: OverviewText = {
   nextDay: 'se termine le lendemain',
   preview: 'Aperçu',
   previewTitle: 'Données de démonstration',
-  previewDescription:
-    'Ces chiffres illustrent la maquette. Les données en direct ne sont pas encore connectées.',
+  previewDescription: 'Ces chiffres illustrent la maquette. Les données en direct ne sont pas encore connectées.',
   updatedTitle: 'Données de la vue d’ensemble chargées',
-  updatedDescription:
-    'Les derniers chiffres fournis sur les salles et les réservations sont affichés ci-dessus.',
+  updatedDescription: 'Les derniers chiffres fournis sur les salles et les réservations sont affichés ci-dessus.',
   loading: 'Chargement de la vue d’ensemble…',
   errorTitle: 'Impossible de charger la vue d’ensemble',
-  retry: 'Réessayer',
   meetingRoom: 'Salle de réunion B',
   studyRoomC: 'Salle d’étude C',
   studyRoomA: 'Salle d’étude A',
@@ -81,8 +71,6 @@ const fr: OverviewText = {
 const ar: OverviewText = {
   pageTitle: 'الحرم في لمحة.',
   allRooms: 'جميع القاعات',
-  language: 'لغة الواجهة',
-  components: 'العناصر المشتركة',
   operations: 'تحقق من الأهلية لمنحهم حق الوصول إلى BookIt.',
   pendingMessage: 'طلبات الطلاب التي تنتظر قراراً: {count}.',
   noPending: 'تمت مراجعة جميع طلبات الطلبة.',
@@ -109,19 +97,9 @@ const ar: OverviewText = {
   updatedDescription: 'تظهر أعلاه أحدث البيانات المقدمة حول القاعات والحجوزات.',
   loading: 'جارٍ تحميل النظرة العامة…',
   errorTitle: 'تعذر تحميل النظرة العامة',
-  retry: 'إعادة المحاولة',
   meetingRoom: 'قاعة الاجتماعات ب',
   studyRoomC: 'قاعة الدراسة ج',
   studyRoomA: 'قاعة الدراسة أ',
 };
 
-export const overviewText: Record<OverviewLanguage, OverviewText> = {
-  en,
-  fr,
-  ar,
-};
-export const overviewLocales: Record<OverviewLanguage, string> = {
-  en: 'en-GB',
-  fr: 'fr-FR',
-  ar: 'ar-MA',
-};
+export const overviewText = { en, fr, ar };

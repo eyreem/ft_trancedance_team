@@ -1,7 +1,9 @@
 import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
-import { overviewLocales, overviewText } from '../../i18n/overview';
+import { overviewText } from '../../i18n/admin/overview';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, dateKey } from './adminHelpers';
+import { dateKey } from './adminHelpers';
 import { getOverviewPreviewData } from './adminData';
 import type { OverviewData } from './adminData';
 
@@ -23,11 +25,11 @@ export default function Overview(properties: OverviewProps = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const summary = data ?? getOverviewPreviewData(language);
   const preview = page.preview ?? data === undefined;
   const text = overviewText[language];
-  const locale = overviewLocales[language];
+  const locale = locales[language];
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {
     timeZone: timezone,

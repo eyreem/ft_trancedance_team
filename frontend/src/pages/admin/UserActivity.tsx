@@ -1,8 +1,9 @@
 import { BarChart, Button, Card, EmptyState, ProgressBar, StatCard, Table } from '../../components';
-import { adminText } from '../../i18n/admin';
-import { overviewLocales } from '../../i18n/overview';
+import { userActivityText } from '../../i18n/admin/userActivity';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, useNow, formatDate } from './adminHelpers';
+import { useNow, formatDate } from './adminHelpers';
 import type { AdminRoom, AdminUser, Reservation } from './adminData';
 import { previewUsers, previewReservations, previewRooms } from './adminData';
 
@@ -23,11 +24,11 @@ export default function UserActivity(properties: Props = {}) {
     onBack,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = userActivityText[language];
   const now = useNow();
-  const number = new Intl.NumberFormat(overviewLocales[language]);
-  const percent = new Intl.NumberFormat(overviewLocales[language], {
+  const number = new Intl.NumberFormat(locales[language]);
+  const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
     maximumFractionDigits: 1,
   });

@@ -1,4 +1,5 @@
-import { overviewText, type OverviewLanguage } from '../../i18n/overview';
+import { overviewText } from '../../i18n/admin/overview';
+import type { Language } from '../../i18n/languages';
 
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type UserRole = 'student' | 'admin';
@@ -301,7 +302,7 @@ export const previewNotifications: AdminNotification[] = [
   },
 ];
 
-export function getOverviewPreviewData(language: OverviewLanguage): OverviewData {
+export function getOverviewPreviewData(language: Language): OverviewData {
   const text = overviewText[language];
   return {
     date: '2026-10-31T12:00:00Z',

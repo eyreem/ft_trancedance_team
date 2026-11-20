@@ -9,10 +9,11 @@ import {
   Select,
   Textarea,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { roomFormText } from '../../i18n/admin/roomForm';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomInput } from './adminData';
-import { useAdminLanguage } from './adminHelpers';
+
 
 type Props = PageProps & {
   room?: AdminRoom;
@@ -42,8 +43,8 @@ export default function RoomForm(properties: Props = {}) {
     onDelete,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = roomFormText[language];
   const [name, setName] = useState(room?.name ?? '');
   const [location, setLocation] = useState(room?.location ?? '');
   const [capacity, setCapacity] = useState(String(room?.capacity ?? 4));

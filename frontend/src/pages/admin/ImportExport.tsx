@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Alert, Button, Card, FileUpload, Table } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { importExportText } from '../../i18n/admin/importExport';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import {
-  useAdminLanguage,
   validateRoomsCsv,
   type CheckedRoom,
   downloadCsv,
@@ -28,8 +28,8 @@ export default function ImportExport(properties: Props = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = importExportText[language];
   const source = rooms ?? previewRooms;
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<CheckedRoom[]>([]);
@@ -222,7 +222,6 @@ export default function ImportExport(properties: Props = {}) {
       </Card>
       <div className="mt-3">
         {error && <Alert variant="danger" role="alert">{text[error]}</Alert>}
-        {success && <Alert variant="success" role="status">{text.importSuccess}</Alert>}
         {rows.length > 0 && (
           <Card>
             <Alert variant={valid ? 'success' : 'danger'} role="status">

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Alert, Button, Card, EmptyState, Textarea } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { disableRoomText } from '../../i18n/admin/disableRoom';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, useNow, formatDate } from './adminHelpers';
+import { useNow, formatDate } from './adminHelpers';
 import type { AdminRoom, DisableRoomDecision, Reservation } from './adminData';
 
 export type { DisableRoomDecision } from './adminData';
@@ -25,8 +26,8 @@ export default function DisableRoom(properties: Props = {}) {
     onConfirm,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = disableRoomText[language];
   const [policy, setPolicy] = useState('keep');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Alert, Button, Card, ConfirmDialog, Input, Select } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { userFormText } from '../../i18n/admin/userForm';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminUser, UserInput } from './adminData';
-import { useAdminLanguage } from './adminHelpers';
+
 
 type Props = PageProps & {
   user?: AdminUser;
@@ -26,8 +27,8 @@ export default function UserForm(properties: Props = {}) {
     onResetPassword,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = userFormText[language];
   const [values, setValues] = useState<UserInput>({
     name: user?.name ?? '',
     email: user?.email ?? '',

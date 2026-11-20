@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Input, Select, Table } from '../../components';
-import { adminText } from '../../i18n/admin';
-import { overviewLocales } from '../../i18n/overview';
+import { roomsText } from '../../i18n/admin/rooms';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, downloadCsv, downloadJson } from './adminHelpers';
+import { downloadCsv, downloadJson } from './adminHelpers';
 import { previewRooms } from './adminData';
 import type { AdminRoom } from './adminData';
 
@@ -29,9 +30,9 @@ export default function Rooms(properties: Props = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
-  const number = new Intl.NumberFormat(overviewLocales[language]);
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = roomsText[language];
+  const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');

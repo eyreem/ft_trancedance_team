@@ -8,11 +8,12 @@ import {
   ProgressBar,
   Table,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { roomFilesText } from '../../i18n/admin/roomFiles';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomFile } from './adminData';
 import { previewRooms, previewFiles } from './adminData';
-import { useAdminLanguage } from './adminHelpers';
+
 
 type Props = PageProps & {
   room?: AdminRoom;
@@ -49,8 +50,8 @@ export default function RoomFiles(properties: Props = {}) {
     onDelete,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = roomFilesText[language];
   const [selected, setSelected] = useState<File[]>([]);
   const [inputKey, setInputKey] = useState(0);
   const [progress, setProgress] = useState(0);

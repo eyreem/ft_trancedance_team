@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Input, Select, Table, Textarea } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { reservationsText } from '../../i18n/admin/reservations';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, downloadCsv, formatDate, withinDates } from './adminHelpers';
+import { downloadCsv, formatDate, withinDates } from './adminHelpers';
 import { previewReservations, previewRooms } from './adminData';
 import type { AdminRoom, Reservation } from './adminData';
 
@@ -27,8 +28,8 @@ export default function Reservations(properties: Props = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = reservationsText[language];
   const [range, setRange] = useState({ start: '', end: '' });
   const [roomId, setRoomId] = useState('');
   const [status, setStatus] = useState('');

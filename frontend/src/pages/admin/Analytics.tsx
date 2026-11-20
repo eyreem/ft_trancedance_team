@@ -11,11 +11,11 @@ import {
   StatCard,
   Table,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
-import { overviewLocales } from '../../i18n/overview';
+import { analyticsText } from '../../i18n/admin/analytics';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import {
-  useAdminLanguage,
   downloadCsv,
   downloadJson,
   campusTimezone,
@@ -42,9 +42,9 @@ export default function Analytics(properties: Props = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
-  const locale = overviewLocales[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = analyticsText[language];
+  const locale = locales[language];
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(locale, {
     style: 'percent',
