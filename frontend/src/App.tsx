@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Analytics from './pages/admin/Analytics';
-import ApiAccess from './pages/admin/ApiAccess';
-import Applications from './pages/admin/Applications';
-import ImportExport from './pages/admin/ImportExport';
-import Notifications from './pages/admin/Notifications';
-import Overview from './pages/admin/Overview';
-import Reservations from './pages/admin/Reservations';
-import Rooms from './pages/admin/Rooms';
-import Users from './pages/admin/Users';
-import type { AdminSection } from './pages/admin/AdminLayout';
+import { Navigate, useLocation, useNavigate } from 'react-router';
+import AdminRoutes from './pages/admin/AdminRoutes';
 import AccountStatus, { type AccountStatusKind } from './pages/auth/AccountStatus';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
@@ -62,42 +54,18 @@ type AppPage =
       state?: 'loading' | 'error' | 'cancelError' | 'markError' | 'empty' | 'noUnread';
     }
   | { area: 'booking'; page: 'review' | 'success' }
-  | { area: 'admin'; section: AdminSection }
+  | { area: 'admin' }
   | {
       area: 'public';
       page: 'home' | 'privacy' | 'terms' | 'login' | 'register' | AccountStatusKind;
       state?: 'loading' | 'error';
     };
 
-const adminSections = new Set<AdminSection>([
-  'overview',
-  'applications',
-  'users',
-  'rooms',
-  'reservations',
-  'analytics',
-  'importExport',
-  'apiAccess',
-  'notifications',
-]);
+function pageFromHash(hash: string): AppPage {
+  const page = hash.slice(1);
 
-function isAdminSection(value: string): value is AdminSection {
-  return adminSections.has(value as AdminSection);
-}
-
-function pageFromHash(): AppPage {
-  const page = window.location.hash.slice(1);
-
-  if (page === 'admin') {
-    return { area: 'admin', section: 'reservations' };
-  }
-
-  if (page.startsWith('admin/')) {
-    const section = page.slice('admin/'.length);
-    return {
-      area: 'admin',
-      section: isAdminSection(section) ? section : 'reservations',
-    };
+  if (page === 'admin' || page.startsWith('admin/')) {
+    return { area: 'admin' };
   }
 
   if (page.startsWith('rooms/')) {
@@ -184,16 +152,19 @@ function pageFromHash(): AppPage {
 }
 
 export default function App() {
-  const [page, setPage] = useState<AppPage>(pageFromHash);
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const [page, setPage] = useState(() => pageFromHash(location.hash));
   const [selection, setSelection] = useState<ReservationSelection | null>(null);
-  const [reservations, setReservations] = useState<StudentReservation[]>(previewStudentReservations);
+  const [reservations, setReservations] = useState<StudentReservation[]>(
+    previewStudentReservations,
+  );
   const [lastCreated, setLastCreated] = useState<StudentReservation | null>(null);
   const [studentNotifications, setStudentNotifications] = useState<StudentNotification[]>(
     previewStudentNotifications,
   );
-  const [studentActivity, setStudentActivity] = useState<StudentActivityData>(
-    previewStudentActivity,
-  );
+  const [studentActivity, setStudentActivity] =
+    useState<StudentActivityData>(previewStudentActivity);
   const confirmationInFlight = useRef(false);
   const reservationGroupsForDemo = useMemo(
     () => reservationGroups(reservations, previewClock),
@@ -202,31 +173,32 @@ export default function App() {
   const unreadCount = unreadNotificationCount(studentNotifications);
 
   useEffect(() => {
-    const updatePage = () => {
-      const target = window.location.hash.slice(1);
-      if (target && document.getElementById(target)) {
-        return;
+    function updatePage() {
+      const anchor = document.getElementById(window.location.hash.slice(1));
+      if (!anchor) {
+        setPage(pageFromHash(window.location.hash));
       }
-      setPage(pageFromHash());
-    };
+    }
+
     window.addEventListener('hashchange', updatePage);
-    return () => window.removeEventListener('hashchange', updatePage);
+    window.addEventListener('popstate', updatePage);
+    return () => {
+      window.removeEventListener('hashchange', updatePage);
+      window.removeEventListener('popstate', updatePage);
+    };
   }, []);
 
   function navigate(hash: string) {
-    if (window.location.hash === hash) {
-      setPage(pageFromHash());
-    } else {
-      window.location.hash = hash;
-    }
+    setPage(pageFromHash(hash));
+    routerNavigate(`/${hash}`);
   }
 
   function navigateStudent(section: StudentSection | 'admin') {
-    navigate(section === 'admin' ? '#admin' : `#${section}`);
-  }
-
-  function navigateAdmin(section: AdminSection) {
-    navigate(`#admin/${section}`);
+    if (section === 'admin') {
+      routerNavigate('/admin');
+    } else {
+      navigate(`#${section}`);
+    }
   }
 
   function navigateToRoom(roomId: string) {
@@ -252,7 +224,9 @@ export default function App() {
     confirmationInFlight.current = true;
     try {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const priorAttempts = reservations.filter((reservation) => reservation.sourceKey === key).length;
+      const priorAttempts = reservations.filter(
+        (reservation) => reservation.sourceKey === key,
+      ).length;
       const created = createPreviewReservation(value, 1026 + priorAttempts);
       setReservations((current) => addConfirmedReservationOnce(current, created));
       setLastCreated(created);
@@ -364,6 +338,14 @@ export default function App() {
     else navigateStudent(destination.type);
   }
 
+  if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+    return <AdminRoutes />;
+  }
+
+  if (page.area === 'admin') {
+    return <Navigate to={`/${location.hash.slice(1)}`} replace />;
+  }
+
   if (page.area === 'booking') {
     if (page.page === 'review') {
       return (
@@ -412,36 +394,14 @@ export default function App() {
       return (
         <Register
           loading={page.state === 'loading'}
-          error={page.state === 'error' ? 'Preview error: account requests are unavailable.' : undefined}
+          error={
+            page.state === 'error' ? 'Preview error: account requests are unavailable.' : undefined
+          }
           preview
         />
       );
     }
     return <AccountStatus kind={page.page} preview />;
-  }
-
-  if (page.area === 'admin') {
-    const properties = { onNavigate: navigateAdmin };
-    switch (page.section) {
-      case 'overview':
-        return <Overview {...properties} />;
-      case 'applications':
-        return <Applications {...properties} />;
-      case 'users':
-        return <Users {...properties} />;
-      case 'rooms':
-        return <Rooms {...properties} />;
-      case 'analytics':
-        return <Analytics {...properties} />;
-      case 'importExport':
-        return <ImportExport {...properties} />;
-      case 'apiAccess':
-        return <ApiAccess {...properties} />;
-      case 'notifications':
-        return <Notifications {...properties} />;
-      case 'reservations':
-        return <Reservations {...properties} />;
-    }
   }
 
   if (page.section === 'notifications') {
@@ -473,9 +433,7 @@ export default function App() {
     return (
       <MyActivity
         data={page.state === 'empty' ? emptyStudentActivity : studentActivity}
-        upcomingBookings={
-          page.state === 'empty' ? 0 : reservationGroupsForDemo.upcoming.length
-        }
+        upcomingBookings={page.state === 'empty' ? 0 : reservationGroupsForDemo.upcoming.length}
         loading={page.state === 'loading'}
         error={page.state === 'error' ? 'Preview error: activity is unavailable.' : undefined}
         onNavigate={navigateStudent}

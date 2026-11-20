@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { Avatar, Brand, Button, Icon } from '../../components';
+import { Avatar, Brand, Button } from '../../components';
 import { authText } from '../../i18n/auth';
-import { overviewText } from '../../i18n/overview';
+import { languageLabels } from '../../i18n/languages';
 import { studentText, type StudentLanguage } from '../../i18n/student';
 import type { StudentSection } from './studentTypes';
 
@@ -15,11 +15,11 @@ type StudentLayoutProps = {
   children: ReactNode;
 };
 
-const navigation: { id: StudentSection; icon: 'rooms' | 'reservations' | 'bell' | 'reports' }[] = [
-  { id: 'rooms', icon: 'rooms' },
-  { id: 'bookings', icon: 'reservations' },
+const navigation: { id: StudentSection; icon: string }[] = [
+  { id: 'rooms', icon: 'door-closed' },
+  { id: 'bookings', icon: 'calendar-event' },
   { id: 'notifications', icon: 'bell' },
-  { id: 'activity', icon: 'reports' },
+  { id: 'activity', icon: 'bar-chart' },
 ];
 
 export default function StudentLayout(properties: StudentLayoutProps) {
@@ -82,11 +82,11 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             ))}
           </nav>
           <div className="student-header-actions">
-            <div className="language-switch" role="group" aria-label={overviewText[language].language}>
+            <div className="language-switch" role="group" aria-label={languageLabels[language]}>
               {(['en', 'fr', 'ar'] as const).map((value) => (
                 <Button
                   key={value}
-                  variant={language === value ? 'primary' : 'secondary'}
+                  variant={language === value ? 'primary' : 'outline-secondary'}
                   title={value.toUpperCase()}
                   lang={value}
                   aria-pressed={language === value}
@@ -103,7 +103,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
               aria-label={`${text.notifications} (${unreadNotifications})`}
               onClick={(event) => select(event, 'notifications')}
             >
-              <Icon name="bell" />
+              <i className="bi bi-bell" aria-hidden="true" />
               {unreadNotifications > 0 && (
                 <span className="student-unread-count" aria-hidden="true">
                   {unreadNotifications > 99 ? '99+' : unreadNotifications}
@@ -151,7 +151,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             aria-current={activePage === item.id ? 'page' : undefined}
             onClick={(event) => select(event, item.id)}
           >
-            <Icon name={item.icon} size={19} />
+            <i className={`bi bi-${item.icon}`} style={{ fontSize: 19 }} aria-hidden="true" />
             <span>
               {labels[item.id]}
               {item.id === 'notifications' && unreadNotifications > 0

@@ -221,7 +221,7 @@
   font-weight: 600;
 }
 
-.student-booking-tabs button[aria-selected='true'] {
+.student-booking-tabs button[aria-pressed='true'] {
   border-bottom-color: var(--color-primary);
   color: var(--color-primary);
 }
@@ -400,11 +400,11 @@
     grid-template-columns: 1fr;
   }
 
-  .student-review-time > svg {
+  .student-review-time > .bi {
     transform: rotate(90deg);
   }
 
-  [dir='rtl'] .student-review-time > svg {
+  [dir='rtl'] .student-review-time > .bi {
     transform: rotate(90deg);
   }
 

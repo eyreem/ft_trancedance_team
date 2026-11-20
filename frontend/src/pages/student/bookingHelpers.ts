@@ -1,4 +1,4 @@
-import { overviewLocales } from '../../i18n/overview';
+import { locales } from '../../i18n/languages';
 import type { StudentLanguage } from '../../i18n/student';
 import type {
   ReservationSelection,
@@ -93,7 +93,7 @@ export function availabilityWithReservations(
 }
 
 export function formatBookingDate(value: string, language: StudentLanguage, long = true) {
-  return new Intl.DateTimeFormat(overviewLocales[language], {
+  return new Intl.DateTimeFormat(locales[language], {
     timeZone: 'Africa/Casablanca',
     weekday: long ? 'long' : undefined,
     day: 'numeric',

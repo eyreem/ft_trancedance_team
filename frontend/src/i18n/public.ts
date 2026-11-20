@@ -1,6 +1,6 @@
-import type { OverviewLanguage as PublicLanguage } from './overview';
+import type { Language as PublicLanguage } from './languages';
 
-export type { OverviewLanguage as PublicLanguage } from './overview';
+export type { Language as PublicLanguage } from './languages';
 
 type LegalSection = {
   title: string;

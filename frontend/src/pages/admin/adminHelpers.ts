@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { AdminRoom, RoomInput } from './adminData';
-import type { OverviewLanguage as AdminLanguage } from '../../i18n/overview';
-import { overviewLocales } from '../../i18n/overview';
-export { useLanguage as useAdminLanguage } from '../../i18n/useLanguage';
+import { locales, type Language } from '../../i18n/languages';
 
 export const campusTimezone = 'Africa/Casablanca';
 
-export function useNow() {
+export function useNow()
+{
   const [now, setNow] = useState(Date.now);
 
-  useEffect(() => {
+  useEffect(() =>
+  {
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
     return () => window.clearInterval(timer);
   }, []);
@@ -17,21 +17,30 @@ export function useNow() {
   return now;
 }
 
-export function formatDate(value: string, language: AdminLanguage) {
-  const date = new Date(value.length === 10 ? `${value}T12:00:00Z` : value);
-  if (!Number.isFinite(date.getTime())) {
-    return '—';
-  }
-  return new Intl.DateTimeFormat(overviewLocales[language], {
+export function formatDate(value: string, language: Language)
+{
+  let dateValue = value;
+  if (value.length === 10) dateValue = `${value}T12:00:00Z`;
+  const date = new Date(dateValue);
+  if (!Number.isFinite(date.getTime())) return '—';
+  const options: Intl.DateTimeFormatOptions = {
     timeZone: campusTimezone,
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    ...(value.length > 10 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' as const } : {}),
-  }).format(date);
+  };
+
+  if (value.length > 10) {
+    options.hour = '2-digit';
+    options.minute = '2-digit';
+    options.hourCycle = 'h23';
+  }
+
+  return new Intl.DateTimeFormat(locales[language], options).format(date);
 }
 
-export function dateKey(value: string) {
+export function dateKey(value: string)
+{
   const parts = new Intl.DateTimeFormat('en', {
     timeZone: campusTimezone,
     year: 'numeric',
@@ -42,25 +51,27 @@ export function dateKey(value: string) {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-export function withinDates(value: string, start: string, end: string) {
+export function withinDates(value: string, start: string, end: string)
+{
   const date = dateKey(value);
   return (!start || date >= start) && (!end || date <= end);
 }
 
 type Cell = string | number | boolean;
-function csvCell(value: Cell) {
+function csvCell(value: Cell)
+{
   let text = String(value);
-  if (typeof value === 'string' && /^[\s]*[=+@\-\t\r]/.test(text)) {
-    text = `'${text}`;
-  }
+  if (typeof value === 'string' && /^[\s]*[=+@\-\t\r]/.test(text)) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export function toCsv(headers: string[], rows: Cell[][]) {
+export function toCsv(headers: string[], rows: Cell[][])
+{
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
 
-export function downloadFile(name: string, content: string, type: string) {
+export function downloadFile(name: string, content: string, type: string)
+{
   const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement('a');
   link.href = url;
@@ -71,15 +82,18 @@ export function downloadFile(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function downloadCsv(name: string, headers: string[], rows: Cell[][]) {
+export function downloadCsv(name: string, headers: string[], rows: Cell[][])
+{
   downloadFile(name, '\uFEFF' + toCsv(headers, rows), 'text/csv;charset=utf-8');
 }
 
-export function downloadJson(name: string, data: unknown) {
+export function downloadJson(name: string, data: unknown)
+{
   downloadFile(name, JSON.stringify(data, null, 2), 'application/json');
 }
 
-export function parseCsv(input: string): string[][] {
+export function parseCsv(input: string): string[][]
+{
   const text = input.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
@@ -103,12 +117,8 @@ export function parseCsv(input: string): string[][] {
       cell = '';
       closedQuote = false;
       if (char !== ',') {
-        if (char === '\r' && text[index + 1] === '\n') {
-          index++;
-        }
-        if (row.some((value) => value.trim())) {
-          rows.push(row);
-        }
+        if (char === '\r' && text[index + 1] === '\n') index++;
+        if (row.some((value) => value.trim())) rows.push(row);
         row = [];
       }
     } else if (char === '"') {
@@ -127,18 +137,12 @@ export function parseCsv(input: string): string[][] {
     throw new Error('invalidCsv');
   }
   row.push(cell);
-  if (row.some((value) => value.trim())) {
-    rows.push(row);
-  }
+  if (row.some((value) => value.trim())) rows.push(row);
   return rows;
 }
 
 export type CsvIssue =
-  | 'required'
-  | 'invalidCapacity'
-  | 'invalidType'
-  | 'duplicateRoom'
-  | 'invalidCsv';
+  'required' | 'invalidCapacity' | 'invalidType' | 'duplicateRoom' | 'invalidCsv';
 export type CheckedRoom = {
   row: number;
   name: string;
@@ -149,7 +153,8 @@ export type CheckedRoom = {
   value?: RoomInput;
 };
 
-export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedRoom[] {
+export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedRoom[]
+{
   const [header, ...rows] = parseCsv(input);
   const columns = ['name', 'capacity', 'type', 'location'];
   if (!header || header.length !== 4 || !columns.every((column) => header.includes(column))) {
@@ -162,19 +167,22 @@ export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedR
     throw new Error('csvLimit');
   }
   const names = new Set(existing.map((room) => room.name.trim().toLowerCase()));
-  return rows.map((cells, index) => {
-    const read = (key: string) => (cells[header.indexOf(key)] ?? '').trim();
+  return rows.map((cells, index) =>
+  {
+    const read = (key: string) =>
+    {
+      const columnIndex = header.indexOf(key);
+      const cell = cells[columnIndex];
+      if (cell === undefined) return '';
+      return cell.trim();
+    };
     const name = read('name');
     const capacity = read('capacity');
     const type = read('type');
     const location = read('location');
     const issues: CsvIssue[] = [];
-    if (cells.length !== header.length) {
-      issues.push('invalidCsv');
-    }
-    if (!name || !location || !capacity || !type) {
-      issues.push('required');
-    }
+    if (cells.length !== header.length) issues.push('invalidCsv');
+    if (!name || !location || !capacity || !type) issues.push('required');
     if (
       !/^\d+$/.test(capacity) ||
       !Number.isSafeInteger(Number(capacity)) ||
@@ -182,12 +190,8 @@ export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedR
     ) {
       issues.push('invalidCapacity');
     }
-    if (type !== 'study' && type !== 'meeting') {
-      issues.push('invalidType');
-    }
-    if (names.has(name.toLowerCase())) {
-      issues.push('duplicateRoom');
-    }
+    if (type !== 'study' && type !== 'meeting') issues.push('invalidType');
+    if (names.has(name.toLowerCase())) issues.push('duplicateRoom');
     names.add(name.toLowerCase());
     const result: CheckedRoom = {
       row: index + 2,

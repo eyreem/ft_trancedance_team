@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState, Icon } from '../../components';
+import { Button, Card, EmptyState } from '../../components';
 import { bookingText } from '../../i18n/bookings';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
@@ -50,7 +50,7 @@ export default function BookingSuccess(properties: BookingSuccessProps) {
           </Card>
         ) : (
           <Card className="student-success-card">
-            <div className="student-success-icon"><Icon name="check" size={34} /></div>
+            <div className="student-success-icon"><i className="bi bi-check-lg" style={{ fontSize: 34 }} aria-hidden="true" /></div>
             <p className="eyebrow">{text.successEyebrow}</p>
             <h1>{text.successTitle}</h1>
             <p>{text.referenceConfirmed.replace('{reference}', reservation.reference)}</p>

@@ -8,13 +8,13 @@ import {
   ProgressBar,
   Table,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { roomFilesText } from '../../i18n/admin/roomFiles';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomFile } from './adminData';
 import { previewRooms, previewFiles } from './adminData';
-import { useAdminLanguage } from './adminHelpers';
 
-type Props = PageProps & {
+type RoomFilesProps = PageProps & {
   room?: AdminRoom;
   files?: RoomFile[];
   onBack?: () => void;
@@ -26,19 +26,20 @@ type Props = PageProps & {
   onDelete?: (file: RoomFile) => void | Promise<void>;
 };
 
-function safeUrl(url?: string) {
-  if (!url) {
-    return undefined;
-  }
+function safeUrl(url?: string)
+{
+  if (!url) return undefined;
   try {
     const parsed = new URL(url, window.location.origin);
-    return ['https:', 'http:', 'blob:'].includes(parsed.protocol) ? parsed.href : undefined;
+    if (['https:', 'http:', 'blob:'].includes(parsed.protocol)) return parsed.href;
+    return undefined;
   } catch {
     return undefined;
   }
 }
 
-export default function RoomFiles(properties: Props = {}) {
+export default function RoomFiles(properties: RoomFilesProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -49,8 +50,8 @@ export default function RoomFiles(properties: Props = {}) {
     onDelete,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = roomFilesText[language];
   const [selected, setSelected] = useState<File[]>([]);
   const [inputKey, setInputKey] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -58,47 +59,41 @@ export default function RoomFiles(properties: Props = {}) {
   const controller = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  // API missing (M5): list files for room.id; no endpoint is implemented yet.
   const rows = files.filter((file) => file.roomId === room.id);
   useEffect(() => () => controller.current?.abort(), []);
 
-  function updateProgress(value: number) {
-    const percent = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
-    setProgress(percent);
-  }
-
-  async function upload() {
-    if (busy || !onUpload || selected.length === 0) {
-      return;
-    }
+  async function upload()
+  {
+    if (busy || !onUpload || selected.length === 0) return;
     const uploadController = new AbortController();
     controller.current = uploadController;
     setBusy(true);
     setActionError('');
     setProgress(0);
     try {
-      await onUpload(selected, updateProgress, uploadController.signal);
+      // API missing (M5): upload files for room.id; agree the endpoint and multipart fields.
+      await onUpload(selected, setProgress, uploadController.signal);
       if (!uploadController.signal.aborted) {
         setSelected([]);
         setInputKey((value) => value + 1);
         setProgress(100);
       }
     } catch {
-      if (!uploadController.signal.aborted) {
-        setActionError(text.actionError);
-      }
+      if (!uploadController.signal.aborted) setActionError(text.actionError);
     } finally {
       controller.current = null;
       setBusy(false);
     }
   }
 
-  async function remove() {
-    if (busy || !deleting || !onDelete) {
-      return;
-    }
+  async function remove()
+  {
+    if (busy || !deleting || !onDelete) return;
     setBusy(true);
     setActionError('');
     try {
+      // API missing (M5): delete a room file by its ID; no endpoint is implemented yet.
       await onDelete(deleting);
       setDeleting(null);
     } catch {
@@ -119,7 +114,7 @@ export default function RoomFiles(properties: Props = {}) {
       description={text.filesDescription}
       actionError={actionError}
       actions={
-        <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
+        <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
           {text.cancel}
         </Button>
       }
@@ -149,7 +144,7 @@ export default function RoomFiles(properties: Props = {}) {
             {text.upload}
           </Button>
           {busy && !deleting && (
-            <Button variant="secondary" onClick={() => controller.current?.abort()}>
+            <Button variant="outline-secondary" onClick={() => controller.current?.abort()}>
               {text.cancelUpload}
             </Button>
           )}
@@ -223,7 +218,11 @@ export default function RoomFiles(properties: Props = {}) {
         closeLabel={text.close}
       >
         <p>{deleting?.name}</p>
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
       </ConfirmDialog>
     </AdminLayout>
   );

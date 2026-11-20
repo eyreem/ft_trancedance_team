@@ -32,7 +32,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
               {(['en', 'fr', 'ar'] as const).map((value) => (
                 <Button
                   key={value}
-                  variant={language === value ? 'primary' : 'secondary'}
+                  variant={language === value ? 'primary' : 'outline-secondary'}
                   title={value.toUpperCase()}
                   lang={value}
                   aria-pressed={language === value}

@@ -1,4 +1,4 @@
-import { Card, EmptyState, Icon } from '../../components';
+import { Card, EmptyState } from '../../components';
 import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
@@ -30,7 +30,7 @@ export default function StudentPlaceholder(properties: StudentPlaceholderProps) 
           <EmptyState
             title={titles[section]}
             description={text.placeholderDescription}
-            action={<Icon name="overview" size={30} />}
+            action={<i className="bi bi-grid-1x2" style={{ fontSize: 30 }} aria-hidden="true" />}
           />
         </Card>
       </section>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, EmptyState, Icon, Spinner } from '../../components';
+import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { engagementText } from '../../i18n/studentEngagement';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
@@ -24,10 +24,10 @@ type StudentNotificationsProps = StudentPageProps & {
 };
 
 const icons = {
-  bookingConfirmed: 'reservations',
-  roomUpdated: 'rooms',
+  bookingConfirmed: 'calendar-event',
+  roomUpdated: 'door-closed',
   bookingCancelled: 'bell',
-  accountApproved: 'check',
+  accountApproved: 'check-lg',
 } as const;
 
 export default function StudentNotifications(properties: StudentNotificationsProps = {}) {
@@ -85,18 +85,18 @@ export default function StudentNotifications(properties: StudentNotificationsPro
           <p>{text.notificationsSubtitle}</p>
         </header>
         <Alert variant="info">{text.previewNotifications}</Alert>
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
         <div className="student-notification-toolbar">
-          <div className="student-engagement-tabs" role="tablist" aria-label={text.notificationsTitle}>
-            <button type="button" role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}>
+          <div className="student-engagement-tabs" role="group" aria-label={text.notificationsTitle}>
+            <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')}>
               {text.all} ({notifications.length})
             </button>
-            <button type="button" role="tab" aria-selected={tab === 'unread'} onClick={() => setTab('unread')}>
+            <button type="button" aria-pressed={tab === 'unread'} onClick={() => setTab('unread')}>
               {text.unread} ({unread.length})
             </button>
           </div>
           <Button
-            variant="secondary"
+            variant="outline-secondary"
             loading={busy === 'all'}
             disabled={!unread.length || !onMarkAllRead || loading || Boolean(error)}
             onClick={() => void markRead()}
@@ -108,7 +108,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
         {loading ? (
           <Card><Spinner label={text.loadingNotifications} /></Card>
         ) : error ? (
-          <Alert variant="danger">
+          <Alert variant="danger" role="alert">
             <strong>{text.notificationsError}</strong>
             <p>{error}</p>
             {onRetry && <Button onClick={onRetry}>{text.all}</Button>}
@@ -158,7 +158,7 @@ function NotificationItem(properties: {
 
   return (
     <article className={`student-notification-item ${notification.read ? '' : 'is-unread'}`}>
-      <div className="student-notification-icon"><Icon name={icons[notification.kind]} /></div>
+      <div className="student-notification-icon"><i className={`bi bi-${icons[notification.kind]}`} aria-hidden="true" /></div>
       <div className="student-notification-copy">
         <h2>{title}</h2>
         <p>{message}</p>
@@ -188,7 +188,7 @@ function NotificationItem(properties: {
               }
             }}
           >
-            <Icon name="arrow" />
+            <i className="bi bi-arrow-right" aria-hidden="true" />
           </a>
         )}
       </div>

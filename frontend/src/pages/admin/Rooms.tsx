@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Icon, Input, Select, StatusBadge, Table } from '../../components';
-import { adminText } from '../../i18n/admin';
-import { overviewLocales } from '../../i18n/overview';
+import { Alert, Button, Card, Input, Select, Table } from '../../components';
+import { roomsText } from '../../i18n/admin/rooms';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, downloadCsv, downloadJson } from './adminHelpers';
+import { downloadCsv, downloadJson } from './adminHelpers';
 import { previewRooms } from './adminData';
 import type { AdminRoom } from './adminData';
 
-type Props = PageProps & {
+type RoomsProps = PageProps & {
   rooms?: AdminRoom[];
   onCreate?: () => void;
   onImport?: () => void;
@@ -16,7 +17,8 @@ type Props = PageProps & {
   onAvailability?: (room: AdminRoom) => void;
 };
 
-export default function Rooms(properties: Props = {}) {
+export default function Rooms(properties: RoomsProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -29,14 +31,19 @@ export default function Rooms(properties: Props = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
-  const number = new Intl.NumberFormat(overviewLocales[language]);
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = roomsText[language];
+  const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
   const searchText = query.trim().toLocaleLowerCase(language);
-  const rows = (rooms ?? previewRooms).filter((room) => {
+  // API M4: GET /rooms/search with q/type/active/page/pageSize -> response.items and total.
+  let roomList = rooms;
+  if (!roomList) roomList = previewRooms;
+
+  const rows = roomList.filter((room) =>
+  {
     const roomText = `${room.name} ${room.location}`.toLocaleLowerCase(language);
     const matchesSearch = roomText.includes(searchText);
     const matchesType = type === '' || room.type === type;
@@ -133,9 +140,9 @@ export default function Rooms(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (room) => (
-                <StatusBadge variant={room.active ? 'Active' : 'Disabled'}>
+                <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
                   {room.active ? text.active : text.disabled}
-                </StatusBadge>
+                </span>
               ),
             },
             {
@@ -163,12 +170,13 @@ export default function Rooms(properties: Props = {}) {
         />
       </Card>
       <div className="d-flex flex-wrap gap-2 mt-3">
-        <Button variant="secondary" disabled={!onImport} onClick={onImport}>
-          <Icon name="imports" size={14} />
+        <Button variant="outline-secondary" disabled={!onImport} onClick={onImport}>
+          <i className="bi bi-upload" style={{ fontSize: 14 }} aria-hidden="true" />
           {text.importRooms}
         </Button>
+        {/* API M4: GET /rooms/export?format=csv or json; backend currently exports all rooms. */}
         <Button
-          variant="secondary"
+          variant="outline-secondary"
           disabled={!rows.length}
           onClick={() =>
             downloadCsv(
@@ -181,7 +189,7 @@ export default function Rooms(properties: Props = {}) {
           {text.exportCsv}
         </Button>
         <Button
-          variant="secondary"
+          variant="outline-secondary"
           disabled={!rows.length}
           onClick={() => downloadJson('bookit-rooms.json', rows)}
         >

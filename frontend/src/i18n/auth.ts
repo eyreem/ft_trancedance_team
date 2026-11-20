@@ -1,6 +1,6 @@
-import type { OverviewLanguage as AuthLanguage } from './overview';
+import type { Language as AuthLanguage } from './languages';
 
-export type { OverviewLanguage as AuthLanguage } from './overview';
+export type { Language as AuthLanguage } from './languages';
 
 const en = {
   accessDenied: 'Access denied',

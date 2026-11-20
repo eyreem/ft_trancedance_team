@@ -8,32 +8,36 @@ import {
   ConfirmDialog,
   EmptyState,
   Input,
-  StatusBadge,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { applicationsText } from '../../i18n/admin/applications';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, formatDate } from './adminHelpers';
+import { formatDate } from './adminHelpers';
 import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
 
-type Props = PageProps & {
+type ApplicationsProps = PageProps & {
   users?: AdminUser[];
   onReview?: (id: string, decision: 'approved' | 'rejected', note: string) => void | Promise<void>;
 };
 const statuses = ['pending', 'approved', 'rejected'] as const;
-const badges = {
-  pending: 'Pending',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  suspended: 'Suspended',
+const statusColors = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+  suspended: 'danger',
 } as const;
 
-export default function Applications(properties: Props = {}) {
+export default function Applications(properties: ApplicationsProps = {})
+{
   const { language: providedLanguage, onLanguageChange, users, onReview, ...page } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
-  const source = (users ?? previewUsers).filter((user) => user.role === 'student');
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = applicationsText[language];
+  // API M3: GET /admin/users -> response.users; filter students and status here.
+  let userList = users;
+  if (!userList) userList = previewUsers;
+  const source = userList.filter((user) => user.role === 'student');
   const [status, setStatus] = useState<(typeof statuses)[number]>('pending');
   const [selectedId, setSelectedId] = useState('');
   const [verified, setVerified] = useState(false);
@@ -45,28 +49,27 @@ export default function Applications(properties: Props = {}) {
   const rows = source.filter((user) => user.status === status);
   const selected = rows.find((user) => user.id === selectedId);
 
-  function selectUser(user: AdminUser) {
+  function selectUser(user: AdminUser)
+  {
     setSelectedId(user.id);
     setVerified(false);
     setNote('');
     setReason('');
   }
 
-  async function review(decision: 'approved' | 'rejected') {
-    if (busy || !selected || !onReview) {
-      return;
-    }
-    if (decision === 'approved' && !verified) {
-      return;
-    }
-    if (decision === 'rejected' && !reason.trim()) {
-      return;
-    }
+  async function review(decision: 'approved' | 'rejected')
+  {
+    if (busy || !selected || !onReview) return;
+    if (decision === 'approved' && !verified) return;
+    if (decision === 'rejected' && !reason.trim()) return;
 
     setBusy(true);
     setActionError('');
     try {
-      const reviewNote = decision === 'rejected' ? reason.trim() : note.trim();
+      let reviewNote = note.trim();
+      if (decision === 'rejected') reviewNote = reason.trim();
+      // API M3: PATCH /admin/users/:id/approve or /admin/users/:id/reject.
+      // The current backend does not store the review note or rejection reason.
       await onReview(selected.id, decision, reviewNote);
       setRejecting(false);
       setSelectedId('');
@@ -89,14 +92,16 @@ export default function Applications(properties: Props = {}) {
       preview={page.preview ?? users === undefined}
       actionError={actionError}
     >
-      <div className="filter-tabs" role="group" aria-label={text.status}>
+      <div className="filter-tabs">
         {statuses.map((value) => (
           <button
             key={value}
             type="button"
+            className={status === value ? 'active' : ''}
             aria-pressed={status === value}
             disabled={busy}
-            onClick={() => {
+            onClick={() =>
+            {
               setStatus(value);
               setSelectedId('');
             }}
@@ -130,6 +135,7 @@ export default function Applications(properties: Props = {}) {
                   <Button
                     variant="link"
                     disabled={busy}
+                    className={selectedId === user.id ? 'active' : ''}
                     aria-pressed={selectedId === user.id}
                     onClick={() => selectUser(user)}
                   >
@@ -147,7 +153,9 @@ export default function Applications(properties: Props = {}) {
               <EmptyState title={text.selectApplication} />
             ) : (
               <>
-                <StatusBadge variant={badges[selected.status]}>{text[selected.status]}</StatusBadge>
+                <span className={`badge text-bg-${statusColors[selected.status]}`}>
+                  {text[selected.status]}
+                </span>
                 <h2 className="h4 mt-4">
                   <bdi>{selected.name}</bdi>
                 </h2>
@@ -185,7 +193,7 @@ export default function Applications(properties: Props = {}) {
                         {text.approve}
                       </Button>
                       <Button
-                        variant="secondary"
+                        variant="outline-secondary"
                         disabled={!onReview || busy}
                         onClick={() => setRejecting(true)}
                       >
@@ -221,7 +229,11 @@ export default function Applications(properties: Props = {}) {
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
       </ConfirmDialog>
     </AdminLayout>
   );

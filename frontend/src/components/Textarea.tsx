@@ -1,43 +1,23 @@
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ChangeEvent } from 'react';
 
-type TextareaProps = ComponentPropsWithoutRef<'textarea'> & {
+type TextareaProps = {
   id: string;
   label: string;
-  error?: string;
+  value?: string;
+  onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void;
+  required?: boolean;
 };
 
-export default function Textarea(properties: TextareaProps) {
-  const {
-    id,
-    label,
-    name = id,
-    rows = 3,
-    error,
-    className = '',
-    'aria-describedby': describedBy,
-    ...props
-  } = properties;
+export default function Textarea(properties: TextareaProps)
+{
+  const { id, label, ...props } = properties;
 
-  const description = [describedBy, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div>
       <label htmlFor={id} className="form-label">
         {label}
       </label>
-      <textarea
-        {...props}
-        id={id}
-        name={name}
-        rows={rows}
-        className={`form-control ${error ? 'is-invalid' : ''} ${className}`}
-        aria-invalid={error ? true : props['aria-invalid']}
-        aria-describedby={description}
-      />
-      {error && (
-        <div id={`${id}-error`} className="invalid-feedback" role="alert">
-          {error}
-        </div>
-      )}
+      <textarea {...props} id={id} name={id} rows={3} className="form-control" />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { overviewLocales } from '../../i18n/overview';
+import { locales } from '../../i18n/languages';
 import type { StudentLanguage } from '../../i18n/student';
 import type { StudentActivityData, StudentNotification } from './studentTypes';
 
@@ -40,7 +40,7 @@ export function notificationRelativeTime(
   if (hours < 1) return labels.justNow;
   if (hours < 24) return labels.hoursAgo.replace('{count}', String(hours));
   if (hours < 48) return labels.yesterday;
-  return new Intl.DateTimeFormat(overviewLocales[language], {
+  return new Intl.DateTimeFormat(locales[language], {
     timeZone: 'Africa/Casablanca',
     day: 'numeric',
     month: 'long',

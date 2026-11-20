@@ -4,13 +4,11 @@ import {
   Button,
   Card,
   EmptyState,
-  Icon,
   Input,
   Select,
   Spinner,
-  StatusBadge,
 } from '../../components';
-import { overviewLocales } from '../../i18n/overview';
+import { locales } from '../../i18n/languages';
 import { equipmentText, studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
@@ -38,7 +36,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
-  const number = new Intl.NumberFormat(overviewLocales[language]);
+  const number = new Intl.NumberFormat(locales[language]);
   const preview = properties.preview ?? rooms === undefined;
   const source = rooms ?? previewStudentRooms;
   const [query, setQuery] = useState('');
@@ -49,12 +47,12 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
-    const search = query.trim().toLocaleLowerCase(overviewLocales[language]);
+    const search = query.trim().toLocaleLowerCase(locales[language]);
     const minimumCapacity = Number(capacity) || 0;
     return source
       .filter((room) => {
         const searchable = `${room.name[language]} ${room.location[language]}`.toLocaleLowerCase(
-          overviewLocales[language],
+          locales[language],
         );
         return (
           searchable.includes(search) &&
@@ -65,7 +63,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
       })
       .sort((first, second) => {
         if (sort === 'name') {
-          return first.name[language].localeCompare(second.name[language], overviewLocales[language]);
+          return first.name[language].localeCompare(second.name[language], locales[language]);
         }
         if (sort === 'capacity') {
           return second.capacity - first.capacity;
@@ -111,6 +109,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
         <Card className="student-filter-card">
           <div className="student-filter-grid">
             <div className="student-search-field">
+              <i className="bi bi-search" aria-hidden="true" />
               <Input
                 id="student-room-search"
                 type="search"
@@ -193,7 +192,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
             <Spinner label={text.loading} />
           </Card>
         ) : error ? (
-          <Alert variant="danger">
+          <Alert variant="danger" role="alert">
             <h2 className="h6">{text.errorTitle}</h2>
             <p>{error || text.errorDescription}</p>
             {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
@@ -224,7 +223,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
         {!loading && !error && totalPages > 1 && (
           <nav className="student-pagination" aria-label={text.page}>
             <Button
-              variant="secondary"
+              variant="outline-secondary"
               disabled={currentPage === 1}
               onClick={() => setPage(currentPage - 1)}
             >
@@ -236,7 +235,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
                 .replace('{total}', number.format(totalPages))}
             </span>
             <Button
-              variant="secondary"
+              variant="outline-secondary"
               disabled={currentPage === totalPages}
               onClick={() => setPage(currentPage + 1)}
             >
@@ -259,7 +258,7 @@ function RoomCard(properties: RoomCardProps) {
   const { room, language, onSelect } = properties;
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
-  const number = new Intl.NumberFormat(overviewLocales[language]);
+  const number = new Intl.NumberFormat(locales[language]);
 
   return (
     <Card className="student-room-card">
@@ -267,13 +266,13 @@ function RoomCard(properties: RoomCardProps) {
         <img src={room.image} alt="" className="student-room-image" />
       ) : (
         <div className="student-room-image-fallback" aria-hidden="true">
-          <Icon name="rooms" size={32} />
+          <i className="bi bi-door-closed" style={{ fontSize: 32 }} aria-hidden="true" />
         </div>
       )}
       <div className="student-room-card-content">
-        <StatusBadge variant={room.active ? 'Active' : 'Disabled'}>
+        <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
           {room.active ? text.active : text.unavailable}
-        </StatusBadge>
+        </span>
         <h2>{room.name[language]}</h2>
         <p className="student-room-location">{room.location[language]}</p>
         <p className="student-room-features">
@@ -285,7 +284,7 @@ function RoomCard(properties: RoomCardProps) {
           <Button variant="link" disabled={!room.active} onClick={() => onSelect?.(room)}>
             <span className="student-desktop-action">{text.chooseTime}</span>
             <span className="student-mobile-action">{text.viewHours}</span>
-            <Icon name="arrow" size={14} />
+            <i className="bi bi-arrow-right" style={{ fontSize: 14 }} aria-hidden="true" />
           </Button>
         </div>
       </div>

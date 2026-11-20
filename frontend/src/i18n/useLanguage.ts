@@ -1,30 +1,32 @@
 import { useEffect, useState } from 'react';
-import type { OverviewLanguage as Language } from './overview';
+import type { Language } from './languages';
 
-function savedLanguage(): Language {
-  try {
-    const value = localStorage.getItem('bookit-language');
-    if (value === 'en' || value === 'fr' || value === 'ar') {
-      return value;
-    }
-  } catch {}
+function savedLanguage(): Language
+{
+  const value = localStorage.getItem('bookit-language');
+
+  if (value === 'en' || value === 'fr' || value === 'ar') return value;
   return 'en';
 }
 
-export function useLanguage(
-  providedLanguage?: Language,
-  onChange?: (language: Language) => void,
-) {
+export function useLanguage(providedLanguage?: Language, onChange?: (language: Language) => void)
+{
   const [localLanguage, setLocalLanguage] = useState(savedLanguage);
-  const language = providedLanguage ?? localLanguage;
-  const setLanguage = providedLanguage === undefined ? setLocalLanguage : onChange;
 
-  useEffect(() => {
+  let language = localLanguage;
+  let setLanguage = onChange;
+
+  if (providedLanguage === undefined) setLanguage = setLocalLanguage;
+  else language = providedLanguage;
+
+  useEffect(() =>
+  {
     document.documentElement.lang = language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    try {
-      localStorage.setItem('bookit-language', language);
-    } catch {}
+
+    if (language === 'ar') document.documentElement.dir = 'rtl';
+    else document.documentElement.dir = 'ltr';
+
+    localStorage.setItem('bookit-language', language);
   }, [language]);
 
   return { language, setLanguage };

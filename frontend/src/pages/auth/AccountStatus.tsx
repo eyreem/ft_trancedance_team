@@ -59,7 +59,7 @@ export default function AccountStatus(properties: AccountStatusProps) {
           {(['en', 'fr', 'ar'] as const).map((value) => (
             <Button
               key={value}
-              variant={language === value ? 'primary' : 'secondary'}
+              variant={language === value ? 'primary' : 'outline-secondary'}
               lang={value}
               aria-pressed={language === value}
               disabled={!setLanguage}
@@ -77,7 +77,7 @@ export default function AccountStatus(properties: AccountStatusProps) {
             <Spinner label={kind === 'pending' ? text.loadingRegister : text.loadingLogin} />
           </Card>
         ) : error ? (
-          <Alert variant="danger">
+          <Alert variant="danger" role="alert">
             <strong>{text.submissionErrorTitle}</strong>
             <p>{error}</p>
           </Alert>
@@ -127,8 +127,8 @@ function PendingState(properties: {
           <span>{text.readyToReserveHint}</span>
         </li>
       </ol>
-      {actionError && <Alert variant="danger">{actionError}</Alert>}
-      {checked && <Alert variant="info">{text.statusChecked}</Alert>}
+      {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
+      {checked && <Alert variant="info" role="status">{text.statusChecked}</Alert>}
       <div className="account-state-actions">
         <Button loading={checking} onClick={onCheckStatus}>{text.checkStatus}</Button>
         <a className="btn btn-outline-secondary" href="#auth/login">{text.logoutPreview}</a>

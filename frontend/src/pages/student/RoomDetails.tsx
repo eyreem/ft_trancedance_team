@@ -1,6 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
-import { Alert, Button, Card, EmptyState, Icon, Input, Spinner, StatusBadge } from '../../components';
-import { overviewLocales } from '../../i18n/overview';
+import { Alert, Button, Card, EmptyState, Input, Spinner } from '../../components';
+import { locales } from '../../i18n/languages';
 import { equipmentText, studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
@@ -87,7 +87,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
   const day = availability[date] ?? { bookedHours: [] };
   const bookedHours = useMemo(() => new Set(day.bookedHours), [day.bookedHours]);
   const noAvailability = Boolean(day.noAvailability || bookedHours.size === 24);
-  const dateLabel = new Intl.DateTimeFormat(overviewLocales[language], {
+  const dateLabel = new Intl.DateTimeFormat(locales[language], {
     timeZone: campusTimezone,
     weekday: 'long',
     day: 'numeric',
@@ -159,7 +159,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
             <Spinner label={text.detailsLoading} />
           </Card>
         ) : error ? (
-          <Alert variant="danger">
+          <Alert variant="danger" role="alert">
             <h1 className="h5">{text.detailsErrorTitle}</h1>
             <p>{error}</p>
             {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
@@ -190,9 +190,9 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                 <h1>{room.name[language]}</h1>
                 <p>{room.location[language]}</p>
               </div>
-              <StatusBadge variant={room.active ? 'Active' : 'Disabled'}>
+              <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
                 {room.active ? text.active : text.unavailable}
-              </StatusBadge>
+              </span>
             </header>
 
             {!room.active && (
@@ -212,7 +212,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                   />
                 ) : (
                   <div className="student-detail-image-fallback" aria-hidden="true">
-                    <Icon name="rooms" size={44} />
+                    <i className="bi bi-door-closed" style={{ fontSize: 44 }} aria-hidden="true" />
                   </div>
                 )}
 
@@ -220,7 +220,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                   <li>{text.people.replace('{count}', String(room.capacity))}</li>
                   {room.equipment.map((item) => (
                     <li key={item}>
-                      <Icon name="check" size={16} /> {equipmentLabels[item]}
+                      <i className="bi bi-check-lg" style={{ fontSize: 16 }} aria-hidden="true" /> {equipmentLabels[item]}
                     </li>
                   ))}
                 </ul>
@@ -235,12 +235,12 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                         const url = fileUrl(file.url);
                         return url ? (
                           <a key={file.id} href={url} target="_blank" rel="noopener noreferrer">
-                            <Icon name="file" size={17} /> {file.name[language]}
+                            <i className="bi bi-file-earmark" style={{ fontSize: 17 }} aria-hidden="true" /> {file.name[language]}
                           </a>
                         ) : (
                           <div key={file.id} className="student-room-file-preview">
                             <span>
-                              <Icon name="file" size={17} /> {file.name[language]}
+                              <i className="bi bi-file-earmark" style={{ fontSize: 17 }} aria-hidden="true" /> {file.name[language]}
                             </span>
                             <small>{text.filePreviewOnly}</small>
                           </div>
@@ -291,13 +291,13 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                 </div>
 
                 {feedback === 'reconnecting' && (
-                  <Alert variant="info">
+                  <Alert variant="info" role="status">
                     <strong>{text.reconnectingTitle}</strong>
                     <p>{text.reconnectingHint}</p>
                   </Alert>
                 )}
                 {feedback === 'conflict' && (
-                  <Alert variant="warning">
+                  <Alert variant="warning" role="alert">
                     <strong>{text.conflictTitle}</strong>
                     <p>{text.conflictHint}</p>
                   </Alert>
@@ -307,7 +307,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                     <Spinner label={text.availabilityLoading} />
                   </div>
                 ) : availabilityError ? (
-                  <Alert variant="danger">
+                  <Alert variant="danger" role="alert">
                     <strong>{text.availabilityErrorTitle}</strong>
                     <p>{availabilityError || text.availabilityErrorDescription}</p>
                     {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
@@ -349,7 +349,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
 
                 {reviewSelection && (
                   <div className="student-selected-period" role="status">
-                    <Icon name="check" size={19} />
+                    <i className="bi bi-check-lg" style={{ fontSize: 19 }} aria-hidden="true" />
                     <div>
                       <strong>
                         {text.selectedPeriod
@@ -365,7 +365,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                 {showReviewPlaceholder && <Alert variant="info">{text.reviewPlaceholder}</Alert>}
 
                 <Button className="student-review-button" disabled={reviewDisabled} onClick={review}>
-                  {text.reviewReservation} <Icon name="arrow" size={16} />
+                  {text.reviewReservation} <i className="bi bi-arrow-right" style={{ fontSize: 16 }} aria-hidden="true" />
                 </Button>
               </Card>
             </div>

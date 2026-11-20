@@ -6,7 +6,6 @@ import {
   ConfirmDialog,
   EmptyState,
   Spinner,
-  StatusBadge,
 } from '../../components';
 import { bookingText } from '../../i18n/bookings';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -101,21 +100,19 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
           {text.noRealBooking}<br />{text.previewClock}
         </Alert>
         {cancelled && (
-          <Alert variant="success">
+          <Alert variant="success" role="status">
             <strong>{text.cancelSuccess.replace('{reference}', cancelled.reference)}</strong>{' '}
             {text.cancelReleased}
           </Alert>
         )}
-        {cancelError && <Alert variant="danger">{cancelError}</Alert>}
+        {cancelError && <Alert variant="danger" role="alert">{cancelError}</Alert>}
 
-        <div className="student-booking-tabs" role="tablist" aria-label={text.bookingsTitle}>
+        <div className="student-booking-tabs" role="group" aria-label={text.bookingsTitle}>
           {tabs.map((item) => (
             <button
               key={item}
               type="button"
-              role="tab"
-              aria-selected={tab === item}
-              aria-controls="student-booking-panel"
+              aria-pressed={tab === item}
               onClick={() => setTab(item)}
             >
               {text[item]} ({groups[item].length})
@@ -123,11 +120,11 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
           ))}
         </div>
 
-        <div id="student-booking-panel" role="tabpanel" className="student-booking-panel">
+        <div className="student-booking-panel">
           {loading ? (
             <Card><Spinner label={text.loading} /></Card>
           ) : error ? (
-            <Alert variant="danger">
+            <Alert variant="danger" role="alert">
               <strong>{text.loadError}</strong>
               <p>{error}</p>
               {onRetry && <Button onClick={onRetry}>{text.exploreRooms}</Button>}
@@ -178,7 +175,7 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
                 {formatBookingDate(selected.startsAt, language, false)} · {bookingHour(selected.startsAt)}–{bookingHour(selected.endsAt)}
                 {endsNextDay(selected) ? ` (${text.nextDay})` : ''}
               </span>
-              {cancelError && <Alert variant="danger">{cancelError}</Alert>}
+              {cancelError && <Alert variant="danger" role="alert">{cancelError}</Alert>}
               <Alert variant="warning">{text.cancelReleased}</Alert>
             </div>
           )}
@@ -197,7 +194,7 @@ function BookingCard(properties: {
 }) {
   const { reservation, language, clock, onViewRoom, onCancel } = properties;
   const text = bookingText[language];
-  const badge = reservation.status === 'confirmed' ? 'Confirmed' : reservation.status === 'completed' ? 'Completed' : 'Cancelled';
+  const badgeVariant = reservation.status === 'cancelled' ? 'secondary' : 'success';
 
   function viewRoom(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -217,7 +214,7 @@ function BookingCard(properties: {
     <Card className="student-booking-card">
       {reservation.room.image && <img src={reservation.room.image} alt="" />}
       <div className="student-booking-card-main">
-        <StatusBadge variant={badge}>{text[reservation.status]}</StatusBadge>
+        <span className={`badge text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
         <h2>{reservation.room.name[language]}</h2>
         <p>
           {formatBookingDate(reservation.startsAt, language)} · {bookingHour(reservation.startsAt)}–{bookingHour(reservation.endsAt)}

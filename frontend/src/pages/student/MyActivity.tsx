@@ -1,6 +1,6 @@
 import { Alert, BarChart, Card, EmptyState, ProgressBar, Spinner, StatCard } from '../../components';
 import { engagementText } from '../../i18n/studentEngagement';
-import { overviewLocales } from '../../i18n/overview';
+import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { activitySummary } from './engagementHelpers';
@@ -26,8 +26,8 @@ export default function MyActivity(properties: MyActivityProps = {}) {
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = engagementText[language];
   const summary = activitySummary(data, upcomingBookings);
-  const number = new Intl.NumberFormat(overviewLocales[language], { maximumFractionDigits: 1 });
-  const percent = new Intl.NumberFormat(overviewLocales[language], {
+  const number = new Intl.NumberFormat(locales[language], { maximumFractionDigits: 1 });
+  const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
     maximumFractionDigits: 0,
   });
@@ -55,7 +55,7 @@ export default function MyActivity(properties: MyActivityProps = {}) {
         {loading ? (
           <Card><Spinner label={text.loadingActivity} /></Card>
         ) : error ? (
-          <Alert variant="danger"><strong>{text.activityError}</strong><p>{error}</p></Alert>
+          <Alert variant="danger" role="alert"><strong>{text.activityError}</strong><p>{error}</p></Alert>
         ) : !hasActivity ? (
           <Card><EmptyState title={text.activityEmpty} description={text.activityEmptyHint} /></Card>
         ) : (
@@ -83,7 +83,7 @@ export default function MyActivity(properties: MyActivityProps = {}) {
                       value: Number.isFinite(item.value) ? Math.max(0, item.value) : 0,
                     }))}
                     formatValue={(value) => number.format(value)}
-                    highlightIndex={data.sessionsOverTime.length - 1}
+                    activeIndex={data.sessionsOverTime.length - 1}
                   />
                 ) : (
                   <EmptyState title={text.activityEmpty} />
@@ -120,7 +120,7 @@ export default function MyActivity(properties: MyActivityProps = {}) {
                           .replace('{room}', item.room.name[language])}
                       </span>
                       <time dateTime={item.occurredAt}>
-                        {new Intl.DateTimeFormat(overviewLocales[language], {
+                        {new Intl.DateTimeFormat(locales[language], {
                           timeZone: 'Africa/Casablanca',
                           day: 'numeric',
                           month: 'short',

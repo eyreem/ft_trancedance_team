@@ -16,7 +16,6 @@ clean:
 
 fclean:
 	$(COMPOSE) down --volumes --rmi all --remove-orphans
-	rm -rf frontend/node_modules
 
 logs:
 	$(COMPOSE) logs -f backend

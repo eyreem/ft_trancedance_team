@@ -84,12 +84,12 @@ export default function Register(properties: RegisterProps = {}) {
       </div>
 
       {(error || submissionError) && (
-        <Alert variant="danger">
+        <Alert variant="danger" role="alert">
           <strong>{text.submissionErrorTitle}</strong>
           <p>{error || submissionError}</p>
         </Alert>
       )}
-      {previewSubmitted && <Alert variant="info">{text.previewRequestResult}</Alert>}
+      {previewSubmitted && <Alert variant="info" role="status">{text.previewRequestResult}</Alert>}
 
       <form className="auth-form auth-register-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>

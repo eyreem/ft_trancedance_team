@@ -1,6 +1,6 @@
-import type { OverviewLanguage as StudentLanguage } from './overview';
+import type { Language as StudentLanguage } from './languages';
 
-export type { OverviewLanguage as StudentLanguage } from './overview';
+export type { Language as StudentLanguage } from './languages';
 
 const en = {
   aboutRoom: 'About this room',

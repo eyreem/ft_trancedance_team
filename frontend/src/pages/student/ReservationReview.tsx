@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, EmptyState, Icon, Spinner } from '../../components';
+import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { bookingText } from '../../i18n/bookings';
 import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -65,7 +65,7 @@ export default function ReservationReview(properties: ReservationReviewProps) {
         {loading ? (
           <Card><Spinner label={text.confirming} /></Card>
         ) : error ? (
-          <Alert variant="danger">{error}</Alert>
+          <Alert variant="danger" role="alert">{error}</Alert>
         ) : !selection ? (
           <Card>
             <EmptyState
@@ -81,7 +81,7 @@ export default function ReservationReview(properties: ReservationReviewProps) {
               <p>{text.reviewSubtitle}</p>
             </header>
             <Alert variant="info">{text.noRealBooking}</Alert>
-            {confirmError && <Alert variant="danger">{confirmError}</Alert>}
+            {confirmError && <Alert variant="danger" role="alert">{confirmError}</Alert>}
             <div className="student-review-grid">
               <Card className="student-review-summary">
                 <div className="student-review-room">
@@ -101,7 +101,7 @@ export default function ReservationReview(properties: ReservationReviewProps) {
                     <span>{text.starts}</span>
                     <strong>{formatBookingDate(selection.startsAt, language, false)} · {bookingHour(selection.startsAt)}</strong>
                   </div>
-                  <Icon name="arrow" size={20} />
+                  <i className="bi bi-arrow-right" style={{ fontSize: 20 }} aria-hidden="true" />
                   <div>
                     <span>{text.ends}</span>
                     <strong>
@@ -122,9 +122,9 @@ export default function ReservationReview(properties: ReservationReviewProps) {
                 <h2>{text.readyToConfirm}</h2>
                 <p>{text.noRealBooking}</p>
                 <Button loading={confirming} disabled={limitReached || !onConfirm} onClick={() => void confirm()}>
-                  <Icon name="check" size={17} /> {confirming ? text.confirming : text.confirmBooking}
+                  <i className="bi bi-check-lg" style={{ fontSize: 17 }} aria-hidden="true" /> {confirming ? text.confirming : text.confirmBooking}
                 </Button>
-                <Button variant="secondary" disabled={!onChangeTime} onClick={() => onChangeTime?.(selection)}>
+                <Button variant="outline-secondary" disabled={!onChangeTime} onClick={() => onChangeTime?.(selection)}>
                   {text.changeTime}
                 </Button>
                 <small>{text.freeToCancel}</small>

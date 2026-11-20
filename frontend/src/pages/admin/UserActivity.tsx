@@ -1,19 +1,21 @@
 import { BarChart, Button, Card, EmptyState, ProgressBar, StatCard, Table } from '../../components';
-import { adminText } from '../../i18n/admin';
-import { overviewLocales } from '../../i18n/overview';
+import { userActivityText } from '../../i18n/admin/userActivity';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, useNow, formatDate } from './adminHelpers';
+import { useNow, formatDate } from './adminHelpers';
 import type { AdminRoom, AdminUser, Reservation } from './adminData';
 import { previewUsers, previewReservations, previewRooms } from './adminData';
 
-type Props = PageProps & {
+type UserActivityProps = PageProps & {
   user?: AdminUser;
   reservations?: Reservation[];
   rooms?: AdminRoom[];
   onBack?: () => void;
 };
 
-export default function UserActivity(properties: Props = {}) {
+export default function UserActivity(properties: UserActivityProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -23,16 +25,19 @@ export default function UserActivity(properties: Props = {}) {
     onBack,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = userActivityText[language];
   const now = useNow();
-  const number = new Intl.NumberFormat(overviewLocales[language]);
-  const percent = new Intl.NumberFormat(overviewLocales[language], {
+  const number = new Intl.NumberFormat(locales[language]);
+  const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
     maximumFractionDigits: 1,
   });
+  // API M4: GET /bookings?userId=:id -> response.items; load all relevant pages for totals.
+  // API missing (M5): user activity summary; map past confirmed sessions to completed.
   const bookings = reservations.filter((booking) => booking.userId === user.id);
-  const recent = bookings.filter((booking) => {
+  const recent = bookings.filter((booking) =>
+  {
     const startsAt = new Date(booking.startsAt).getTime();
     return startsAt >= now - 30 * 86400000 && startsAt <= now;
   });
@@ -41,12 +46,14 @@ export default function UserActivity(properties: Props = {}) {
   const upcoming = bookings.filter(
     (booking) => booking.status === 'confirmed' && new Date(booking.startsAt).getTime() > now,
   ).length;
-  const weeks = Array.from({ length: 4 }, (_, index) => {
+  const weeks = Array.from({ length: 4 }, (_, index) =>
+  {
     const start = now - (4 - index) * 7 * 86400000;
     const end = start + 7 * 86400000;
     return {
       label: `${text.week} ${number.format(index + 1)}`,
-      value: completed.filter((booking) => {
+      value: completed.filter((booking) =>
+      {
         const time = new Date(booking.startsAt).getTime();
         return time >= start && time < end;
       }).length,
@@ -63,6 +70,9 @@ export default function UserActivity(properties: Props = {}) {
     secondBooking.startsAt.localeCompare(firstBooking.startsAt),
   );
 
+  let cancellationRate = 0;
+  if (recent.length > 0) cancellationRate = cancellations / recent.length;
+
   return (
     <AdminLayout
       activePage="users"
@@ -73,7 +83,7 @@ export default function UserActivity(properties: Props = {}) {
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
       actions={
-        <Button variant="secondary" disabled={!onBack} onClick={onBack}>
+        <Button variant="outline-secondary" disabled={!onBack} onClick={onBack}>
           {text.cancel}
         </Button>
       }
@@ -89,7 +99,7 @@ export default function UserActivity(properties: Props = {}) {
         <div className="col-12 col-md-4">
           <StatCard
             label={text.cancellationRate}
-            value={percent.format(recent.length ? cancellations / recent.length : 0)}
+            value={percent.format(cancellationRate)}
             hint={text.last30Days}
           />
         </div>
@@ -109,7 +119,7 @@ export default function UserActivity(properties: Props = {}) {
                 <BarChart
                   title={text.weeklyPattern}
                   items={weeks}
-                  highlightIndex={3}
+                  activeIndex={3}
                   formatValue={(value) => number.format(value)}
                 />
               </Card>
@@ -149,7 +159,11 @@ export default function UserActivity(properties: Props = {}) {
                   key: 'room',
                   header: text.room,
                   render: (booking) =>
-                    rooms.find((room) => room.id === booking.roomId)?.name ?? '—',
+                  {
+                    const room = rooms.find((room) => room.id === booking.roomId);
+                    if (!room) return '—';
+                    return room.name;
+                  },
                 },
                 { key: 'status', header: text.status, render: (booking) => text[booking.status] },
               ]}

@@ -1,7 +1,9 @@
-import { BarChart, Button, Card, EmptyState, Icon, StatCard } from '../../components';
-import { overviewLocales, overviewText } from '../../i18n/overview';
+import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
+import { overviewText } from '../../i18n/admin/overview';
+import { locales } from '../../i18n/languages';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage, dateKey } from './adminHelpers';
+import { dateKey } from './adminHelpers';
 import { getOverviewPreviewData } from './adminData';
 import type { OverviewData } from './adminData';
 
@@ -14,7 +16,8 @@ type OverviewProps = PageProps & {
   onReviewRequests?: () => void;
 };
 
-export default function Overview(properties: OverviewProps = {}) {
+export default function Overview(properties: OverviewProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -23,11 +26,16 @@ export default function Overview(properties: OverviewProps = {}) {
     ...page
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const summary = data ?? getOverviewPreviewData(language);
-  const preview = page.preview ?? data === undefined;
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  // API missing (M4/M5): overview totals, weekly bookings and upcoming sessions.
+  // Agree the endpoint and response before replacing this preview.
+  let summary = data;
+  if (!summary) summary = getOverviewPreviewData(language);
+
+  let preview = page.preview;
+  if (preview === undefined) preview = data === undefined;
   const text = overviewText[language];
-  const locale = overviewLocales[language];
+  const locale = locales[language];
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {
     timeZone: timezone,
@@ -82,16 +90,30 @@ export default function Overview(properties: OverviewProps = {}) {
   const firstDay = summary.dailyBookings[0];
   const lastDay = summary.dailyBookings.at(-1);
 
-  const period =
-    firstDay && lastDay
-      ? `${shortDate.format(new Date(firstDay.date))} – ${shortDate.format(new Date(lastDay.date))}`
-      : '';
+  let period = '';
+  if (firstDay && lastDay) {
+    const start = shortDate.format(new Date(firstDay.date));
+    const end = shortDate.format(new Date(lastDay.date));
+    period = `${start} – ${end}`;
+  }
   const description = [date.format(new Date(summary.date)), text.allRooms, period]
     .filter(Boolean)
     .join(' · ');
   const currentDayIndex = summary.dailyBookings.findIndex(
     (item) => dateKey(item.date) === dateKey(summary.date),
   );
+
+  let bannerMessage = text.noPending;
+  if (summary.pendingApplications > 0) {
+    bannerMessage = countText(text.pendingMessage, summary.pendingApplications);
+  }
+
+  let noteTitle = text.updatedTitle;
+  let noteDescription = text.updatedDescription;
+  if (preview) {
+    noteTitle = text.previewTitle;
+    noteDescription = text.previewDescription;
+  }
 
   return (
     <AdminLayout
@@ -106,38 +128,41 @@ export default function Overview(properties: OverviewProps = {}) {
       loadingLabel={text.loading}
       errorTitle={text.errorTitle}
       note={
-        <p className="preview-note" role="status">
-          <strong>{preview ? text.previewTitle : text.updatedTitle}</strong>
-          {preview ? text.previewDescription : text.updatedDescription}
+        <p className="preview-note">
+          <strong>{noteTitle}</strong>
+          {noteDescription}
         </p>
       }
     >
-      <Card className="card-dark overview-banner">
-        <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
-          <div className="d-flex align-items-center gap-3">
-            <Icon name="people" size={24} />
+      <div style={{ marginTop: 22 }}>
+        <Card className="card-dark">
+          <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+            <div className="d-flex align-items-center gap-3">
+              <i className="bi bi-people" style={{ fontSize: 24 }} aria-hidden="true" />
+              <div>
+                <p className="fw-semibold fs-6 mb-0">{bannerMessage}</p>
+                <small
+                  className="d-block mt-1"
+                  style={{ color: 'var(--color-sidebar-text)', fontSize: 12 }}
+                >
+                  {text.operations}
+                </small>
+              </div>
+            </div>
             <div>
-              <p className="fw-semibold mb-0">
-                {summary.pendingApplications > 0
-                  ? countText(text.pendingMessage, summary.pendingApplications)
-                  : text.noPending}
-              </p>
-              <small>{text.operations}</small>
+              <Button
+                disabled={!onReviewRequests || summary.pendingApplications === 0}
+                onClick={onReviewRequests}
+              >
+                {text.reviewRequests}
+              </Button>
+              {!onReviewRequests && (
+                <p className="small opacity-75 mb-0 mt-2">{text.reviewUnavailable}</p>
+              )}
             </div>
           </div>
-          <div>
-            <Button
-              disabled={!onReviewRequests || summary.pendingApplications === 0}
-              onClick={onReviewRequests}
-            >
-              {text.reviewRequests}
-            </Button>
-            {!onReviewRequests && (
-              <p className="small opacity-75 mb-0 mt-2">{text.reviewUnavailable}</p>
-            )}
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <div className="row g-3 mt-1 overview-metrics">
         {metrics.map((metric) => (
@@ -155,7 +180,7 @@ export default function Overview(properties: OverviewProps = {}) {
               badge={preview ? text.preview : undefined}
               emptyMessage={text.noActivity}
               formatValue={(value) => number.format(value)}
-              highlightIndex={currentDayIndex < 0 ? undefined : currentDayIndex}
+              activeIndex={currentDayIndex < 0 ? undefined : currentDayIndex}
               items={summary.dailyBookings.map((item) => ({
                 label: day.format(new Date(item.date)),
                 value: item.value,

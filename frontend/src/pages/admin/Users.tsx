@@ -1,35 +1,26 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Avatar,
-  Button,
-  Card,
-  Icon,
-  Input,
-  Select,
-  StatusBadge,
-  Table,
-} from '../../components';
-import { adminText } from '../../i18n/admin';
+import { Alert, Button, Card, Input, Select, Table } from '../../components';
+import { usersText } from '../../i18n/admin/users';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useAdminLanguage } from './adminHelpers';
 import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
 
-type Props = PageProps & {
+type UsersProps = PageProps & {
   users?: AdminUser[];
   onCreate?: () => void;
   onEdit?: (user: AdminUser) => void;
   onActivity?: (user: AdminUser) => void;
 };
-const badges = {
-  pending: 'Pending',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  suspended: 'Suspended',
+const statusColors = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+  suspended: 'danger',
 } as const;
 
-export default function Users(properties: Props = {}) {
+export default function Users(properties: UsersProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -40,15 +31,21 @@ export default function Users(properties: Props = {}) {
     ...pageProps
   } = properties;
 
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = usersText[language];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [role, setRole] = useState('');
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const searchText = query.trim().toLocaleLowerCase(language);
-  const filtered = (users ?? previewUsers).filter((user) => {
+  // API M3: GET /admin/users -> response.users; search, filters and pagination are local.
+  // Map backend uppercase roles/statuses to the lowercase UI values.
+  let userList = users;
+  if (!userList) userList = previewUsers;
+
+  const filtered = userList.filter((user) =>
+  {
     const matchesStatus = status === '' || user.status === status;
     const matchesRole = role === '' || user.role === role;
     const userText = `${user.name} ${user.email}`.toLocaleLowerCase(language);
@@ -57,10 +54,9 @@ export default function Users(properties: Props = {}) {
     return matchesStatus && matchesRole && matchesSearch;
   });
 
-  filtered.sort((firstUser, secondUser) => {
-    if (sort === 'name') {
-      return firstUser.name.localeCompare(secondUser.name, language);
-    }
+  filtered.sort((firstUser, secondUser) =>
+  {
+    if (sort === 'name') return firstUser.name.localeCompare(secondUser.name, language);
 
     return secondUser.createdAt.localeCompare(firstUser.createdAt);
   });
@@ -68,17 +64,21 @@ export default function Users(properties: Props = {}) {
   const currentPage = Math.min(page, Math.max(1, totalPages));
   const rows = filtered.slice((currentPage - 1) * 5, currentPage * 5);
   const number = new Intl.NumberFormat(language);
+  let firstResult = 0;
+  if (rows.length > 0) firstResult = (currentPage - 1) * 5 + 1;
+
   const showing = text.showing
-    .replace('{from}', number.format(rows.length ? (currentPage - 1) * 5 + 1 : 0))
+    .replace('{from}', number.format(firstResult))
     .replace('{to}', number.format(Math.min(currentPage * 5, filtered.length)))
     .replace('{count}', number.format(filtered.length));
 
-  function actions(user: AdminUser) {
+  function actions(user: AdminUser)
+  {
     return (
       <div className="d-flex flex-wrap gap-3">
         <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(user)}>
           {text.edit}
-          <Icon name="arrow" size={13} />
+          <i className="bi bi-arrow-right" style={{ fontSize: 13 }} aria-hidden="true" />
         </Button>
         {onActivity && (
           <Button variant="link" onClick={() => onActivity(user)}>
@@ -100,7 +100,7 @@ export default function Users(properties: Props = {}) {
       preview={pageProps.preview ?? users === undefined}
       actions={
         <Button disabled={!onCreate} onClick={onCreate}>
-          <Icon name="plus" size={15} />
+          <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
           {text.createUser}
         </Button>
       }
@@ -114,7 +114,8 @@ export default function Users(properties: Props = {}) {
               label={text.search}
               placeholder={text.searchHint}
               value={query}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setQuery(event.target.value);
                 setPage(1);
               }}
@@ -125,7 +126,8 @@ export default function Users(properties: Props = {}) {
               id="users-status"
               label={text.status}
               value={status}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setStatus(event.target.value);
                 setPage(1);
               }}
@@ -143,7 +145,8 @@ export default function Users(properties: Props = {}) {
               id="users-role"
               label={text.role}
               value={role}
-              onChange={(event) => {
+              onChange={(event) =>
+              {
                 setRole(event.target.value);
                 setPage(1);
               }}
@@ -161,24 +164,6 @@ export default function Users(properties: Props = {}) {
           rows={rows}
           getRowKey={(user) => user.id}
           emptyMessage={text.noResults}
-          mobileRender={(user) => (
-            <article className="mobile-record">
-              <Avatar name={user.name} size={30} />
-              <div className="mobile-record-info">
-                <h3>
-                  <bdi>{user.name}</bdi>
-                </h3>
-                <p className="text-secondary">
-                  <bdi>{user.email}</bdi>
-                </p>
-                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                  <StatusBadge variant={badges[user.status]}>{text[user.status]}</StatusBadge>
-                  <small>{text[user.role]}</small>
-                </div>
-                {actions(user)}
-              </div>
-            </article>
-          )}
           columns={[
             {
               key: 'name',
@@ -203,7 +188,9 @@ export default function Users(properties: Props = {}) {
               key: 'status',
               header: text.status,
               render: (user) => (
-                <StatusBadge variant={badges[user.status]}>{text[user.status]}</StatusBadge>
+                <span className={`badge text-bg-${statusColors[user.status]}`}>
+                  {text[user.status]}
+                </span>
               ),
             },
             {
@@ -220,7 +207,8 @@ export default function Users(properties: Props = {}) {
           id="users-sort"
           label={text.sort}
           value={sort}
-          onChange={(event) => {
+          onChange={(event) =>
+          {
             setSort(event.target.value);
             setPage(1);
           }}
@@ -229,7 +217,7 @@ export default function Users(properties: Props = {}) {
           <option value="date">{text.submitted}</option>
         </Select>
         {totalPages > 1 && (
-          <nav aria-label={text.users}>
+          <nav aria-label={text.page}>
             <ul className="pagination flex-wrap gap-1 mb-0">
               <li className="page-item">
                 <button
@@ -242,7 +230,7 @@ export default function Users(properties: Props = {}) {
                 </button>
               </li>
               <li className="page-item">
-                <span className="page-link" aria-current="page">
+                <span className="page-link">
                   {text.page} {number.format(currentPage)} / {number.format(totalPages)}
                 </span>
               </li>

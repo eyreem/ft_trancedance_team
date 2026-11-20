@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Alert, Button, Card, ConfirmDialog, Input, Select } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { userFormText } from '../../i18n/admin/userForm';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminUser, UserInput } from './adminData';
-import { useAdminLanguage } from './adminHelpers';
 
-type Props = PageProps & {
+type UserFormProps = PageProps & {
   user?: AdminUser;
   onBack?: () => void;
   onActivity?: () => void;
@@ -14,7 +14,8 @@ type Props = PageProps & {
   onResetPassword?: (id: string) => void | Promise<void>;
 };
 
-export default function UserForm(properties: Props = {}) {
+export default function UserForm(properties: UserFormProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -26,8 +27,8 @@ export default function UserForm(properties: Props = {}) {
     onResetPassword,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = userFormText[language];
   const [values, setValues] = useState<UserInput>({
     name: user?.name ?? '',
     email: user?.email ?? '',
@@ -44,13 +45,15 @@ export default function UserForm(properties: Props = {}) {
     : values.role === 'admin';
   const valid = Boolean(values.name.trim() && values.email.trim());
 
-  async function save() {
-    if (busy || !onSave || !valid || (accessChanged && !reason.trim())) {
-      return;
-    }
+  async function save()
+  {
+    if (busy || !onSave || !valid || (accessChanged && !reason.trim())) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M3: POST /admin/users to create; PATCH /admin/users/:id to edit.
+      // Create requires email/password/role; name is not supported by the current backend.
+      // Change status separately: PATCH /admin/users/:id/status with { status }.
       await onSave(
         { ...values, name: values.name.trim(), email: values.email.trim() },
         reason.trim(),
@@ -64,27 +67,26 @@ export default function UserForm(properties: Props = {}) {
     }
   }
 
-  async function confirm() {
+  async function confirm()
+  {
     if (confirmation === 'save') {
       await save();
       return;
     }
-    if (busy || !user) {
-      return;
-    }
+    if (busy || !user) return;
     const canDelete = confirmation === 'delete' && onDelete && reason.trim();
     const canReset = confirmation === 'reset' && onResetPassword;
-    if (!canDelete && !canReset) {
-      return;
-    }
+    if (!canDelete && !canReset) return;
     setBusy(true);
     setActionError('');
     try {
       if (canDelete) {
+        // API M3: DELETE /admin/users/:id; deletion reason is not stored currently.
         await onDelete(user.id, reason.trim());
         setConfirmation(null);
         onBack?.();
       } else if (canReset) {
+        // API missing (M3): password reset; no endpoint is implemented yet.
         await onResetPassword(user.id);
         setResetSent(true);
         setConfirmation(null);
@@ -97,11 +99,8 @@ export default function UserForm(properties: Props = {}) {
   }
 
   let confirmationTitle = text.confirmChange;
-  if (confirmation === 'delete') {
-    confirmationTitle = text.deleteUser;
-  } else if (confirmation === 'reset') {
-    confirmationTitle = text.resetPassword;
-  }
+  if (confirmation === 'delete') confirmationTitle = text.deleteUser;
+  else if (confirmation === 'reset') confirmationTitle = text.resetPassword;
 
   return (
     <AdminLayout
@@ -113,13 +112,18 @@ export default function UserForm(properties: Props = {}) {
       description={text.usersDescription}
       actionError={actionError}
     >
-      {resetSent && <Alert variant="success">{text.requestSent}</Alert>}
+      {resetSent && (
+        <Alert variant="success" role="status">
+          {text.requestSent}
+        </Alert>
+      )}
       <div className="row g-3">
         <div className="col-12 col-lg-8">
           <Card>
             <h2 className="h5">{text.userDetails}</h2>
             <form
-              onSubmit={(event) => {
+              onSubmit={(event) =>
+              {
                 event.preventDefault();
                 if (accessChanged) {
                   setReason('');
@@ -189,7 +193,7 @@ export default function UserForm(properties: Props = {}) {
                   <Button type="submit" loading={busy} disabled={!onSave || !valid}>
                     {text.save}
                   </Button>
-                  <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
+                  <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -202,14 +206,19 @@ export default function UserForm(properties: Props = {}) {
             <h2 className="h5">{text.userActions}</h2>
             {user ? (
               <div className="d-grid gap-2">
-                <Button variant="secondary" disabled={!onActivity || busy} onClick={onActivity}>
+                <Button
+                  variant="outline-secondary"
+                  disabled={!onActivity || busy}
+                  onClick={onActivity}
+                >
                   {text.viewActivity}
                 </Button>
                 {user.status !== 'suspended' && (
                   <Button
-                    variant="secondary"
+                    variant="outline-secondary"
                     disabled={!onSave || busy}
-                    onClick={() => {
+                    onClick={() =>
+                    {
                       setValues({ ...values, status: 'suspended' });
                       setReason('');
                       setConfirmation('save');
@@ -219,7 +228,7 @@ export default function UserForm(properties: Props = {}) {
                   </Button>
                 )}
                 <Button
-                  variant="secondary"
+                  variant="outline-secondary"
                   disabled={!onResetPassword || busy}
                   onClick={() => setConfirmation('reset')}
                 >
@@ -228,7 +237,8 @@ export default function UserForm(properties: Props = {}) {
                 <Button
                   variant="danger"
                   disabled={!onDelete || busy}
-                  onClick={() => {
+                  onClick={() =>
+                  {
                     setReason('');
                     setConfirmation('delete');
                   }}
@@ -263,7 +273,11 @@ export default function UserForm(properties: Props = {}) {
             onChange={(event) => setReason(event.target.value)}
           />
         )}
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
       </ConfirmDialog>
     </AdminLayout>
   );

@@ -7,15 +7,14 @@ import {
   ConfirmDialog,
   Input,
   Select,
-  StatusBadge,
   Textarea,
 } from '../../components';
-import { adminText } from '../../i18n/admin';
+import { roomFormText } from '../../i18n/admin/roomForm';
+import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomInput } from './adminData';
-import { useAdminLanguage } from './adminHelpers';
 
-type Props = PageProps & {
+type RoomFormProps = PageProps & {
   room?: AdminRoom;
   onBack?: () => void;
   onSave?: (values: RoomInput) => void | Promise<void>;
@@ -31,7 +30,8 @@ const equipmentLabels = {
   Projector: 'projector',
 } as const;
 
-export default function RoomForm(properties: Props = {}) {
+export default function RoomForm(properties: RoomFormProps = {})
+{
   const {
     language: providedLanguage,
     onLanguageChange,
@@ -43,8 +43,8 @@ export default function RoomForm(properties: Props = {}) {
     onDelete,
     ...page
   } = properties;
-  const { language, setLanguage } = useAdminLanguage(providedLanguage, onLanguageChange);
-  const text = adminText[language];
+  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const text = roomFormText[language];
   const [name, setName] = useState(room?.name ?? '');
   const [location, setLocation] = useState(room?.location ?? '');
   const [capacity, setCapacity] = useState(String(room?.capacity ?? 4));
@@ -62,10 +62,9 @@ export default function RoomForm(properties: Props = {}) {
     Number(capacity) > 0;
   const options = [...new Set([...Object.keys(equipmentLabels), ...equipment])];
 
-  async function save() {
-    if (busy || !onSave || !valid) {
-      return;
-    }
+  async function save()
+  {
+    if (busy || !onSave || !valid) return;
     const values: RoomInput = {
       name: name.trim(),
       location: location.trim(),
@@ -79,6 +78,8 @@ export default function RoomForm(properties: Props = {}) {
     setBusy(true);
     setActionError('');
     try {
+      // API M4: POST /rooms to create; PATCH /rooms/:id to edit.
+      // Send name/type/capacity/location/active/equipment; description/image are not supported.
       await onSave(values);
       onBack?.();
     } catch {
@@ -88,13 +89,13 @@ export default function RoomForm(properties: Props = {}) {
     }
   }
 
-  async function remove() {
-    if (busy || !room || !onDelete || !reason.trim()) {
-      return;
-    }
+  async function remove()
+  {
+    if (busy || !room || !onDelete || !reason.trim()) return;
     setBusy(true);
     setActionError('');
     try {
+      // API M4: DELETE /rooms/:id only disables a room; agree this button's meaning first.
       await onDelete(room, reason.trim());
       setDeleting(false);
       onBack?.();
@@ -120,7 +121,8 @@ export default function RoomForm(properties: Props = {}) {
           <Card>
             <h2 className="h5 mb-4">{text.roomInformation}</h2>
             <form
-              onSubmit={(event) => {
+              onSubmit={(event) =>
+              {
                 event.preventDefault();
                 void save();
               }}
@@ -206,7 +208,7 @@ export default function RoomForm(properties: Props = {}) {
                   <Button type="submit" loading={busy} disabled={!onSave || !valid}>
                     {text.save}
                   </Button>
-                  <Button variant="secondary" disabled={!onBack || busy} onClick={onBack}>
+                  <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -218,9 +220,9 @@ export default function RoomForm(properties: Props = {}) {
           {room && (
             <Card>
               <h2 className="h5">{text.availability}</h2>
-              <StatusBadge variant={room.active ? 'Active' : 'Disabled'}>
+              <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
                 {room.active ? text.active : text.disabled}
-              </StatusBadge>
+              </span>
               <p className="small text-secondary mt-2">{text.slotHint}</p>
               <Button
                 variant="soft"
@@ -237,7 +239,7 @@ export default function RoomForm(properties: Props = {}) {
             {room?.image && <img className="room-preview" src={room.image} alt={room.name} />}
             <Button
               className="w-100"
-              variant="secondary"
+              variant="outline-secondary"
               disabled={!room || !onFiles || busy}
               onClick={onFiles}
             >
@@ -248,7 +250,8 @@ export default function RoomForm(properties: Props = {}) {
                 className="w-100 mt-3"
                 variant="danger"
                 disabled={!onDelete || busy}
-                onClick={() => {
+                onClick={() =>
+                {
                   setReason('');
                   setDeleting(true);
                 }}
@@ -279,7 +282,11 @@ export default function RoomForm(properties: Props = {}) {
           required
           onChange={(event) => setReason(event.target.value)}
         />
-        {actionError && <Alert variant="danger">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
       </ConfirmDialog>
     </AdminLayout>
   );

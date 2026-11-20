@@ -64,12 +64,12 @@ export default function Login(properties: LoginProps = {}) {
 
       <div className="auth-preview-label">{text.authPreview}</div>
       {(error || submissionError) && (
-        <Alert variant="danger">
+        <Alert variant="danger" role="alert">
           <strong>{text.submissionErrorTitle}</strong>
           <p>{error || submissionError}</p>
         </Alert>
       )}
-      {previewSubmitted && <Alert variant="info">{text.loginPreviewResult}</Alert>}
+      {previewSubmitted && <Alert variant="info" role="status">{text.loginPreviewResult}</Alert>}
 
       <form className="auth-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>

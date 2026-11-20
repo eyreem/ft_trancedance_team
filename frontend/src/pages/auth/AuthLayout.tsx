@@ -35,7 +35,7 @@ export default function AuthLayout(properties: AuthLayoutProps) {
           {(['en', 'fr', 'ar'] as const).map((value) => (
             <Button
               key={value}
-              variant={language === value ? 'primary' : 'secondary'}
+              variant={language === value ? 'primary' : 'outline-secondary'}
               lang={value}
               aria-pressed={language === value}
               disabled={!onLanguageChange}

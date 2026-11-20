@@ -3,23 +3,15 @@ import type { ReactNode } from 'react';
 type AlertProps = {
   children: ReactNode;
   variant?: 'info' | 'success' | 'warning' | 'danger';
+  role?: 'alert' | 'status';
 };
 
-const variantClasses = {
-  info: 'alert-info',
-  success: 'alert-success',
-  warning: 'alert-warning',
-  danger: 'alert-danger',
-};
-
-export default function Alert(properties: AlertProps) {
-  const { children, variant = 'info' } = properties;
+export default function Alert(properties: AlertProps)
+{
+  const { children, variant = 'info', role } = properties;
 
   return (
-    <div
-      className={`alert ${variantClasses[variant]}`}
-      role={variant === 'danger' ? 'alert' : 'status'}
-    >
+    <div role={role} className={`alert alert-${variant}`}>
       {children}
     </div>
   );
