@@ -111,7 +111,8 @@ export type AdminNotification = {
   read: boolean;
 };
 
-function sampleTime(daysAgo: number, time: string) {
+function sampleTime(daysAgo: number, time: string)
+{
   const date = new Date(`2026-10-31T${time}:00Z`);
   date.setUTCDate(date.getUTCDate() - daysAgo);
   return date.toISOString();
@@ -302,7 +303,8 @@ export const previewNotifications: AdminNotification[] = [
   },
 ];
 
-export function getOverviewPreviewData(language: Language): OverviewData {
+export function getOverviewPreviewData(language: Language): OverviewData
+{
   const text = overviewText[language];
   return {
     date: '2026-10-31T12:00:00Z',

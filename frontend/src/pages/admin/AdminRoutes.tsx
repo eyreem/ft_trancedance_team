@@ -15,7 +15,8 @@ import UserForm from './UserForm';
 import Users from './Users';
 import { previewRooms, previewUsers } from './adminData';
 
-export default function AdminRoutes() {
+export default function AdminRoutes()
+{
   // API M3: GET /auth/me -> require ADMIN and APPROVED before showing admin routes.
   // Session API requests must send the cookie with credentials: 'include'.
   const navigate = useNavigate();
@@ -72,15 +73,14 @@ export default function AdminRoutes() {
   );
 }
 
-function UserPage({ activity = false }: { activity?: boolean }) {
+function UserPage({ activity = false }: { activity?: boolean })
+{
   const { userId } = useParams();
   const navigate = useNavigate();
   // API M3: GET /admin/users -> response.users; select the route userId. No GET-by-ID yet.
   const user = previewUsers.find((item) => item.id === userId);
 
-  if (!user) {
-    return <Navigate to="/admin/users" replace />;
-  }
+  if (!user) return <Navigate to="/admin/users" replace />;
 
   if (activity) {
     return (
@@ -99,24 +99,19 @@ function UserPage({ activity = false }: { activity?: boolean }) {
   );
 }
 
-function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' }) {
+function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' })
+{
   const { roomId } = useParams();
   const navigate = useNavigate();
   // API M4: GET /rooms/:id using roomId from the route; replace the preview lookup.
   const room = previewRooms.find((item) => item.id === roomId);
   const onBack = () => navigate('/admin/rooms');
 
-  if (!room) {
-    return <Navigate to="/admin/rooms" replace />;
-  }
+  if (!room) return <Navigate to="/admin/rooms" replace />;
 
-  if (view === 'files') {
-    return <RoomFiles key={room.id} room={room} preview onBack={onBack} />;
-  }
+  if (view === 'files') return <RoomFiles key={room.id} room={room} preview onBack={onBack} />;
 
-  if (view === 'disable') {
-    return <DisableRoom key={room.id} room={room} preview onBack={onBack} />;
-  }
+  if (view === 'disable') return <DisableRoom key={room.id} room={room} preview onBack={onBack} />;
 
   return (
     <RoomForm

@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Alert,
-  AppLayout,
-  Avatar,
-  Button,
-  Card,
-  Spinner,
-} from '../../components';
+import { Alert, AppLayout, Avatar, Button, Card, Spinner } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
@@ -44,7 +37,8 @@ type AdminLayoutProps = PageProps & {
   children: ReactNode;
 };
 
-export default function AdminLayout(properties: AdminLayoutProps) {
+export default function AdminLayout(properties: AdminLayoutProps)
+{
   const {
     activePage,
     language = 'en',
@@ -65,6 +59,31 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   } = properties;
 
   const text = adminLayoutText[language];
+
+  let direction: 'ltr' | 'rtl' = 'ltr';
+  if (language === 'ar') direction = 'rtl';
+
+  let connection = text.timezone;
+  if (preview) connection = text.previewStatus;
+
+  let currentLoadingLabel = loadingLabel;
+  if (currentLoadingLabel === undefined) currentLoadingLabel = text.loading;
+
+  let currentErrorTitle = errorTitle;
+  if (currentErrorTitle === undefined) currentErrorTitle = text.loadError;
+
+  let pageNote = note;
+  if (pageNote === undefined || pageNote === null) {
+    pageNote = null;
+    if (preview) {
+      pageNote = (
+        <p className="preview-note">
+          <strong>{text.preview}</strong>
+          {text.previewHint}
+        </p>
+      );
+    }
+  }
 
   const navigation: (NavigationItem & { id: AdminSection })[] = [
     {
@@ -132,13 +151,13 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   if (loading) {
     pageContent = (
       <Card>
-        <Spinner label={loadingLabel ?? text.loading} />
+        <Spinner label={currentLoadingLabel} />
       </Card>
     );
   } else if (error) {
     pageContent = (
       <Alert variant="danger" role="alert">
-        <h2 className="h6">{errorTitle ?? text.loadError}</h2>
+        <h2 className="h6">{currentErrorTitle}</h2>
         <p>{error}</p>
         {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
       </Alert>
@@ -146,15 +165,13 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   } else {
     pageContent = (
       <>
-        {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
+        {actionError && (
+          <Alert variant="danger" role="alert">
+            {actionError}
+          </Alert>
+        )}
         {children}
-        {note ??
-          (preview && (
-            <p className="preview-note">
-              <strong>{text.preview}</strong>
-              {text.previewHint}
-            </p>
-          ))}
+        {pageNote}
       </>
     );
   }
@@ -162,14 +179,14 @@ export default function AdminLayout(properties: AdminLayoutProps) {
   return (
     <AppLayout
       navigation={navigation}
-      direction={language === 'ar' ? 'rtl' : 'ltr'}
+      direction={direction}
       breadcrumb={`${text.campusWorkspace} / ${currentPage?.label}`}
       labels={{
         menu: text.menu,
         workspace: text.workspace,
         footer: text.footer,
         tools: text.tools,
-        connection: preview ? text.previewStatus : text.timezone,
+        connection,
       }}
       headerActions={
         <>
@@ -195,7 +212,7 @@ export default function AdminLayout(properties: AdminLayoutProps) {
         </>
       }
     >
-      <section id={`admin-${activePage}`} lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+      <section id={`admin-${activePage}`} lang={language} dir={direction}>
         <header className="mb-4">
           <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>
