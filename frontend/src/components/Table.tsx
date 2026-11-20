@@ -15,14 +15,9 @@ type TableProps<T> = {
   emptyMessage?: string;
 };
 
-export default function Table<T>(properties: TableProps<T>) {
-  const {
-    caption,
-    columns,
-    rows,
-    getRowKey,
-    emptyMessage = 'No results found.',
-  } = properties;
+export default function Table<T>(properties: TableProps<T>)
+{
+  const { caption, columns, rows, getRowKey, emptyMessage = 'No results found.' } = properties;
 
   return (
     <div className="table-responsive">

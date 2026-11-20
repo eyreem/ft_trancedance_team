@@ -8,7 +8,8 @@ type SelectProps = {
   onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
 };
 
-export default function Select(properties: SelectProps) {
+export default function Select(properties: SelectProps)
+{
   const { id, label, children, ...props } = properties;
 
   return (

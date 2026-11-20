@@ -11,7 +11,8 @@ type BarChartProps = {
   onSelect?: (index: number) => void;
 };
 
-export default function BarChart(properties: BarChartProps) {
+export default function BarChart(properties: BarChartProps)
+{
   const {
     title,
     items,
@@ -22,11 +23,13 @@ export default function BarChart(properties: BarChartProps) {
     onSelect,
   } = properties;
 
-  if (items.length === 0) {
-    return <EmptyState title={emptyMessage} />;
-  }
+  if (items.length === 0) return <EmptyState title={emptyMessage} />;
 
-  const values = items.map((item) => (Number.isFinite(item.value) ? Math.max(0, item.value) : 0));
+  const values = items.map((item) =>
+  {
+    if (!Number.isFinite(item.value)) return 0;
+    return Math.max(0, item.value);
+  });
   const max = Math.max(1, ...values);
 
   return (

@@ -6,7 +6,8 @@ type ButtonProps = ComponentPropsWithoutRef<'button'> & {
   loading?: boolean;
 };
 
-export default function Button(properties: ButtonProps) {
+export default function Button(properties: ButtonProps)
+{
   const {
     children,
     variant = 'primary',

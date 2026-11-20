@@ -14,7 +14,8 @@ type ConfirmDialogProps = {
   closeLabel?: string;
 };
 
-export default function ConfirmDialog(properties: ConfirmDialogProps) {
+export default function ConfirmDialog(properties: ConfirmDialogProps)
+{
   const {
     open,
     title,
@@ -30,16 +31,12 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
+  useEffect(() =>
+  {
     const dialog = ref.current;
-    if (!dialog) {
-      return;
-    }
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
   }, [open]);
 
   return (
@@ -47,11 +44,10 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
       ref={ref}
       className="bookit-modal"
       aria-labelledby={titleId}
-      onCancel={(event) => {
+      onCancel={(event) =>
+      {
         event.preventDefault();
-        if (!busy) {
-          onCancel();
-        }
+        if (!busy) onCancel();
       }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">

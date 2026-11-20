@@ -20,7 +20,8 @@ type SidebarProps = {
   };
 };
 
-export default function Sidebar(properties: SidebarProps) {
+export default function Sidebar(properties: SidebarProps)
+{
   const { items, homeHref, onSelect, labels } = properties;
 
   const groups = [
@@ -47,7 +48,11 @@ export default function Sidebar(properties: SidebarProps) {
                   <li key={item.href}>
                     <NavLink
                       to={item.href}
-                      className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+                      className={({ isActive }) =>
+                      {
+                        if (isActive) return 'sidebar-link active';
+                        return 'sidebar-link';
+                      }}
                       onClick={onSelect}
                     >
                       {item.icon}

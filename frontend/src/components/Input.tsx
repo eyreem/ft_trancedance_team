@@ -7,20 +7,47 @@ type InputProps = ComponentPropsWithoutRef<'input'> & {
   hint?: string;
 };
 
-export default function Input(properties: InputProps) {
+export default function Input(properties: InputProps)
+{
   const { id, label, type = 'text', error, hint, ...props } = properties;
-  const description = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
+  let description = '';
+  let inputClass = 'form-control';
+
+  if (hint) description = `${id}-hint`;
+
+  if (error) {
+    if (description) description += ' ';
+    description += `${id}-error`;
+    inputClass += ' is-invalid';
+  }
 
   return (
     <div>
-      <label htmlFor={id} className="form-label"> {label} </label>
+      <label htmlFor={id} className="form-label">
+        {label}
+      </label>
 
-      <input {...props} id={id} name={id} type={type} aria-invalid={error ? true : undefined} aria-describedby={description || undefined} className={`form-control ${error ? 'is-invalid' : ''}`} />
-     
-      {hint && <div id={`${id}-hint`} className="form-text">{hint}</div>}
-     
-      {error && <div id={`${id}-error`} className="invalid-feedback" role="alert">{error}</div>}
-    
+      <input
+        {...props}
+        id={id}
+        name={id}
+        type={type}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={description || undefined}
+        className={inputClass}
+      />
+
+      {hint && (
+        <div id={`${id}-hint`} className="form-text">
+          {hint}
+        </div>
+      )}
+
+      {error && (
+        <div id={`${id}-error`} className="invalid-feedback" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

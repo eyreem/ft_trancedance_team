@@ -19,23 +19,22 @@ type AppLayoutProps = {
   };
 };
 
-export default function AppLayout(properties: AppLayoutProps) {
-  const {
-    children,
-    navigation,
-    headerActions,
-    breadcrumb,
-    direction = 'ltr',
-    labels,
-  } = properties;
+export default function AppLayout(properties: AppLayoutProps)
+{
+  const { children, navigation, headerActions, breadcrumb, direction = 'ltr', labels } = properties;
   const [menuOpen, setMenuOpen] = useState(false);
-  const homeHref = navigation[0]?.href ?? '/';
+  let homeHref = '/';
+  let headerClass = 'bookit-header';
+  let sidebarClass = 'layout-sidebar';
 
+  if (navigation.length > 0) homeHref = navigation[0].href;
+  if (breadcrumb) headerClass += ' has-breadcrumb';
+  if (menuOpen) sidebarClass += ' is-open';
 
   return (
     <div className="app-layout" dir={direction}>
       <div className="layout-header">
-        <header className={`bookit-header ${breadcrumb ? 'has-breadcrumb' : ''}`}>
+        <header className={headerClass}>
           <div className="header-brand">
             <Brand href={homeHref} onClick={() => setMenuOpen(false)} />
           </div>
@@ -53,7 +52,7 @@ export default function AppLayout(properties: AppLayoutProps) {
           </button>
         </header>
       </div>
-      <aside className={`layout-sidebar ${menuOpen ? 'is-open' : ''}`}>
+      <aside className={sidebarClass}>
         <Sidebar
           items={navigation}
           homeHref={homeHref}

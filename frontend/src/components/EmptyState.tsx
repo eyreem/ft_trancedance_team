@@ -6,7 +6,8 @@ type EmptyStateProps = {
   action?: ReactNode;
 };
 
-export default function EmptyState(properties: EmptyStateProps) {
+export default function EmptyState(properties: EmptyStateProps)
+{
   const { title, description, action } = properties;
 
   return (

@@ -8,7 +8,8 @@ type TextareaProps = {
   required?: boolean;
 };
 
-export default function Textarea(properties: TextareaProps) {
+export default function Textarea(properties: TextareaProps)
+{
   const { id, label, ...props } = properties;
 
   return (

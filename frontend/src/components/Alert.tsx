@@ -6,8 +6,13 @@ type AlertProps = {
   role?: 'alert' | 'status';
 };
 
-export default function Alert(properties: AlertProps) {
+export default function Alert(properties: AlertProps)
+{
   const { children, variant = 'info', role } = properties;
 
-  return <div role={role} className={`alert alert-${variant}`}>{children}</div>;
+  return (
+    <div role={role} className={`alert alert-${variant}`}>
+      {children}
+    </div>
+  );
 }

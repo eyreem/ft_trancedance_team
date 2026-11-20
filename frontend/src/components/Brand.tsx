@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 
 type BrandProps = { href?: string; onClick?: () => void };
 
-export default function Brand(properties: BrandProps) {
+export default function Brand(properties: BrandProps)
+{
   const { href = '/', onClick } = properties;
   const content = (
     <>
