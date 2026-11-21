@@ -31,6 +31,11 @@ export class AvailabilityQueryDto {
 }
 
 export class BookingQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({ enum: ["study", "meeting"] })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(["study", "meeting"])
+  type?: "study" | "meeting";
+
   @ApiPropertyOptional({ format: "uuid" })
   @ValidateIf((_, v) => v !== undefined)
   @IsUUID()

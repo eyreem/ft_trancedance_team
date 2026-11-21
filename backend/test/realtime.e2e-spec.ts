@@ -1,3 +1,5 @@
+import { AuthService } from "../src/auth/auth.service.js";
+import { PrismaService } from "../src/prisma.service.js";
 import type { INestApplication } from "@nestjs/common";
 import { ExpressAdapter } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
@@ -27,6 +29,7 @@ describe("M5 Socket.IO lifecycle", () => {
     } = {},
   ) {
     const client = io(`${serverUrl}${options.namespace ?? ""}`, {
+      extraHeaders: { Cookie: "sid=test" },
       autoConnect: false,
       forceNew: true,
       transports: [options.polling ? "polling" : "websocket"],
@@ -92,7 +95,17 @@ describe("M5 Socket.IO lifecycle", () => {
     closed = false;
     const moduleRef = await Test.createTestingModule({
       imports: [RealtimeModule],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .overrideProvider(AuthService)
+      .useValue({
+        getUserBySessionToken: async () => ({
+          role: "STUDENT",
+          status: "APPROVED",
+        }),
+      })
+      .compile();
     app = moduleRef.createNestApplication(new ExpressAdapter(), {
       logger: false,
     });
@@ -231,7 +244,11 @@ describe("M5 Socket.IO lifecycle", () => {
       process.execPath,
       ["scripts/two-clients-demo.mjs"],
       {
-        env: { ...process.env, SOCKET_URL: serverUrl },
+        env: {
+          ...process.env,
+          SOCKET_COOKIE: "sid=test",
+          SOCKET_URL: serverUrl,
+        },
         timeout: 10000,
       },
     );
@@ -257,7 +274,11 @@ describe("M5 Socket.IO lifecycle", () => {
     closed = true;
     await expect(
       runFile(process.execPath, ["scripts/two-clients-demo.mjs"], {
-        env: { ...process.env, SOCKET_URL: serverUrl },
+        env: {
+          ...process.env,
+          SOCKET_COOKIE: "sid=test",
+          SOCKET_URL: serverUrl,
+        },
         timeout: 10000,
       }),
     ).rejects.toMatchObject({

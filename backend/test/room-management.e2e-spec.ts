@@ -1,3 +1,4 @@
+import { CampusChanges } from "../src/bookings/campus-changes.js";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
@@ -63,6 +64,40 @@ describe("M4 room management and data transfers", () => {
       .send({ active: true })
       .expect(200);
     expect(await prisma.room.count()).toBe(1);
+  });
+
+  it("publishes room changes only for successful writes", async () => {
+    const receive = vi.fn();
+    const subscription = app.get(CampusChanges).changes.subscribe(receive);
+    const http = app.getHttpServer();
+    try {
+      const room = await request(http)
+        .post("/rooms")
+        .set("Cookie", admin.cookie)
+        .send(roomData)
+        .expect(201);
+      const roomId: string = room.body.id;
+      await request(http)
+        .patch(`/rooms/${roomId}`)
+        .set("Cookie", admin.cookie)
+        .send({ capacity: 8 })
+        .expect(200);
+      await request(http)
+        .post("/rooms/import")
+        .set("Cookie", admin.cookie)
+        .send([{ ...roomData, id: roomId }, {}])
+        .expect(400);
+      await request(http)
+        .post("/rooms/import")
+        .set("Cookie", admin.cookie)
+        .send([{ ...roomData, id: roomId }])
+        .expect(201);
+      expect(receive.mock.calls).toEqual(
+        Array(3).fill([{ kind: "room.changed", roomId }]),
+      );
+    } finally {
+      subscription.unsubscribe();
+    }
   });
 
   it("blocks student administration and transfers", async () => {
@@ -226,7 +261,10 @@ describe("M4 room management and data transfers", () => {
       .set("Cookie", admin.cookie)
       .expect(200);
     expect(exported.headers["content-disposition"]).toContain("rooms.csv");
-    const rows = parse(exported.text, { columns: true, bom: true });
+    const rows = parse<Record<string, string>>(exported.text, {
+      columns: true,
+      bom: true,
+    });
     expect(rows[0].active).toBe("false");
     expect(rows[0].name).toBe(room.name);
     await request(app.getHttpServer())
@@ -286,8 +324,11 @@ describe("M4 room management and data transfers", () => {
       .get("/rooms/export?format=csv")
       .set("Cookie", admin.cookie)
       .expect(200);
-    expect(parse(exported.text, { columns: true, bom: true })[0].name).toBe(
-      "'=1+1",
-    );
+    expect(
+      parse<Record<string, string>>(exported.text, {
+        columns: true,
+        bom: true,
+      })[0].name,
+    ).toBe("'=1+1");
   });
 });

@@ -190,7 +190,7 @@ describe("M4 rooms and PostgreSQL (e2e)", () => {
 
   it("publishes room response schemas in OpenAPI", async () => {
     const response = await request(app.getHttpServer())
-      .get("/api-json")
+      .get("/api/docs-json")
       .expect(200);
     expect(
       response.body.paths["/rooms"].get.responses["200"].content[

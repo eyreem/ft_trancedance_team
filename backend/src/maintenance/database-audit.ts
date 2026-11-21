@@ -59,15 +59,15 @@ const rules = [
       "Booking start is not within 14 days after its creation timestamp",
     rows: Prisma.sql`
       SELECT "id" FROM "Booking"
-      WHERE "startsAt" <= "createdAt"
-         OR "startsAt" > "createdAt" + INTERVAL '336 hours'`,
+      WHERE "userId" IS NOT NULL AND ("startsAt" <= "createdAt"
+         OR "startsAt" > "createdAt" + INTERVAL '336 hours')`,
   },
   {
     code: "UPCOMING_BOOKING_LIMIT",
     description: "Booking owner has more than two future confirmed bookings",
     rows: Prisma.sql`
       SELECT "userId" AS "id" FROM "Booking"
-      WHERE "status" = 'confirmed' AND "startsAt" > CURRENT_TIMESTAMP
+      WHERE "userId" IS NOT NULL AND "status" = 'confirmed' AND "startsAt" > CURRENT_TIMESTAMP
       GROUP BY "userId" HAVING count(*) > 2`,
   },
 ];

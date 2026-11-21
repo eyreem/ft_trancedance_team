@@ -2,7 +2,8 @@ import { BookingsService } from "./bookings.service.js";
 
 describe("BookingsService", () => {
   it("rejects overlapping bookings before creating one", async () => {
-    const prisma = {
+    const tx = {
+      $queryRaw: vi.fn(),
       room: {
         findFirst: async () => ({
           id: "room-id",
@@ -17,11 +18,13 @@ describe("BookingsService", () => {
           throw new Error("create should not be called");
         },
       },
-    } as never;
+    };
+    const prisma = { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } as never;
     const service = new BookingsService(
       prisma,
       {} as never,
       { now: () => new Date() } as never,
+      { publish: vi.fn() } as never,
     );
 
     await expect(
@@ -52,6 +55,7 @@ describe("BookingsService", () => {
       prisma,
       {} as never,
       { now: () => new Date() } as never,
+      { publish: vi.fn() } as never,
     );
 
     await expect(

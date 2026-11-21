@@ -1,3 +1,4 @@
+import LiveRoomAvailability from './pages/student/LiveRoomAvailability';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import AdminRoutes from './pages/admin/AdminRoutes';
@@ -386,7 +387,24 @@ export default function App() {
         <Login
           loading={page.state === 'loading'}
           error={page.state === 'error' ? 'Preview error: sign-in is unavailable.' : undefined}
-          preview
+          preview={Boolean(page.state)}
+          onSubmit={page.state ? undefined : async (values) => {
+            const response = await fetch('/campus-api/auth/login', {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+              const statusPages: Record<string, AccountStatusKind> = {
+                ACCOUNT_PENDING: 'pending', ACCOUNT_SUSPENDED: 'suspended', ACCOUNT_REJECTED: 'rejected',
+              };
+              if (statusPages[result.code]) navigate('#preview/account/' + statusPages[result.code]);
+              else throw new Error('Sign-in failed');
+              return;
+            }
+            if (result.role === 'ADMIN') routerNavigate('/admin/overview');
+            else navigate('#rooms');
+          }}
         />
       );
     }
@@ -470,6 +488,9 @@ export default function App() {
   }
 
   if (page.roomId !== undefined) {
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(page.roomId)) {
+      return <LiveRoomAvailability roomId={page.roomId} onNavigate={navigateStudent} />;
+    }
     return (
       <RoomDetails
         key={page.roomId}

@@ -19,6 +19,7 @@ enum UserStatus {
 }
 
 model User {
+  uploads RoomFile[]
   id           String     @id @default(uuid())
   email        String     @unique
   passwordHash String
@@ -75,6 +76,7 @@ enum RoomType {
 }
 
 model Room {
+  files RoomFile[]
   id       String   @id @default(uuid())
   name     String
   type     RoomType
@@ -109,4 +111,19 @@ model Booking {
   // The partial unique confirmed-slot index is defined in the SQL migration.
   @@index([roomId, startsAt])
   @@index([userId, status, startsAt])
+}
+
+model RoomFile {
+  id         String   @id @default(uuid())
+  roomId     String
+  uploadedBy String?
+  name       String
+  type       String
+  size       Int
+  content    Bytes
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  uploader   User?    @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt])
 }

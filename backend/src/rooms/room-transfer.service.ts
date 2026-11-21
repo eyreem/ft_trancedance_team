@@ -1,3 +1,4 @@
+import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
@@ -24,7 +25,10 @@ export const MAX_IMPORT_BYTES = 1024 * 1024;
 
 @Injectable()
 export class RoomTransferService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: CampusChanges,
+  ) {}
 
   async importRooms(payload: unknown, file?: Express.Multer.File) {
     let records: unknown;
@@ -124,6 +128,8 @@ export class RoomTransferService {
       },
       { maxWait: 10_000, timeout: 15_000 },
     );
+    for (const room of rooms)
+      this.events.publish({ kind: "room.changed", roomId: room.id });
     return { imported: rooms.length, rooms };
   }
 

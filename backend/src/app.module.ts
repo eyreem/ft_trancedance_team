@@ -1,3 +1,4 @@
+import { CampusChangesModule } from "./bookings/campus-changes.js";
 import { BookingsController } from "./bookings/bookings.controller.js";
 import { BookingsService } from "./bookings/bookings.service.js";
 import { Clock } from "./bookings/clock.service.js";
@@ -7,14 +8,12 @@ import { createObserveModule } from "@nestjs/observe";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { AuthController } from "./auth/auth.controller.js";
-import { AuthService } from "./auth/auth.service.js";
 import { PrismaModule } from "./prisma.module.js";
 import { AccountStatusGuard } from "./auth/account-status.guard.js";
 import { RolesGuard } from "./auth/roles.guard.js";
 import { SessionGuard } from "./auth/session.guard.js";
 import { AdminController } from "./auth/admin.controller.js";
 import { NotificationsController } from "./notifications/notifications.controller.js";
-import { NotificationsService } from "./notifications/notifications.service.js";
 import { ApiKeysController } from "./api-keys/api-keys.controller.js";
 import { ApiKeysService } from "./api-keys/api-keys.service.js";
 import { ApiKeyGuard } from "./api-keys/api-key.guard.js";
@@ -24,13 +23,19 @@ import { RoomsService } from "./rooms/rooms.service.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
 import { ApiKeyRateLimitService } from "./api-keys/rate-limit.service.js";
 import { PublicApiController } from "./public-api/public-api.controller.js";
+import { AuthModule } from "./auth/auth.module.js";
+import { RoomFilesController } from "./files/room-files.controller.js";
+import { AnalyticsController } from "./analytics/analytics.controller.js";
+import { AnalyticsService } from "./analytics/analytics.service.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
+    CampusChangesModule,
     PrismaModule,
     RealtimeModule,
+    AuthModule,
     // Monitoring is optional; local development needs no external account.
     ...(process.env.OBSERVE_APP_KEY && process.env.OBSERVE_APP_SECRET
       ? [
@@ -43,6 +48,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       : []),
   ],
   controllers: [
+    RoomFilesController,
+    AnalyticsController,
     BookingsController,
     AppController,
     AuthController,
@@ -54,15 +61,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PublicApiController,
   ],
   providers: [
+    AnalyticsService,
     BookingsService,
     Clock,
     RoomTransferService,
     AppService,
-    AuthService,
     SessionGuard,
     RolesGuard,
     AccountStatusGuard,
-    NotificationsService,
     ApiKeysService,
     ApiKeyGuard,
     RoomsService,
