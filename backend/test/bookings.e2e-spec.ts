@@ -1,3 +1,5 @@
+import { BookingsService } from "../src/bookings/bookings.service.js";
+import { CampusChanges } from "../src/bookings/campus-changes.js";
 import { Test } from "@nestjs/testing";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
@@ -64,6 +66,28 @@ describe("M4 bookings, permissions and concurrency", () => {
       endsAt: "2026-11-16T11:00:00.000Z",
     });
     expect(await prisma.booking.count()).toBe(1);
+  });
+
+  it("publishes committed bookings and cancellations exactly once", async () => {
+    const receive = vi.fn();
+    const subscription = app.get(CampusChanges).changes.subscribe(receive);
+    try {
+      const created = await book(student.cookie).expect(201);
+      const bookingId: string = created.body.id;
+      await book(other.cookie).expect(409);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await request(app.getHttpServer())
+          .patch(`/bookings/${bookingId}/cancel`)
+          .set("Cookie", student.cookie)
+          .expect(200);
+      }
+      expect(receive.mock.calls).toEqual([
+        [{ kind: "booking.created", bookingId, roomId }],
+        [{ kind: "booking.cancelled", bookingId, roomId }],
+      ]);
+    } finally {
+      subscription.unsubscribe();
+    }
   });
 
   it("requires an approved student and rejects caller-supplied ownership", async () => {
@@ -241,6 +265,36 @@ describe("M4 bookings, permissions and concurrency", () => {
       .set("Cookie", student.cookie)
       .expect(200);
     expect(past.body.total).toBe(1);
+  });
+
+  it("serializes overlapping API bookings and blocks every affected student slot", async () => {
+    const key = await prisma.apiKey.create({
+      data: { name: "test", keyHash: "test-key", scopes: [] },
+    });
+    const service = app.get(BookingsService);
+    const reserve = () => service.createForApiKey(key.id, {
+      roomId,
+      startTime: "2026-11-16T10:30:00Z",
+      endTime: "2026-11-16T11:15:00Z",
+    });
+    const results = await Promise.allSettled([reserve(), reserve()]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.find((result) => result.status === "rejected")).toMatchObject({
+      reason: { status: 409 },
+    });
+    await book(student.cookie).expect(409);
+    const { body } = await request(app.getHttpServer())
+      .get(`/rooms/${roomId}/availability?date=2026-11-16`)
+      .set("Cookie", student.cookie)
+      .expect(200);
+    expect(body.slots.filter((slot: { available: boolean }) => !slot.available)
+      .map((slot: { startsAt: string }) => slot.startsAt)).toEqual([
+      "2026-11-16T10:00:00.000Z", "2026-11-16T11:00:00.000Z",
+    ]);
+    await book(student.cookie, "2026-11-16T12:00:00Z").expect(201);
+    await expect(service.createForApiKey(key.id, {
+      roomId, startTime: "2026-11-16T12:30:00Z", endTime: "2026-11-16T13:30:00Z",
+    })).rejects.toMatchObject({ status: 409 });
   });
 
   it("reports occupied availability and releases it after cancellation", async () => {

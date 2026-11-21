@@ -1,3 +1,4 @@
+import { CampusChangesModule } from "./bookings/campus-changes.js";
 import { BookingsController } from "./bookings/bookings.controller.js";
 import { BookingsService } from "./bookings/bookings.service.js";
 import { Clock } from "./bookings/clock.service.js";
@@ -29,6 +30,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
+    CampusChangesModule,
     PrismaModule,
     RealtimeModule,
     // Monitoring is optional; local development needs no external account.

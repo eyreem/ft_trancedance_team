@@ -1,3 +1,4 @@
+import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
@@ -30,11 +31,12 @@ export class BookingsService {
     private readonly prisma: PrismaService,
     private readonly rooms: RoomsService,
     private readonly clock: Clock,
+    private readonly events: CampusChanges,
   ) {}
 
   async create(dto: CreateBookingDto, actor: AuthenticatedUser) {
     try {
-      return await this.prisma.$transaction(
+      const booking = await this.prisma.$transaction(
         async (tx) => {
           // Serialize this student's requests before counting their bookings.
           // Always lock the user first, then the room, to keep lock ordering clear.
@@ -75,17 +77,27 @@ export class BookingsService {
               "At most two upcoming confirmed bookings are allowed",
             );
           }
+          const endsAt = new Date(startsAt.getTime() + HOUR_MS);
+          if (await this.overlaps(tx, dto.roomId, startsAt, endsAt)) {
+            throw new AppException(409, ErrorCode.SLOT_UNAVAILABLE, "The room is already booked for this hour");
+          }
           return tx.booking.create({
             data: {
               userId: actor.id,
               roomId: dto.roomId,
               startsAt,
-              endsAt: new Date(startsAt.getTime() + HOUR_MS),
+              endsAt,
             },
           });
         },
         { maxWait: 10_000, timeout: 10_000 },
       );
+      this.events.publish({
+        kind: "booking.created",
+        bookingId: booking.id,
+        roomId: booking.roomId,
+      });
+      return booking;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -102,13 +114,13 @@ export class BookingsService {
   }
 
   async cancel(id: string, actor: AuthenticatedUser) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${id} FOR UPDATE`;
       const booking = await tx.booking.findUnique({ where: { id } });
       if (!booking || (actor.role !== "ADMIN" && booking.userId !== actor.id)) {
         throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
       }
-      if (booking.status === "cancelled") return booking;
+      if (booking.status === "cancelled") return { booking, changed: false };
       const now = this.clock.now();
       if (booking.startsAt <= now) {
         throw new AppException(
@@ -117,11 +129,19 @@ export class BookingsService {
           "A booking can only be cancelled before it starts",
         );
       }
-      return tx.booking.update({
+      const updated = await tx.booking.update({
         where: { id },
         data: { status: "cancelled", cancelledAt: now },
       });
+      return { booking: updated, changed: true };
     });
+    if (result.changed)
+      this.events.publish({
+        kind: "booking.cancelled",
+        bookingId: result.booking.id,
+        roomId: result.booking.roomId,
+      });
+    return result.booking;
   }
 
   async list(query: BookingQueryDto, actor: AuthenticatedUser) {
@@ -179,21 +199,21 @@ export class BookingsService {
           where: {
             roomId,
             status: "confirmed",
-            startsAt: { in: slots.map((slot) => new Date(slot.startsAt)) },
+            startsAt: { lt: new Date(slots[slots.length - 1].endsAt) },
+            endsAt: { gt: new Date(slots[0].startsAt) },
           },
-          select: { startsAt: true },
+          select: { startsAt: true, endsAt: true },
         })
       : [];
-    const occupied = new Set(
-      bookings.map((booking) => booking.startsAt.toISOString()),
-    );
     return {
       roomId,
       date,
       timezone: CAMPUS_TIMEZONE,
       slots: slots.map((slot) => ({
         ...slot,
-        available: !occupied.has(slot.startsAt),
+        available: !bookings.some(({ startsAt, endsAt }) =>
+          startsAt.getTime() < Date.parse(slot.endsAt) && endsAt.getTime() > Date.parse(slot.startsAt)
+        ),
       })),
     };
   }
@@ -226,7 +246,7 @@ export class BookingsService {
       !Number.isFinite(startTime.getTime()) ||
       !Number.isFinite(endTime.getTime()) ||
       startTime >= endTime ||
-      startTime <= new Date()
+      startTime <= this.clock.now()
     ) {
       throw new AppException(
         400,
@@ -235,36 +255,26 @@ export class BookingsService {
       );
     }
 
-    const room = await this.prisma.room.findFirst({
-      where: { id: dto.roomId, active: true },
+    const booking = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${dto.roomId} FOR UPDATE`;
+      const room = await tx.room.findFirst({ where: { id: dto.roomId, active: true } });
+      if (!room) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
+      if (await this.overlaps(tx, dto.roomId, startTime, endTime)) {
+        throw new AppException(409, ErrorCode.CONFLICT, "Room is already booked for this period");
+      }
+      return tx.booking.create({
+        data: { roomId: dto.roomId, apiKeyId, startTime, endTime, startsAt: startTime, endsAt: endTime },
+      });
     });
-    if (!room) {
-      throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
-    }
-    const conflict = await this.prisma.booking.findFirst({
-      where: {
-        roomId: dto.roomId,
-        apiKeyId: { not: null },
-        startTime: { lt: endTime },
-        endTime: { gt: startTime },
-      },
-    });
-    if (conflict) {
-      throw new AppException(409, ErrorCode.CONFLICT, "Room is already booked for this period");
-    }
-
-    const booking = await this.prisma.booking.create({
-      data: {
-        roomId: dto.roomId,
-        apiKeyId,
-        startTime,
-        endTime,
-        startsAt: startTime,
-        endsAt: endTime,
-        userId: null,
-      },
-    });
+    this.events.publish({ kind: "booking.created", bookingId: booking.id, roomId: booking.roomId });
     return this.toPublic(booking);
+  }
+
+  private overlaps(tx: Prisma.TransactionClient, roomId: string, start: Date, end: Date) {
+    return tx.booking.findFirst({
+      where: { roomId, status: "confirmed", startsAt: { lt: end }, endsAt: { gt: start } },
+      select: { id: true },
+    });
   }
 
   private toPublic(booking: {
