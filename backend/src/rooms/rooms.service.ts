@@ -1,3 +1,4 @@
+import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Room, type UserRole } from "@prisma/client";
 import { PrismaService } from "../prisma.service.js";
@@ -8,7 +9,10 @@ import type { RoomQueryDto } from "./room-query.dto.js";
 
 @Injectable()
 export class RoomsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: CampusChanges,
+  ) {}
 
   async listPublic() {
     const rooms = await this.prisma.room.findMany({
@@ -51,15 +55,19 @@ export class RoomsService {
     return room;
   }
 
-  create(dto: CreateRoomDto) {
-    return this.prisma.room.create({ data: dto });
+  async create(dto: CreateRoomDto) {
+    const room = await this.prisma.room.create({ data: dto });
+    this.events.publish({ kind: "room.changed", roomId: room.id });
+    return room;
   }
 
   async update(id: string, dto: UpdateRoomDto) {
     try {
       // UPDATE locks this room row, as booking creation does. Existing bookings
       // are preserved when a room is disabled; no new ones can be accepted.
-      return await this.prisma.room.update({ where: { id }, data: dto });
+      const room = await this.prisma.room.update({ where: { id }, data: dto });
+      this.events.publish({ kind: "room.changed", roomId: room.id });
+      return room;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

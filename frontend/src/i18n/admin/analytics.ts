@@ -1,4 +1,6 @@
 const en = {
+  signIn: 'Sign in with an approved admin account',
+  reconnecting: 'Live updates are reconnecting…',
   actionError: 'The action failed. Please try again.',
   all: 'All',
   allDates: 'All dates',
@@ -40,6 +42,8 @@ const en = {
 type AnalyticsText = typeof en;
 
 const fr: AnalyticsText = {
+  signIn: 'Se connecter avec un compte administrateur approuvé',
+  reconnecting: 'Reconnexion aux mises à jour en direct…',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   all: 'Tous',
   allDates: 'Toutes les dates',
@@ -79,6 +83,8 @@ const fr: AnalyticsText = {
 };
 
 const ar: AnalyticsText = {
+  signIn: 'سجّل الدخول بحساب مسؤول معتمد',
+  reconnecting: 'جارٍ استعادة اتصال التحديثات المباشرة…',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   all: 'الكل',
   allDates: 'جميع التواريخ',

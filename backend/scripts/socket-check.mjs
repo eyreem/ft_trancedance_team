@@ -27,6 +27,7 @@ export async function checkSockets(url, log = console.log) {
   }
   const clients = ["A", "B"].map((name) => {
     const socket = io(url, {
+      extraHeaders: process.env.SOCKET_COOKIE ? { Cookie: process.env.SOCKET_COOKIE } : {},
       autoConnect: false,
       forceNew: true,
       transports: ["websocket"],

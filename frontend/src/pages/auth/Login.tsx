@@ -62,7 +62,7 @@ export default function Login(properties: LoginProps = {}) {
         <p>{text.loginHint}</p>
       </div>
 
-      <div className="auth-preview-label">{text.authPreview}</div>
+      {!onSubmit && <div className="auth-preview-label">{text.authPreview}</div>}
       {(error || submissionError) && (
         <Alert variant="danger" role="alert">
           <strong>{text.submissionErrorTitle}</strong>

@@ -1,3 +1,5 @@
+import { useCampusReport } from './useCampusReport';
+import { usersText } from '../../i18n/admin/users';
 import { useState } from 'react';
 import {
   Alert,
@@ -38,7 +40,7 @@ export default function Analytics(properties: AnalyticsProps = {})
     language: providedLanguage,
     onLanguageChange,
     reservations,
-    rooms = previewRooms,
+    rooms: suppliedRooms,
     onRefresh,
     ...page
   } = properties;
@@ -58,7 +60,14 @@ export default function Analytics(properties: AnalyticsProps = {})
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const invalidRange = Boolean(range.start && range.end && range.start > range.end);
-  // API missing (M5): filtered analytics totals and charts; no endpoint is implemented yet.
+  const live = !page.preview && reservations === undefined && suppliedRooms === undefined;
+  const [detailPage, setDetailPage] = useState(1);
+  const [retry, setRetry] = useState(0);
+  const { snapshot, connected, failure, search } = useCampusReport(
+    live && !invalidRange, range.start, range.end, type, roomId, selectedDay, detailPage, retry,
+  );
+  const report = snapshot?.report;
+  const rooms = live ? snapshot?.rooms ?? [] : suppliedRooms ?? previewRooms;
   const filteredRooms = rooms.filter((room) =>
   {
     const matchesType = type === '' || room.type === type;
@@ -68,7 +77,7 @@ export default function Analytics(properties: AnalyticsProps = {})
   });
 
   let reservationList = reservations;
-  if (!reservationList) reservationList = previewReservations;
+  if (!reservationList) reservationList = live ? [] : previewReservations;
 
   const rows = reservationList.filter((booking) =>
   {
@@ -98,16 +107,16 @@ export default function Analytics(properties: AnalyticsProps = {})
     hoursPerRoom[booking.roomId] += duration;
   }
 
-  const days = Object.keys(bookingsPerDay).sort();
+  const days = report ? report.daily.map(row => row.date) : Object.keys(bookingsPerDay).sort();
   const dayLabel = new Intl.DateTimeFormat(locale, {
     timeZone: campusTimezone,
     day: 'numeric',
     month: 'short',
   });
-  const daily = days.map((day) => ({
+  const daily = days.map((day, index) => ({
     date: day,
     label: dayLabel.format(new Date(`${day}T12:00:00Z`)),
-    value: bookingsPerDay[day],
+    value: report ? report.daily[index].bookings : bookingsPerDay[day],
   }));
   const start = range.start || days[0];
   const end = range.end || days.at(-1);
@@ -130,11 +139,26 @@ export default function Analytics(properties: AnalyticsProps = {})
   let occupancy = '—';
   if (capacityHours) occupancy = percent.format(bookedHours / capacityHours);
 
+  const bookings = report?.bookings ?? rows.length;
+  if (report) {
+    cancellations = report.cancelled;
+    cancellationRate = report.cancellationRate;
+    bookedHours = report.occupiedHours;
+    occupancy = percent.format(report.utilization);
+  }
+
   let detailTitle = text.reservations;
   if (activeDay) detailTitle = `${text.selectedDay}: ${formatDate(activeDay, language)}`;
 
   function exportReport(format: 'csv' | 'json')
   {
+    if (live) {
+      const link = document.createElement('a');
+      link.href = '/campus-api/analytics/campus/export.' + format + '?' + search;
+      link.download = 'campus.' + format;
+      link.click();
+      return;
+    }
     if (format === 'json') {
       downloadJson('bookit-analytics.json', {
         filters: { ...range, type, roomId, selectedDay: activeDay },
@@ -163,11 +187,14 @@ export default function Analytics(properties: AnalyticsProps = {})
 
   async function refresh()
   {
+    if (live) {
+      setRetry(value => value + 1);
+      return;
+    }
     if (busy || !onRefresh) return;
     setBusy(true);
     setActionError('');
     try {
-      // API M5: refresh should reload the agreed analytics endpoint with the current filters.
       await onRefresh();
     } catch {
       setActionError(text.actionError);
@@ -184,10 +211,10 @@ export default function Analytics(properties: AnalyticsProps = {})
       onLanguageChange={setLanguage}
       title={text.analytics}
       description={text.analyticsDescription}
-      preview={page.preview ?? reservations === undefined}
-      actionError={actionError}
+      preview={!live && (page.preview ?? reservations === undefined)}
+      actionError={failure ? text.actionError : actionError}
       actions={
-        onRefresh && (
+        (live || onRefresh) && (
           <Button variant="outline-secondary" loading={busy} onClick={refresh}>
             {text.refresh}
           </Button>
@@ -214,6 +241,7 @@ export default function Analytics(properties: AnalyticsProps = {})
                         end: range.end && start > range.end ? '' : range.end,
                       });
                       setSelectedDay('');
+                      setDetailPage(1);
                     }}
                   />
                 </div>
@@ -232,6 +260,7 @@ export default function Analytics(properties: AnalyticsProps = {})
                         end: event.target.value,
                       });
                       setSelectedDay('');
+                      setDetailPage(1);
                     }}
                   />
                 </div>
@@ -248,6 +277,7 @@ export default function Analytics(properties: AnalyticsProps = {})
                 setType(event.target.value);
                 setRoomId('');
                 setSelectedDay('');
+                setDetailPage(1);
               }}
             >
               <option value="">{text.allTypes}</option>
@@ -264,6 +294,7 @@ export default function Analytics(properties: AnalyticsProps = {})
               {
                 setRoomId(event.target.value);
                 setSelectedDay('');
+                setDetailPage(1);
               }}
             >
               <option value="">{text.all}</option>
@@ -280,14 +311,14 @@ export default function Analytics(properties: AnalyticsProps = {})
         <div className="d-flex flex-wrap gap-2 mt-3">
           <Button
             variant="outline-secondary"
-            disabled={invalidRange || rows.length === 0}
+            disabled={invalidRange || (live ? !report : rows.length === 0)}
             onClick={() => exportReport('csv')}
           >
             {text.exportCsv}
           </Button>
           <Button
             variant="outline-secondary"
-            disabled={invalidRange || rows.length === 0}
+            disabled={invalidRange || (live ? !report : rows.length === 0)}
             onClick={() => exportReport('json')}
           >
             {text.exportJson}
@@ -295,11 +326,14 @@ export default function Analytics(properties: AnalyticsProps = {})
         </div>
       </Card>
       {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
+      {failure === 'denied' && <p><a href="/#auth/login">{text.signIn}</a></p>}
+      {live && !connected && !failure && <p role="status">{text.reconnecting}</p>}
+      {(!live || report) && <>
       <div className="row g-3 mb-3 overview-metrics">
         <div className="col-12 col-md-6 col-xl-3">
           <StatCard
             label={text.reservations}
-            value={number.format(rows.length)}
+            value={number.format(bookings)}
             hint={text.selectedRange}
           />
         </div>
@@ -330,7 +364,7 @@ export default function Analytics(properties: AnalyticsProps = {})
               formatValue={(value) => number.format(value)}
               items={daily}
               activeIndex={daily.findIndex((item) => item.date === activeDay)}
-              onSelect={(index) => setSelectedDay(daily[index].date)}
+              onSelect={(index) => { setSelectedDay(daily[index].date); setDetailPage(1); }}
             />
           </Card>
         </div>
@@ -340,13 +374,14 @@ export default function Analytics(properties: AnalyticsProps = {})
             {filteredRooms.length === 0 ? (
               <EmptyState title={text.noActivity} />
             ) : (
-              filteredRooms.map((room) =>
+              (report?.byRoom ?? filteredRooms).map((room) =>
               {
                 let roomHours = hoursPerRoom[room.id];
                 if (roomHours === undefined) roomHours = 0;
 
                 let ratio = 0;
-                if (dayCount) ratio = roomHours / (dayCount * 24);
+                if ('utilization' in room) ratio = Number(room.utilization);
+                else if (dayCount) ratio = roomHours / (dayCount * 24);
                 return (
                   <div className="mb-3" key={room.id}>
                     <ProgressBar
@@ -366,7 +401,7 @@ export default function Analytics(properties: AnalyticsProps = {})
           id="analytics-day"
           label={text.selectDay}
           value={activeDay}
-          onChange={(event) => setSelectedDay(event.target.value)}
+          onChange={(event) => { setSelectedDay(event.target.value); setDetailPage(1); }}
         >
           <option value="">{text.allDates}</option>
           {daily.map((item) => (
@@ -378,7 +413,7 @@ export default function Analytics(properties: AnalyticsProps = {})
         <h2 className="h6 mt-3">{detailTitle}</h2>
         <Table
           caption={text.reservations}
-          rows={detailRows}
+          rows={snapshot?.bookings ?? detailRows}
           getRowKey={(booking) => booking.id}
           emptyMessage={text.noResults}
           columns={[
@@ -409,8 +444,15 @@ export default function Analytics(properties: AnalyticsProps = {})
             },
           ]}
         />
+        {snapshot && (detailPage > 1 || snapshot.total > 20) && (
+          <div className="d-flex gap-2">
+            <Button disabled={detailPage <= 1} onClick={() => setDetailPage(detailPage - 1)}>{usersText[language].previous}</Button>
+            <Button disabled={detailPage * 20 >= snapshot.total} onClick={() => setDetailPage(detailPage + 1)}>{usersText[language].next}</Button>
+          </div>
+        )}
       </Card>
-      <p className="small text-secondary mt-3">{text.snapshot}</p>
+      {!live && <p className="small text-secondary mt-3">{text.snapshot}</p>}
+      </>}
     </AdminLayout>
   );
 }

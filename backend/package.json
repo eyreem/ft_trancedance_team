@@ -30,6 +30,7 @@
   "test:rooms": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts",
   "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts",
   "smoke:sockets": "npm run build && node scripts/socket-smoke.mjs",
+  "test:m5:e2e": "npm run test:e2e -- test/m5.e2e-spec.ts",
   "test:m5": "npm run test:socket && npm run smoke:sockets",
   "db:audit": "node --env-file-if-exists=.env scripts/audit-db.mjs",
   "test:audit": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/database-audit.e2e-spec.ts"
@@ -49,9 +50,11 @@
     "class-validator": "^0.15.1",
     "csv-parse": "^7.0.3",
     "csv-stringify": "^6.9.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "sharp": "^0.35.5",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {

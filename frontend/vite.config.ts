@@ -3,4 +3,14 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    port: 5174,
+    proxy: {
+      '/campus-api': {
+        target: 'http://127.0.0.1:3000',
+        rewrite: (path) => path.replace(/^\/campus-api/, ''),
+      },
+      '/socket.io': { target: 'http://127.0.0.1:3000', ws: true },
+    },
+  },
 });
