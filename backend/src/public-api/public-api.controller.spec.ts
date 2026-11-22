@@ -1,15 +1,18 @@
 import { PublicApiController } from "./public-api.controller.js";
 
 describe("PublicApiController", () => {
-  it("exposes all five operations through shared services", async () => {
+  it("exposes public room and booking operations through shared services", async () => {
     const roomsService = {
       listPublic: async () => ({ rooms: [] }),
+      searchPublic: async () => ({ rooms: [] }),
       getPublic: async (id: string) => ({
         id,
         name: "Room",
         capacity: 1,
         available: true,
       }),
+      create: async (dto: unknown) => ({ id: "new-room", dto }),
+      update: async (id: string, dto: unknown) => ({ id, dto }),
     };
     const bookingsService = {
       listForApiKey: async (apiKeyId: string) => ({ bookings: [{ apiKeyId }] }),
@@ -26,10 +29,29 @@ describe("PublicApiController", () => {
     const request = { apiKey: "key-a" };
 
     await expect(controller.listRooms()).resolves.toEqual({ rooms: [] });
+    await expect(
+      controller.searchRooms({
+        page: 1,
+        pageSize: 20,
+        sort: "name",
+        order: "asc",
+      }),
+    ).resolves.toEqual({ rooms: [] });
     await expect(controller.getRoom("room-a")).resolves.toMatchObject({
       id: "room-a",
     });
-    await expect(controller.listBookings(request)).resolves.toEqual({
+    await expect(
+      controller.createRoom({ name: "Room" } as never),
+    ).resolves.toMatchObject({ id: "new-room" });
+    await expect(
+      controller.updateRoom("room-a", { name: "Updated room" }),
+    ).resolves.toMatchObject({ id: "room-a" });
+    await expect(controller.deactivateRoom("room-a")).resolves.toMatchObject({
+      id: "room-a",
+    });
+    await expect(
+      controller.listBookings(request, { page: 1, pageSize: 20 }),
+    ).resolves.toEqual({
       bookings: [{ apiKeyId: "key-a" }],
     });
     await expect(

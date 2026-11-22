@@ -1,13 +1,15 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty } from "@nestjs/swagger";
 
 export class UserResponseDto {
-  @ApiProperty({ example: '0b7e...-uuid' })
+  @ApiProperty({ example: "0b7e...-uuid" })
   id: string;
-  @ApiProperty({ example: 'student@example.com' })
+  @ApiProperty({ example: "Amina Example", maxLength: 120 })
+  name: string;
+  @ApiProperty({ example: "student@example.com" })
   email: string;
-  @ApiProperty({ enum: ['STUDENT'] })
+  @ApiProperty({ enum: ["STUDENT", "ADMIN"] })
   role: string;
-  @ApiProperty({ enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'] })
+  @ApiProperty({ enum: ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] })
   status: string;
-  @ApiProperty({ example: '2026-11-01T18:00:00.000Z' }) createdAt: string;
+  @ApiProperty({ example: "2026-11-01T18:00:00.000Z" }) createdAt: string;
 }

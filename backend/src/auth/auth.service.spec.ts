@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import { AuthService } from "./auth.service.js";
+import { LoginRateLimitService } from "./login-rate-limit.service.js";
 
 describe("AuthService security", () => {
   const password = "StrongPassword123!";
@@ -13,7 +14,7 @@ describe("AuthService security", () => {
         create: async () => undefined,
       },
     } as never;
-    return new AuthService(prisma, {} as never);
+    return new AuthService(prisma, {} as never, new LoginRateLimitService());
   }
 
   it("rejects unknown users and wrong passwords without leaking which failed", async () => {
@@ -92,10 +93,58 @@ describe("AuthService security", () => {
       $transaction: async (callback: (tx: typeof transaction) => unknown) =>
         callback(transaction),
     };
-    const service = new AuthService(prisma as never, {} as never);
+    const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
 
     await expect(
       service.updateAdminUser("user-id", { role: "ADMIN" }),
     ).resolves.toMatchObject({ id: "user-id", role: "ADMIN" });
+  });
+
+  it("blocks a sixth failed login attempt in the same email/IP window", async () => {
+    const service = await serviceFor(null);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await expect(
+        service.login({ email: "missing@example.com", password }, "192.0.2.1"),
+      ).rejects.toMatchObject({ status: 401 });
+    }
+    await expect(
+      service.login({ email: "missing@example.com", password }, "192.0.2.1"),
+    ).rejects.toMatchObject({ status: 429, code: "RATE_LIMIT_EXCEEDED" });
+  });
+
+  it("invalidates all sessions atomically when an admin changes a password", async () => {
+    const deletedSessions: unknown[] = [];
+    const transaction = {
+      $executeRaw: async () => 1,
+      user: {
+        findUnique: async () => ({
+          id: "user-id",
+          role: "STUDENT",
+          status: "APPROVED",
+        }),
+        update: async () => ({
+          id: "user-id",
+          email: "user@example.com",
+          role: "STUDENT",
+          status: "APPROVED",
+          createdAt: new Date(),
+        }),
+      },
+      session: {
+        deleteMany: async (args: unknown) => {
+          deletedSessions.push(args);
+          return { count: 2 };
+        },
+      },
+    };
+    const prisma = {
+      $transaction: async (callback: (tx: typeof transaction) => unknown) =>
+        callback(transaction),
+    };
+    const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
+
+    await service.updateAdminUser("user-id", { password });
+
+    expect(deletedSessions).toEqual([{ where: { userId: "user-id" } }]);
   });
 });

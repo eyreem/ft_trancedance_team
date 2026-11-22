@@ -1,10 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
@@ -29,6 +32,9 @@ import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import { BookingsService } from "../bookings/bookings.service.js";
 import { CreateBookingDto } from "../bookings/dto/create-booking.dto.js";
 import { RoomsService } from "../rooms/rooms.service.js";
+import { RoomQueryDto } from "../rooms/room-query.dto.js";
+import { BookingQueryDto } from "../bookings/dto/booking-query.dto.js";
+import { CreateRoomDto, UpdateRoomDto } from "../rooms/room-input.dto.js";
 
 @ApiTags("public-api")
 @ApiBearerAuth()
@@ -77,6 +83,16 @@ export class PublicApiController {
     return this.roomsService.listPublic();
   }
 
+  @Get("rooms/search")
+  @ApiKeyScopes("rooms:read")
+  @ApiOperation({ summary: "Search active rooms with numeric pagination" })
+  @ApiOkResponse({ schema: { example: { rooms: [] } } })
+  searchRooms(
+    @Query() query: RoomQueryDto,
+  ): ReturnType<RoomsService["searchPublic"]> {
+    return this.roomsService.searchPublic(query);
+  }
+
   @Get("rooms/:id")
   @ApiKeyScopes("rooms:read")
   @ApiOperation({ summary: "Get an active room" })
@@ -93,6 +109,39 @@ export class PublicApiController {
   @ApiNotFoundResponse({ type: ApiErrorDto })
   getRoom(@Param("id") id: string): ReturnType<RoomsService["getPublic"]> {
     return this.roomsService.getPublic(id);
+  }
+
+  @Post("rooms")
+  @ApiKeyScopes("rooms:write")
+  @ApiOperation({ summary: "Create a room" })
+  @ApiCreatedResponse({
+    schema: { example: { id: "uuid", name: "Study Room A" } },
+  })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  createRoom(@Body() dto: CreateRoomDto): ReturnType<RoomsService["create"]> {
+    return this.roomsService.create(dto);
+  }
+
+  @Patch("rooms/:id")
+  @ApiKeyScopes("rooms:write")
+  @ApiOperation({ summary: "Update a room" })
+  @ApiOkResponse({ schema: { example: { id: "uuid", name: "Study Room A" } } })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  updateRoom(
+    @Param("id") id: string,
+    @Body() dto: UpdateRoomDto,
+  ): ReturnType<RoomsService["update"]> {
+    return this.roomsService.update(id, dto);
+  }
+
+  @Delete("rooms/:id")
+  @ApiKeyScopes("rooms:write")
+  @ApiOperation({ summary: "Deactivate a room" })
+  @ApiOkResponse({ schema: { example: { id: "uuid", active: false } } })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  deactivateRoom(@Param("id") id: string): ReturnType<RoomsService["update"]> {
+    return this.roomsService.update(id, { active: false });
   }
 
   @Get("bookings")
@@ -115,8 +164,9 @@ export class PublicApiController {
   })
   listBookings(
     @Req() request: ApiKeyRequest,
+    @Query() query: BookingQueryDto,
   ): ReturnType<BookingsService["listForApiKey"]> {
-    return this.bookingsService.listForApiKey(request.apiKey!);
+    return this.bookingsService.listForApiKey(request.apiKey!, query);
   }
 
   @Post("bookings")

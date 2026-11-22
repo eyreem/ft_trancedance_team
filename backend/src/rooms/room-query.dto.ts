@@ -14,22 +14,33 @@ import {
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class PageQueryDto {
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({ type: Number, default: 1, minimum: 1 })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100000)
-  page = 1;
+  page: number = 1;
 
-  @ApiPropertyOptional({ default: 20, maximum: 100 })
+  @ApiPropertyOptional({
+    type: Number,
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
-  pageSize = 20;
+  pageSize: number = 20;
 }
 
 export class RoomQueryDto extends PageQueryDto {
+  @ApiPropertyOptional({ type: String, maxLength: 100, example: "conference" })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
   @ApiPropertyOptional()
   @ValidateIf((_, v) => v !== undefined)
   @IsString()

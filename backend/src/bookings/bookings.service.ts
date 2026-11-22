@@ -1,6 +1,6 @@
 import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, type Booking } from "@prisma/client";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { PrismaService } from "../prisma.service.js";
 import { AppException } from "../common/errors/app.exception.js";
@@ -219,10 +219,15 @@ export class BookingsService {
     };
   }
 
-  async listForApiKey(apiKeyId: string): Promise<{ bookings: PublicBooking[] }> {
+  async listForApiKey(
+    apiKeyId: string,
+    query: { page: number; pageSize: number } = { page: 1, pageSize: 20 },
+  ): Promise<{ bookings: PublicBooking[] }> {
     const bookings = await this.prisma.booking.findMany({
       where: { apiKeyId },
-      orderBy: { startTime: "asc" },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
     });
     return { bookings: bookings.map((booking) => this.toPublic(booking)) };
   }
@@ -256,17 +261,44 @@ export class BookingsService {
       );
     }
 
-    const booking = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${dto.roomId} FOR UPDATE`;
-      const room = await tx.room.findFirst({ where: { id: dto.roomId, active: true } });
-      if (!room) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
-      if (await this.overlaps(tx, dto.roomId, startTime, endTime)) {
+    let booking: Booking;
+    try {
+      booking = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${dto.roomId} FOR UPDATE`;
+        const room = await tx.room.findUnique({ where: { id: dto.roomId } });
+        if (!room || !room.active) {
+          throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
+        }
+        if (startTime <= this.clock.now()) {
+          throw new AppException(
+            400,
+            ErrorCode.VALIDATION_ERROR,
+            "Booking must have a future start time before its end time",
+          );
+        }
+        if (await this.overlaps(tx, dto.roomId, startTime, endTime)) {
+          throw new AppException(409, ErrorCode.CONFLICT, "Room is already booked for this period");
+        }
+        return tx.booking.create({
+          data: {
+            roomId: dto.roomId,
+            apiKeyId,
+            startTime,
+            endTime,
+            startsAt: startTime,
+            endsAt: endTime,
+          },
+        });
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
         throw new AppException(409, ErrorCode.CONFLICT, "Room is already booked for this period");
       }
-      return tx.booking.create({
-        data: { roomId: dto.roomId, apiKeyId, startTime, endTime, startsAt: startTime, endsAt: endTime },
-      });
-    });
+      throw error;
+    }
     this.events.publish({ kind: "booking.created", bookingId: booking.id, roomId: booking.roomId });
     return this.toPublic(booking);
   }
@@ -283,16 +315,15 @@ export class BookingsService {
     roomId: string;
     startTime: Date | null;
     endTime: Date | null;
+    startsAt: Date;
+    endsAt: Date;
     createdAt: Date;
   }): PublicBooking {
-    if (!booking.startTime || !booking.endTime) {
-      throw new AppException(500, ErrorCode.INTERNAL_SERVER_ERROR, "Booking has no public time range");
-    }
     return {
       id: booking.id,
       roomId: booking.roomId,
-      startTime: booking.startTime.toISOString(),
-      endTime: booking.endTime.toISOString(),
+      startTime: (booking.startTime ?? booking.startsAt).toISOString(),
+      endTime: (booking.endTime ?? booking.endsAt).toISOString(),
       createdAt: booking.createdAt.toISOString(),
     };
   }

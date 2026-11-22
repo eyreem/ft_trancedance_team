@@ -5,7 +5,7 @@ describe("BookingsService", () => {
     const tx = {
       $queryRaw: vi.fn(),
       room: {
-        findFirst: async () => ({
+        findUnique: async () => ({
           id: "room-id",
           name: "Room",
           capacity: 10,
@@ -46,6 +46,8 @@ describe("BookingsService", () => {
                 roomId: "room-id",
                 startTime: new Date("2027-01-01T10:00:00Z"),
                 endTime: new Date("2027-01-01T11:00:00Z"),
+                startsAt: new Date("2027-01-01T10:00:00Z"),
+                endsAt: new Date("2027-01-01T11:00:00Z"),
                 createdAt: new Date("2026-12-01T10:00:00Z"),
               }
             : null,

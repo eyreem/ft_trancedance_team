@@ -13,7 +13,17 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { ApiCookieAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBadRequestResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
+import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import type { Response } from "express";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
 import { CurrentUser, Roles } from "../auth/decorators.js";
@@ -24,6 +34,7 @@ import { BookingsService } from "../bookings/bookings.service.js";
 import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
 import { RoomsService } from "./rooms.service.js";
 import { RoomResponseDto } from "./room-response.dto.js";
+import { RoomSearchResponseDto } from "./room-search-response.dto.js";
 import { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
 import { ExportRoomsDto, RoomQueryDto } from "./room-query.dto.js";
 import {
@@ -44,11 +55,17 @@ export class RoomsController {
 
   @Get()
   @ApiOkResponse({ type: RoomResponseDto, isArray: true })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
   list(@CurrentUser() user: AuthenticatedUser) {
     return this.rooms.list(user.role);
   }
 
   @Get("search")
+  @ApiOkResponse({ type: RoomSearchResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
   search(@Query() query: RoomQueryDto, @CurrentUser() user: AuthenticatedUser) {
     return this.rooms.search(query, user.role);
   }
@@ -85,6 +102,10 @@ export class RoomsController {
 
   @Post()
   @Roles("ADMIN")
+  @ApiCreatedResponse({ type: RoomResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
   create(@Body() dto: CreateRoomDto) {
     return this.rooms.create(dto);
   }
@@ -100,18 +121,28 @@ export class RoomsController {
 
   @Get(":id")
   @ApiOkResponse({ type: RoomResponseDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
   details(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.rooms.findVisibleRoom(id, user.role);
   }
 
   @Patch(":id")
   @Roles("ADMIN")
+  @ApiOkResponse({ type: RoomResponseDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
   update(@Param("id") id: string, @Body() dto: UpdateRoomDto) {
     return this.rooms.update(id, dto);
   }
 
   @Delete(":id")
   @Roles("ADMIN")
+  @ApiOkResponse({ type: RoomResponseDto })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
   deactivate(@Param("id") id: string) {
     return this.rooms.update(id, { active: false });
   }

@@ -39,6 +39,32 @@ export class RoomsService {
     };
   }
 
+  async searchPublic(query: RoomQueryDto) {
+    const results = await this.search(
+      {
+        q: query.search ?? query.q,
+        page: query.page,
+        pageSize: query.pageSize,
+        type: query.type,
+        minCapacity: query.minCapacity,
+        location: query.location,
+        equipment: query.equipment,
+        sort: query.sort,
+        order: query.order,
+        active: true,
+      },
+      "STUDENT",
+    );
+    return {
+      rooms: results.items.map((room) => ({
+        id: room.id,
+        name: room.name,
+        capacity: room.capacity,
+        available: room.active,
+      })),
+    };
+  }
+
   list(role: UserRole): Promise<Room[]> {
     return this.prisma.room.findMany({
       where: role === "ADMIN" ? {} : { active: true },

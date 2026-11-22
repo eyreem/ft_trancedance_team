@@ -13,6 +13,9 @@ services:
       - backend_node_modules:/app/node_modules
     env_file:
       - .env
+    environment:
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
