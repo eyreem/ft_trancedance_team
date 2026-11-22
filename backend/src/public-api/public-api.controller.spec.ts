@@ -4,6 +4,7 @@ describe("PublicApiController", () => {
   it("exposes all five operations through shared services", async () => {
     const roomsService = {
       listPublic: async () => ({ rooms: [] }),
+      searchPublic: async () => ({ rooms: [] }),
       getPublic: async (id: string) => ({
         id,
         name: "Room",
@@ -26,10 +27,13 @@ describe("PublicApiController", () => {
     const request = { apiKey: "key-a" };
 
     await expect(controller.listRooms()).resolves.toEqual({ rooms: [] });
+    await expect(
+      controller.searchRooms({ page: 1, pageSize: 20 }),
+    ).resolves.toEqual({ rooms: [] });
     await expect(controller.getRoom("room-a")).resolves.toMatchObject({
       id: "room-a",
     });
-    await expect(controller.listBookings(request)).resolves.toEqual({
+    await expect(controller.listBookings(request, { page: 1, pageSize: 20 })).resolves.toEqual({
       bookings: [{ apiKeyId: "key-a" }],
     });
     await expect(

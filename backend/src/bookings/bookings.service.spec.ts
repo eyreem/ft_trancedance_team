@@ -2,21 +2,18 @@ import { BookingsService } from "./bookings.service.js";
 
 describe("BookingsService", () => {
   it("rejects overlapping bookings before creating one", async () => {
-    const prisma = {
-      room: {
-        findFirst: async () => ({
-          id: "room-id",
-          name: "Room",
-          capacity: 10,
-          isActive: true,
-        }),
-      },
+    const transaction = {
+      $queryRaw: async () => [{ id: "room-id" }],
       booking: {
         findFirst: async () => ({ id: "existing-booking" }),
         create: async () => {
           throw new Error("create should not be called");
         },
       },
+    };
+    const prisma = {
+      $transaction: async (callback: (tx: typeof transaction) => unknown) =>
+        callback(transaction),
     } as never;
     const service = new BookingsService(prisma);
 

@@ -7,6 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiCookieAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -25,6 +26,8 @@ import {
 @ApiTags('notifications')
 @Controller('notifications')
 @UseGuards(SessionGuard)
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ type: ApiErrorDto })
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 

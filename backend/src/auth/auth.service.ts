@@ -13,6 +13,7 @@ import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { PrismaService } from '../prisma.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { LoginRateLimitService } from './login-rate-limit.service.js';
 
 const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = 'sid';
@@ -31,6 +32,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly loginRateLimitService: LoginRateLimitService,
   ) {}
 
   async register(dto: RegisterDto): Promise<UserResponseDto> {
@@ -88,18 +90,25 @@ export class AuthService {
     }
   }
 
-  async login(dto: LoginDto): Promise<{ user: UserResponseDto; token: string }> {
+  async login(
+    dto: LoginDto,
+    clientAddress = 'unknown',
+  ): Promise<{ user: UserResponseDto; token: string }> {
+    this.loginRateLimitService.assertAllowed(dto.email, clientAddress);
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
 
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      this.loginRateLimitService.recordFailure(dto.email, clientAddress);
       throw new AppException(
         401,
         ErrorCode.INVALID_CREDENTIALS,
         'Invalid email or password',
       );
     }
+
+    this.loginRateLimitService.reset(dto.email, clientAddress);
 
     if (user.status === 'SUSPENDED') {
       throw new AppException(
@@ -186,7 +195,14 @@ export class AuthService {
           throw new AppException(404, ErrorCode.NOT_FOUND, 'User not found');
         }
         await this.assertApprovedAdminRemains(transaction, target, data.role);
-        return transaction.user.update({ where: { id: userId }, data });
+        const updated = await transaction.user.update({
+          where: { id: userId },
+          data,
+        });
+        if (data.passwordHash !== undefined) {
+          await transaction.session.deleteMany({ where: { userId } });
+        }
+        return updated;
       });
       return this.toUserResponse(user);
     } catch (error) {
@@ -454,9 +470,12 @@ export class AuthService {
   async reactivateAccount(
     userId: string,
   ): Promise<{ id: string; status: 'APPROVED'; message: string }> {
-    const result = await this.prisma.user.updateMany({
-      where: { id: userId, status: 'SUSPENDED' },
-      data: { status: 'APPROVED' },
+    const result = await this.prisma.$transaction(async (transaction) => {
+      await this.lockAdminMutations(transaction);
+      return transaction.user.updateMany({
+        where: { id: userId, status: 'SUSPENDED' },
+        data: { status: 'APPROVED' },
+      });
     });
 
     if (result.count === 0) {
@@ -524,9 +543,12 @@ export class AuthService {
     status: T,
     message: string,
   ): Promise<{ id: string; status: T; message: string }> {
-    const result = await this.prisma.user.updateMany({
-      where: { id: userId, status: 'PENDING' },
-      data: { status },
+    const result = await this.prisma.$transaction(async (transaction) => {
+      await this.lockAdminMutations(transaction);
+      return transaction.user.updateMany({
+        where: { id: userId, status: 'PENDING' },
+        data: { status },
+      });
     });
 
     if (result.count === 0) {

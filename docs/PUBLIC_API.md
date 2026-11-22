@@ -35,6 +35,23 @@ Missing, malformed, invalid, expired, or revoked keys return `401` with
 | `users:read` | Reserved for authorized user endpoints |
 | `notifications:read` | Reserved for authorized notification endpoints |
 
+## Create an API key
+
+An approved administrator sends `POST /admin/api-keys` with:
+
+```json
+{
+  "name": "Campus analytics",
+  "scopes": ["rooms:read", "bookings:read"],
+  "expiresAt": "2027-01-01T00:00:00.000Z"
+}
+```
+
+`name` is required (1–100 characters), `scopes` is a required non-empty array
+of the listed scope values, and `expiresAt` is optional ISO 8601 and must be
+in the future. The response includes the raw key once; subsequent key listings
+show metadata only.
+
 ## Endpoints
 
 All endpoints require a Bearer API key.
@@ -104,6 +121,17 @@ The response contains only bookings owned by the authenticated API key:
   ]
 }
 ```
+
+Optional numeric query parameters `page` and `pageSize` default to `1` and `20`;
+`pageSize` is limited to 100. Example: `GET /api/public/bookings?page=2&pageSize=10`.
+
+### Search rooms
+
+`GET /api/public/rooms/search`
+
+Required scope: `rooms:read`. Supports optional `search` text, plus numeric
+`page` (default `1`) and `pageSize` (default `20`, maximum `100`). For example:
+`GET /api/public/rooms/search?search=conference&page=1&pageSize=20`.
 
 ### Create a booking
 

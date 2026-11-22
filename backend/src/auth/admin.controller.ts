@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiCookieAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -38,6 +39,9 @@ import { SessionGuard } from './session.guard.js';
 @ApiTags('admin')
 @Controller('admin/users')
 @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ type: ApiErrorDto })
+@ApiForbiddenResponse({ type: ApiErrorDto })
 @Roles('ADMIN')
 export class AdminController {
   constructor(private readonly authService: AuthService) {}

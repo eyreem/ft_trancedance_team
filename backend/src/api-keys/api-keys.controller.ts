@@ -2,7 +2,7 @@ import {
   Controller, Delete, Get, Param, Post, Body, HttpCode, UseGuards,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse, ApiCreatedResponse, ApiForbiddenResponse,
+  ApiBadRequestResponse, ApiCookieAuth, ApiCreatedResponse, ApiForbiddenResponse,
   ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -17,6 +17,9 @@ import { CreateApiKeyDto } from './dto/create-api-key.dto.js';
 @ApiTags('api-keys')
 @Controller('admin/api-keys')
 @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ type: ApiErrorDto })
+@ApiForbiddenResponse({ type: ApiErrorDto })
 @Roles('ADMIN')
 export class ApiKeysController {
   constructor(private readonly apiKeysService: ApiKeysService) {}

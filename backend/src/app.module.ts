@@ -18,6 +18,7 @@ import { ApiKeyRateLimitService } from "./api-keys/rate-limit.service.js";
 import { PublicApiController } from "./public-api/public-api.controller.js";
 import { RoomsService } from "./rooms/rooms.service.js";
 import { BookingsService } from "./bookings/bookings.service.js";
+import { LoginRateLimitService } from "./auth/login-rate-limit.service.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -44,6 +45,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   providers: [
     AppService,
     AuthService,
+    LoginRateLimitService,
     SessionGuard,
     RolesGuard,
     AccountStatusGuard,

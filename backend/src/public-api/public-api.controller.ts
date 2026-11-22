@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
@@ -29,6 +30,8 @@ import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import { BookingsService } from "../bookings/bookings.service.js";
 import { CreateBookingDto } from "../bookings/dto/create-booking.dto.js";
 import { RoomsService } from "../rooms/rooms.service.js";
+import { RoomQueryDto } from "../rooms/room-query.dto.js";
+import { BookingQueryDto } from "../bookings/dto/booking-query.dto.js";
 
 @ApiTags("public-api")
 @ApiBearerAuth()
@@ -77,6 +80,16 @@ export class PublicApiController {
     return this.roomsService.listPublic();
   }
 
+  @Get("rooms/search")
+  @ApiKeyScopes("rooms:read")
+  @ApiOperation({ summary: "Search active rooms with numeric pagination" })
+  @ApiOkResponse({ schema: { example: { rooms: [] } } })
+  searchRooms(
+    @Query() query: RoomQueryDto,
+  ): ReturnType<RoomsService["searchPublic"]> {
+    return this.roomsService.searchPublic(query);
+  }
+
   @Get("rooms/:id")
   @ApiKeyScopes("rooms:read")
   @ApiOperation({ summary: "Get an active room" })
@@ -115,8 +128,9 @@ export class PublicApiController {
   })
   listBookings(
     @Req() request: ApiKeyRequest,
+    @Query() query: BookingQueryDto,
   ): ReturnType<BookingsService["listForApiKey"]> {
-    return this.bookingsService.listForApiKey(request.apiKey!);
+    return this.bookingsService.listForApiKey(request.apiKey!, query);
   }
 
   @Post("bookings")

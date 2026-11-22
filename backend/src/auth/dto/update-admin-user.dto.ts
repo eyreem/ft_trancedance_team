@@ -7,12 +7,13 @@ import {
   IsOptional,
   IsString,
   Matches,
+  ValidateIf,
 } from 'class-validator';
 import { UserRole } from '@prisma/client';
 
 export class UpdateAdminUserDto {
   @ApiPropertyOptional({ example: 'new-email@example.com' })
-  @IsOptional()
+  @ValidateIf((_object, value) => value !== undefined)
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )

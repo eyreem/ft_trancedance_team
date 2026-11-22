@@ -13,12 +13,14 @@ import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import {
   ApiBadRequestResponse,
+  ApiCookieAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiUnauthorizedResponse,
+  ApiTooManyRequestsResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiErrorDto } from '../common/errors/api-error.dto.js';
@@ -64,18 +66,20 @@ export class AuthController {
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
-  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto })
   async login(
     @Body() dto: LoginDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponseDto> {
-    const result = await this.authService.login(dto);
+    const result = await this.authService.login(dto, request.ip ?? 'unknown');
     this.setSessionCookie(response, result.token);
     return result.user;
   }
 
   @Get('me')
   @UseGuards(SessionGuard)
+  @ApiCookieAuth()
   @ApiOperation({ summary: 'Get the user for the current session' })
   @ApiOkResponse({ type: UserResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
@@ -85,6 +89,7 @@ export class AuthController {
 
   @Get('student-area')
   @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
+  @ApiCookieAuth()
   @Roles('STUDENT')
   @ApiOperation({ summary: 'Example approved student operation' })
   @ApiOkResponse({ schema: { example: { allowed: true } } })
@@ -94,6 +99,7 @@ export class AuthController {
 
   @Get('admin-area')
   @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
+  @ApiCookieAuth()
   @Roles('ADMIN')
   @ApiOperation({ summary: 'Example approved admin operation' })
   @ApiOkResponse({ schema: { example: { allowed: true } } })

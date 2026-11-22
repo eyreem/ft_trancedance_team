@@ -29,8 +29,12 @@ The contract must be reviewed and approved by both teams before implementation. 
 | Purpose | Path |
 |---|---|
 | API Base URL | `/` |
-| Swagger UI | `/api` |
+| Swagger UI | `/api/docs` |
 | Health Check | `/health` |
+
+When served through Caddy under `/campus-api`, set
+`SWAGGER_SERVER_URL=/campus-api`; the proxy should strip that prefix before
+forwarding to NestJS. Direct local development uses `/`.
 
 ### Resource security review
 
@@ -120,7 +124,18 @@ axios.get('/auth/me', {
 });
 ```
 
-### 2.4 CORS
+### 2.4 Frontend/backend account-field alignment
+
+The backend contract in this checkout currently accepts `email` and
+`password` for student registration and does not store `name`, `fullName`, or
+`acceptedTerms`. Admin user creation requires `email` and `password`; `role` is
+optional. Admin edits accept `email`, `role`, and `password`. Account status is
+managed separately through `PATCH /admin/users/:id/status` (or the dedicated
+approve/reject/suspend/reactivate routes). The frontend source is not present in
+this repository, so any different field names or consent requirements still
+need agreement with its owners before the API schema changes.
+
+### 2.5 CORS
 
 The backend must:
 
@@ -335,6 +350,9 @@ Response body:
 - A successful login creates a new server-side session.
 - The session identifier is delivered through an HttpOnly cookie.
 - The backend must not reveal whether an email exists when credentials are invalid.
+- Failed credentials are limited per email and client IP: five failures are
+  allowed in a 15-minute window; subsequent attempts return `429
+  RATE_LIMIT_EXCEEDED` until the window expires. The window is process-local.
 
 **Possible errors:**
 
@@ -345,6 +363,7 @@ Response body:
 | 403 | `ACCOUNT_PENDING` | Account awaiting approval |
 | 403 | `ACCOUNT_REJECTED` | Account rejected |
 | 403 | `ACCOUNT_SUSPENDED` | Account suspended |
+| 429 | `RATE_LIMIT_EXCEEDED` | Too many failed attempts for this email/IP window |
 
 ### 4.4 Approve or reject an account
 
@@ -436,6 +455,7 @@ services:
 | Method | Endpoint | Required scope | Purpose |
 |---|---|---|---|
 | `GET` | `/api/public/rooms` | `rooms:read` | List active rooms |
+| `GET` | `/api/public/rooms/search` | `rooms:read` | Search and paginate active rooms |
 | `GET` | `/api/public/rooms/:id` | `rooms:read` | Get one active room |
 | `GET` | `/api/public/bookings` | `bookings:read` | List bookings owned by the API key |
 | `POST` | `/api/public/bookings` | `bookings:write` | Create a booking |
@@ -445,8 +465,26 @@ Booking creation accepts `roomId`, `startTime`, and `endTime` as ISO 8601
 values. It rejects past or reversed times, inactive/missing rooms, and
 overlapping bookings with `400`, `404`, or `409` responses. Booking reads are
 filtered by the authenticated API key, so one client cannot read another
-client's bookings. All five endpoints return `401` for invalid keys, `403` for
+client's bookings. All public endpoints return `401` for invalid keys, `403` for
 missing scopes, and are subject to the documented per-key rate limit.
+
+Room search accepts optional `search`, `page`, and `pageSize` query parameters.
+Booking listing accepts numeric `page` and `pageSize`. Both use defaults of
+`1` and `20`, and limit `pageSize` to `100`.
+
+`POST /admin/api-keys` accepts this JSON body:
+
+```json
+{
+  "name": "Campus analytics",
+  "scopes": ["rooms:read", "bookings:read"],
+  "expiresAt": "2027-01-01T00:00:00.000Z"
+}
+```
+
+`name` is required and 1–100 characters; `scopes` is a required, non-empty
+array of supported values; `expiresAt` is optional, ISO 8601, and must be in
+the future. The raw key appears only in the creation response.
 
 API-key-authenticated public endpoints are limited independently per API key to
 100 requests per 60-second fixed window. The counter uses the API key ID, so
@@ -496,8 +534,8 @@ All endpoints in this section require an authenticated, approved `ADMIN`.
 #### `POST /admin/users`
 
 Creates a user with `PENDING` status. The request accepts `email`, `password`,
-and an optional `role` (`STUDENT` or `ADMIN`). Passwords are hashed and never
-returned.
+and an optional `role` (`STUDENT` or `ADMIN`). `password` is required.
+Passwords are hashed and never returned.
 
 #### `GET /admin/users`
 
@@ -530,23 +568,26 @@ that user's sessions. Administrators cannot delete themselves.
 
 **Endpoint:** `/auth/logout`
 
-**Authentication:** Required.
+**Authentication:** Optional. If a valid session cookie is present, that
+session is invalidated; otherwise the cookie is still cleared and the request
+succeeds.
 
 **Description:** Terminates the current user session.
 
-**Success:** `204 No Content`
+**Success:** `200 OK`
+
+Response:
+
+```json
+{ "success": true }
+```
 
 **Behavior:**
 
 - The server invalidates and deletes the current session.
 - The `sid` cookie is cleared.
-- The response contains no body.
-
-**Possible errors:**
-
-| HTTP | Error Code |
-|---|---|
-| 401 | `UNAUTHENTICATED` |
+- The response body is `{ "success": true }`, including when no session was
+  present, so logout can safely be repeated.
 
 ### 4.8 Get Current User
 
@@ -693,11 +734,13 @@ HTTP `400 Bad Request`
 | 401 | `UNAUTHENTICATED` | Missing, invalid, or expired session |
 | 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
 | 403 | `ACCOUNT_PENDING` | Account waiting for approval |
+| 403 | `ACCOUNT_REJECTED` | Account rejected |
 | 403 | `ACCOUNT_SUSPENDED` | Account suspended |
 | 403 | `FORBIDDEN` | Authenticated user lacks required permissions |
 | 404 | `NOT_FOUND` | Requested resource does not exist |
 | 409 | `EMAIL_ALREADY_EXISTS` | Email already registered |
 | 409 | `CONFLICT` | Request conflicts with existing resource state |
+| 429 | `RATE_LIMIT_EXCEEDED` | Too many requests or failed login attempts |
 | 500 | `INTERNAL_SERVER_ERROR` | Unexpected server-side error |
 
 ---

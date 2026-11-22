@@ -31,6 +31,36 @@
 $ npm install
 ```
 
+## First administrator
+
+On a fresh installation, set `BOOTSTRAP_ADMIN_EMAIL` and
+`BOOTSTRAP_ADMIN_PASSWORD` in the untracked root `.env` file (or inject them
+through your secret manager). With the Compose backend and database running,
+run from the repository root:
+
+```bash
+docker compose exec backend npm run admin:bootstrap
+```
+
+The script creates an `ADMIN` with `APPROVED` status and a bcrypt password hash.
+It serializes with other admin-access changes and refuses to create another
+approved administrator if one already exists. Remove the bootstrap credentials
+from the environment after it succeeds. Do not put the password in shell
+history or commit it.
+
+## Reverse proxy and login limits
+
+Production behind Caddy should set `SWAGGER_SERVER_URL=/campus-api` and
+`TRUST_PROXY_HOPS=1` when Caddy is the only trusted proxy. Swagger then sends
+Execute requests through the `/campus-api` prefix. Keep the backend inaccessible
+to untrusted direct clients when trusting forwarded IP headers.
+
+Failed login attempts are counted per email and client IP. Five failures are
+allowed in a 15-minute window; the next attempt returns `429
+RATE_LIMIT_EXCEEDED`. Configure `LOGIN_FAILED_ATTEMPT_LIMIT` and
+`LOGIN_FAILED_ATTEMPT_WINDOW_MS` as needed. Counters are process-local, so a
+multi-instance deployment needs a shared store for a global limit.
+
 ## Compile and run the project
 
 ```bash
@@ -59,16 +89,10 @@ $ npm run test:cov
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Build the production bundle with `npm run build`, then run it with
+`npm run start:prod` using deployment-provided environment variables. The
+development Compose setup is started from the repository root with
+`docker compose up -d --build backend`.
   
 ## Observability
 
@@ -102,7 +126,6 @@ Check out a few resources that may come in handy when working with NestJS:
 - Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
 - For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
 - To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
 - Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
 - Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
 - Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
