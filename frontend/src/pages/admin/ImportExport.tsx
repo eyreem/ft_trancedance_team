@@ -199,7 +199,7 @@ export default function ImportExport(properties: ImportExportProps = {})
       onRetry={api.reload}
       actionError={actionError}
     >
-      <ol className="d-flex flex-wrap gap-4 list-unstyled mb-4">
+      <ol className="d-flex flex-wrap gap-4 list-unstyled p-0 mb-4">
         <li>1 · {text.uploadCsvStep}</li>
         <li>2 · {text.validateStep}</li>
         <li>3 · {text.importResult}</li>

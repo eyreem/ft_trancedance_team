@@ -73,7 +73,7 @@ export default function DisableRoom({
           {affected.length === 0 ? (
             <EmptyState title={text.noAffectedBookings} />
           ) : (
-            <ul className="list-unstyled">
+            <ul className="list-unstyled p-0">
               {affected.map((booking) => (
                 <li className="py-2 border-bottom" key={booking.id}>
                   <strong>{booking.id}</strong>

@@ -43,7 +43,7 @@ export default function Sidebar(properties: SidebarProps)
           .map((group) => (
             <div key={group.label}>
               <p className="sidebar-caption">{group.label}</p>
-              <ul className="list-unstyled d-grid gap-1 mb-0">
+              <ul className="list-unstyled p-0 d-grid gap-1 mb-0">
                 {group.items.map((item) => (
                   <li key={item.href}>
                     <NavLink

@@ -309,7 +309,7 @@ export default function Overview(properties: OverviewProps = {})
             {summary.sessions.length === 0 ? (
               <EmptyState title={text.noSessions} description={text.noSessionsHint} />
             ) : (
-              <ul className="list-unstyled mb-0">
+              <ul className="list-unstyled p-0 mb-0">
                 {summary.sessions.map((session, index) => (
                   <li
                     key={session.id}
