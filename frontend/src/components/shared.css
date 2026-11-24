@@ -566,6 +566,32 @@ textarea.form-control.is-invalid:dir(rtl) {
 }
 
 @media (max-width: 767px) {
+  .bookit-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 0.75rem;
+  }
+
+  .bookit-table th,
+  .bookit-table td {
+    padding: 8px 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .bookit-table .btn {
+    max-width: 100%;
+    padding: 4px 0;
+    font-size: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .bookit-table .badge {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .app-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 62px 1fr auto;
