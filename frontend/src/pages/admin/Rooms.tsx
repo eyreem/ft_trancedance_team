@@ -69,7 +69,7 @@ export default function Rooms(properties: RoomsProps = {})
     >
       <Card className="filters-card">
         <div className="row g-3">
-          <div className="col-12 col-md-6">
+          <div className="col-12 col-lg-6">
             <Input
               id="rooms-search"
               type="search"
@@ -79,7 +79,7 @@ export default function Rooms(properties: RoomsProps = {})
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          <div className="col-6 col-md-3">
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="rooms-status"
               label={text.status}
@@ -91,7 +91,7 @@ export default function Rooms(properties: RoomsProps = {})
               <option value="disabled">{text.disabled}</option>
             </Select>
           </div>
-          <div className="col-6 col-md-3">
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="rooms-type"
               label={text.type}

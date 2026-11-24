@@ -183,6 +183,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
       breadcrumb={`${text.campusWorkspace} / ${currentPage?.label}`}
       labels={{
         menu: text.menu,
+        closeMenu: text.closeMenu,
         workspace: text.workspace,
         footer: text.footer,
         tools: text.tools,

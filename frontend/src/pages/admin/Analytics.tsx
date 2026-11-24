@@ -223,51 +223,44 @@ export default function Analytics(properties: AnalyticsProps = {})
     >
       <Card className="filters-card">
         <div className="row g-3">
-          <div className="col-12 col-lg-6">
-            <fieldset>
-              <legend className="fs-6">{text.date}</legend>
-              <div className="row g-3">
-                <div className="col-sm-6">
-                  <Input
-                    id="analytics-start"
-                    label={text.from}
-                    type="date"
-                    value={range.start}
-                    onChange={(event) =>
-                    {
-                      const start = event.target.value;
-                      setRange({
-                        start,
-                        end: range.end && start > range.end ? '' : range.end,
-                      });
-                      setSelectedDay('');
-                      setDetailPage(1);
-                    }}
-                  />
-                </div>
-                <div className="col-sm-6">
-                  <Input
-                    id="analytics-end"
-                    label={text.to}
-                    type="date"
-                    value={range.end}
-                    min={range.start || undefined}
-                    error={invalidRange ? text.dateError : undefined}
-                    onChange={(event) =>
-                    {
-                      setRange({
-                        ...range,
-                        end: event.target.value,
-                      });
-                      setSelectedDay('');
-                      setDetailPage(1);
-                    }}
-                  />
-                </div>
-              </div>
-            </fieldset>
+          <div className="col-12 col-md-6 col-lg-3">
+            <Input
+              id="analytics-start"
+              label={`${text.date} · ${text.from}`}
+              type="date"
+              value={range.start}
+              onChange={(event) =>
+              {
+                const start = event.target.value;
+                setRange({
+                  start,
+                  end: range.end && start > range.end ? '' : range.end,
+                });
+                setSelectedDay('');
+                setDetailPage(1);
+              }}
+            />
           </div>
-          <div className="col-6 col-lg-3">
+          <div className="col-12 col-md-6 col-lg-3">
+            <Input
+              id="analytics-end"
+              label={`${text.date} · ${text.to}`}
+              type="date"
+              value={range.end}
+              min={range.start || undefined}
+              error={invalidRange ? text.dateError : undefined}
+              onChange={(event) =>
+              {
+                setRange({
+                  ...range,
+                  end: event.target.value,
+                });
+                setSelectedDay('');
+                setDetailPage(1);
+              }}
+            />
+          </div>
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="analytics-type"
               label={text.type}
@@ -285,7 +278,7 @@ export default function Analytics(properties: AnalyticsProps = {})
               <option value="meeting">{text.meeting}</option>
             </Select>
           </div>
-          <div className="col-6 col-lg-3">
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="analytics-room"
               label={text.room}

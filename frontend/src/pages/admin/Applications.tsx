@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   Avatar,
@@ -38,6 +38,7 @@ export default function Applications(properties: ApplicationsProps = {})
   let userList = users;
   if (!userList) userList = previewUsers;
   const source = userList.filter((user) => user.role === 'student');
+  const reviewPanel = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<(typeof statuses)[number]>('pending');
   const [selectedId, setSelectedId] = useState('');
   const [verified, setVerified] = useState(false);
@@ -55,6 +56,9 @@ export default function Applications(properties: ApplicationsProps = {})
     setVerified(false);
     setNote('');
     setReason('');
+    if (window.matchMedia('(max-width: 991px)').matches) {
+      reviewPanel.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
   }
 
   async function review(decision: 'approved' | 'rejected')
@@ -146,7 +150,7 @@ export default function Applications(properties: ApplicationsProps = {})
             )}
           </Card>
         </div>
-        <div className="col-12 col-lg-6">
+        <div className="col-12 col-lg-6" ref={reviewPanel} style={{ scrollMarginTop: 80 }}>
           <Card className="h-100">
             <p className="eyebrow mb-2">{text.reviewApplication}</p>
             {!selected ? (

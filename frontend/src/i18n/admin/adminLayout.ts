@@ -1,4 +1,5 @@
 const en = {
+  closeMenu: 'Close menu',
   administrator: 'Admin',
   apiAccess: 'API Access',
   campusWorkspace: 'Campus workspace',
@@ -26,6 +27,7 @@ const en = {
 type AdminLayoutText = typeof en;
 
 const fr: AdminLayoutText = {
+  closeMenu: 'Fermer le menu',
   administrator: 'Admin',
   apiAccess: 'Accès API',
   campusWorkspace: 'Espace du campus',
@@ -51,6 +53,7 @@ const fr: AdminLayoutText = {
 };
 
 const ar: AdminLayoutText = {
+  closeMenu: 'إغلاق القائمة',
   administrator: 'مسؤول',
   apiAccess: 'الوصول إلى API',
   campusWorkspace: 'مساحة الحرم',

@@ -107,7 +107,7 @@ export default function Users(properties: UsersProps = {})
     >
       <Card className="filters-card">
         <div className="row g-3">
-          <div className="col-12 col-md-6">
+          <div className="col-12 col-lg-6">
             <Input
               id="users-search"
               type="search"
@@ -121,7 +121,7 @@ export default function Users(properties: UsersProps = {})
               }}
             />
           </div>
-          <div className="col-6 col-md-3">
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="users-status"
               label={text.status}
@@ -140,7 +140,7 @@ export default function Users(properties: UsersProps = {})
               ))}
             </Select>
           </div>
-          <div className="col-6 col-md-3">
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="users-role"
               label={text.role}

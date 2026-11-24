@@ -202,47 +202,44 @@ export default function Reservations(properties: ReservationsProps = {})
     >
       <Card className="filters-card">
         <div className="row g-3">
-          <div className="col-12 col-lg-6">
-            <fieldset>
-              <legend className="fs-6">{text.date}</legend>
-              <div className="row g-3">
-                <div className="col-sm-6">
-                  <Input
-                    id="reservation-start"
-                    label={text.from}
-                    type="date"
-                    value={range.start}
-                    onChange={(event) =>
-                    {
-                      const start = event.target.value;
-                      setRange({
-                        start,
-                        end: range.end && start > range.end ? '' : range.end,
-                      });
-                    }}
-                  />
-                </div>
-                <div className="col-sm-6">
-                  <Input
-                    id="reservation-end"
-                    label={text.to}
-                    type="date"
-                    value={range.end}
-                    min={range.start || undefined}
-                    error={invalidRange ? text.dateError : undefined}
-                    onChange={(event) =>
-                    {
-                      setRange({
-                        ...range,
-                        end: event.target.value,
-                      });
-                    }}
-                  />
-                </div>
-              </div>
-            </fieldset>
+
+          {/* Date du */}
+          <div className="col-12 col-md-6 col-lg-3">
+            <Input
+              id="reservation-start"
+              label={`${text.date} · ${text.from}`}
+              type="date"
+              value={range.start}
+              onChange={(event) => {
+                const start = event.target.value;
+                setRange({
+                  start,
+                  end: range.end && start > range.end ? '' : range.end,
+                });
+              }}
+            />
           </div>
-          <div className="col-6 col-lg-3">
+
+          {/* Date au */}
+          <div className="col-12 col-md-6 col-lg-3">
+            <Input
+              id="reservation-end"
+              label={`${text.date} · ${text.to}`}
+              type="date"
+              value={range.end}
+              min={range.start || undefined}
+              error={invalidRange ? text.dateError : undefined}
+              onChange={(event) => {
+                setRange({
+                  ...range,
+                  end: event.target.value,
+                });
+              }}
+            />
+          </div>
+
+          {/* Salle */}
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="reservation-room"
               label={text.room}
@@ -250,6 +247,7 @@ export default function Reservations(properties: ReservationsProps = {})
               onChange={(event) => setRoomId(event.target.value)}
             >
               <option value="">{text.all}</option>
+
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
                   {room.name}
@@ -257,7 +255,9 @@ export default function Reservations(properties: ReservationsProps = {})
               ))}
             </Select>
           </div>
-          <div className="col-6 col-lg-3">
+
+          {/* Statut */}
+          <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="reservation-status"
               label={text.status}
@@ -265,6 +265,7 @@ export default function Reservations(properties: ReservationsProps = {})
               onChange={(event) => setStatus(event.target.value)}
             >
               <option value="">{text.allStatuses}</option>
+
               {(['confirmed', 'cancelled', 'completed'] as const).map((value) => (
                 <option key={value} value={value}>
                   {text[value]}
