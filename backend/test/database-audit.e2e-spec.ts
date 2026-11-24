@@ -119,7 +119,9 @@ describe("M4 read-only database audit", () => {
     const cancelled = await booking({ status: "cancelled", cancelledAt: null });
     const check = await findings("BOOKING_CANCELLATION");
     expect(check.affectedCount).toBe(2);
-    expect(check.sampleIds).toEqual([confirmed.id, cancelled.id].sort());
+    expect(check.sampleIds).toEqual(
+      [confirmed.id, cancelled.id].sort((a, b) => a.localeCompare(b)),
+    );
   });
 
   it("checks the creation window instead of treating historical bookings as invalid", async () => {

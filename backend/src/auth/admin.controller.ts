@@ -125,8 +125,9 @@ export class AdminController {
   update(
     @Param('id') userId: string,
     @Body() dto: UpdateAdminUserDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    return this.authService.updateAdminUser(userId, dto);
+    return this.authService.updateAdminUser(userId, dto, actor.id);
   }
 
   @Patch(':id/role')
@@ -138,8 +139,9 @@ export class AdminController {
   updateRole(
     @Param('id') userId: string,
     @Body() dto: UpdateRoleDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    return this.authService.updateUserRole(userId, dto.role);
+    return this.authService.updateUserRole(userId, dto.role, actor.id);
   }
 
   @Delete(':id')

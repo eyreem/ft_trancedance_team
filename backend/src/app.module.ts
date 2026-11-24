@@ -27,6 +27,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { RoomFilesController } from "./files/room-files.controller.js";
 import { AnalyticsController } from "./analytics/analytics.controller.js";
 import { AnalyticsService } from "./analytics/analytics.service.js";
+import { DemoAnalyticsSeedService } from "./analytics/demo-analytics-seed.service.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -62,6 +63,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   ],
   providers: [
     AnalyticsService,
+    DemoAnalyticsSeedService,
     BookingsService,
     Clock,
     RoomTransferService,

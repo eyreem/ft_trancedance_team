@@ -7,19 +7,22 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "prebuild": "npm run db:generate",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start",
     "start:dev": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --watch",
     "start:debug": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --debug --watch",
     "start:prod": "node --env-file-if-exists=.env dist/main.js",
-    "admin:bootstrap": "node --env-file-if-exists=.env scripts/bootstrap-admin.js",
     "lint": "oxlint --type-aware src/ test/",
+    "pretest": "npm run db:generate",
     "test": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
+    "pretest:e2e": "npm run db:generate",
     "test:e2e": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts",
+    "pretest:socket": "npm run db:generate",
     "test:socket": "vitest run --config ./vitest.config.socket.ts",
     "demo:sockets": "node scripts/two-clients-demo.mjs",
     "db:generate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js generate",
@@ -88,5 +91,11 @@
   "keywords": [],
   "engines": {
     "node": ">=22.13.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "bcrypt@6.0.0": true,
+    "prisma@7.10.1": true,
+    "@scarf/scarf": false
   }
 }

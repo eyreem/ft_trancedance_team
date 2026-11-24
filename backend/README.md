@@ -33,20 +33,21 @@ $ npm install
 
 ## First administrator
 
-On a fresh installation, set `BOOTSTRAP_ADMIN_EMAIL` and
-`BOOTSTRAP_ADMIN_PASSWORD` in the untracked root `.env` file (or inject them
-through your secret manager). With the Compose backend and database running,
-run from the repository root:
+Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the untracked root
+`.env` file (or inject them through your secret manager). The backend creates the
+first `ADMIN` with `APPROVED` status automatically during startup and stores a
+bcrypt password hash. If an approved administrator already exists, startup leaves
+accounts unchanged. If only one bootstrap setting is supplied, startup fails so
+the missing credential is not silently ignored. Keep the password out of source
+control and remove the bootstrap credentials from the environment after the
+first admin has been created.
 
-```bash
-docker compose exec backend npm run admin:bootstrap
-```
-
-The script creates an `ADMIN` with `APPROVED` status and a bcrypt password hash.
-It serializes with other admin-access changes and refuses to create another
-approved administrator if one already exists. Remove the bootstrap credentials
-from the environment after it succeeds. Do not put the password in shell
-history or commit it.
+In development mode (`NODE_ENV=development`), backend startup also adds three
+approved demo student accounts, two demo rooms, and sample bookings from the
+last 30 days so the analytics page has data to display. These demo accounts use
+random, unrecoverable password hashes and are intended only as analytics data;
+they do not have shared login credentials. Their sample bookings are refreshed
+on each development startup. Other users and bookings are left in place.
 
 ## Reverse proxy and login limits
 

@@ -175,6 +175,7 @@ export class AuthService {
   async updateAdminUser(
     userId: string,
     dto: UpdateAdminUserDto,
+    actorId: string,
   ): Promise<UserResponseDto> {
     const data: {
       name?: string;
@@ -199,6 +200,7 @@ export class AuthService {
         if (!target) {
           throw new AppException(404, ErrorCode.NOT_FOUND, "User not found");
         }
+        this.assertCannotDemoteSelf(userId, actorId, data.role);
         await this.assertApprovedAdminRemains(transaction, target, data.role);
         const updated = await transaction.user.update({
           where: { id: userId },
@@ -222,6 +224,7 @@ export class AuthService {
   async updateUserRole(
     userId: string,
     dto: UpdateRoleDto["role"],
+    actorId: string,
   ): Promise<UserResponseDto> {
     const user = await this.prisma.$transaction(async (transaction) => {
       await this.lockAdminMutations(transaction);
@@ -233,6 +236,7 @@ export class AuthService {
       if (!target) {
         throw new AppException(404, ErrorCode.NOT_FOUND, "User not found");
       }
+      this.assertCannotDemoteSelf(userId, actorId, dto);
 
       if (target.role === dto) {
         return transaction.user.findUniqueOrThrow({ where: { id: userId } });
@@ -309,6 +313,20 @@ export class AuthService {
         409,
         ErrorCode.ACCOUNT_STATUS_CONFLICT,
         "At least one approved administrator must remain",
+      );
+    }
+  }
+
+  private assertCannotDemoteSelf(
+    userId: string,
+    actorId: string,
+    nextRole: "STUDENT" | "ADMIN" | undefined,
+  ): void {
+    if (userId === actorId && nextRole === "STUDENT") {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        "Administrators cannot remove their own admin role",
       );
     }
   }

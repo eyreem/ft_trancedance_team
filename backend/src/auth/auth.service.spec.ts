@@ -96,8 +96,36 @@ describe("AuthService security", () => {
     const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
 
     await expect(
-      service.updateAdminUser("user-id", { role: "ADMIN" }),
+      service.updateAdminUser("user-id", { role: "ADMIN" }, "admin-id"),
     ).resolves.toMatchObject({ id: "user-id", role: "ADMIN" });
+  });
+
+  it.each([
+    ["general user edit", (service: AuthService) =>
+      service.updateAdminUser("admin-id", { role: "STUDENT" }, "admin-id")],
+    ["role endpoint", (service: AuthService) =>
+      service.updateUserRole("admin-id", "STUDENT", "admin-id")],
+  ])("prevents self-demotion through the %s", async (_path, invoke) => {
+    const transaction = {
+      $executeRaw: async () => 1,
+      user: {
+        findUnique: async () => ({
+          id: "admin-id",
+          role: "ADMIN",
+          status: "APPROVED",
+        }),
+      },
+    };
+    const prisma = {
+      $transaction: async (callback: (tx: typeof transaction) => unknown) =>
+        callback(transaction),
+    };
+    const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
+
+    await expect(invoke(service)).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+    });
   });
 
   it("blocks a sixth failed login attempt in the same email/IP window", async () => {
@@ -143,7 +171,7 @@ describe("AuthService security", () => {
     };
     const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
 
-    await service.updateAdminUser("user-id", { password });
+    await service.updateAdminUser("user-id", { password }, "admin-id");
 
     expect(deletedSessions).toEqual([{ where: { userId: "user-id" } }]);
   });
