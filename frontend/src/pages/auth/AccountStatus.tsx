@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Brand, Button, Card, EmptyState, Spinner } from '../../components';
+import { Alert, Brand, Button, Card, EmptyState, Spinner, ThemeToggle } from '../../components';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
 import type { AuthPageProps } from './authTypes';
@@ -55,19 +55,22 @@ export default function AccountStatus(properties: AccountStatusProps) {
           <a href="#auth/login">{text.goToLogin}</a>
           <a className="btn btn-primary" href="#auth/register">{text.goToRegister}</a>
         </nav>
-        <div className="language-switch" role="group" aria-label="Language">
-          {(['en', 'fr', 'ar'] as const).map((value) => (
-            <Button
-              key={value}
-              variant={language === value ? 'primary' : 'outline-secondary'}
-              lang={value}
-              aria-pressed={language === value}
-              disabled={!setLanguage}
-              onClick={() => setLanguage?.(value)}
-            >
-              {value.toUpperCase()}
-            </Button>
-          ))}
+        <div className="d-flex align-items-center gap-2">
+          <ThemeToggle language={language} />
+          <div className="language-switch" role="group" aria-label="Language">
+            {(['en', 'fr', 'ar'] as const).map((value) => (
+              <Button
+                key={value}
+                variant={language === value ? 'primary' : 'outline-secondary'}
+                lang={value}
+                aria-pressed={language === value}
+                disabled={!setLanguage}
+                onClick={() => setLanguage?.(value)}
+              >
+                {value.toUpperCase()}
+              </Button>
+            ))}
+          </div>
         </div>
       </header>
 

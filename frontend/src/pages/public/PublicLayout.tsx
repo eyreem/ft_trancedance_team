@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Brand, Button } from '../../components';
+import { Brand, Button, ThemeToggle } from '../../components';
 import { publicText, type PublicLanguage } from '../../i18n/public';
 
 type PublicLayoutProps = {
@@ -28,6 +28,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
             <a href="#rooms">{text.rooms}</a>
           </nav>
           <div className="public-header-actions">
+            <ThemeToggle language={language} />
             <div className="language-switch" role="group" aria-label={text.language}>
               {(['en', 'fr', 'ar'] as const).map((value) => (
                 <Button

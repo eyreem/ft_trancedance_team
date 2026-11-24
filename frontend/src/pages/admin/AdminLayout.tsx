@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Alert, AppLayout, Avatar, Button, Card, Spinner } from '../../components';
+import { Alert, AppLayout, Avatar, Button, Card, Spinner, ThemeToggle } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
@@ -190,6 +190,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
       }}
       headerActions={
         <>
+          <ThemeToggle language={language} />
           <div className="language-switch">
             {(['en', 'fr', 'ar'] as const).map((value) => (
               <Button

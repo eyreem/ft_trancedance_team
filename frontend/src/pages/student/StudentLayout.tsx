@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { Avatar, Brand, Button } from '../../components';
+import { Avatar, Brand, Button, ThemeToggle } from '../../components';
 import { authText } from '../../i18n/auth';
 import { languageLabels } from '../../i18n/languages';
 import { studentText, type StudentLanguage } from '../../i18n/student';
@@ -82,6 +82,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             ))}
           </nav>
           <div className="student-header-actions">
+            <ThemeToggle language={language} />
             <div className="language-switch" role="group" aria-label={languageLabels[language]}>
               {(['en', 'fr', 'ar'] as const).map((value) => (
                 <Button

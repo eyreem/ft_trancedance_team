@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Brand, Button } from '../../components';
+import { Brand, Button, ThemeToggle } from '../../components';
 import meetingRoomImage from '../../assets/rooms/meeting-room.jpg';
 import { authText, type AuthLanguage } from '../../i18n/auth';
 
@@ -31,19 +31,22 @@ export default function AuthLayout(properties: AuthLayoutProps) {
         <div className="auth-mobile-brand">
           <Brand href="#home" />
         </div>
-        <div className="auth-language-switch language-switch" role="group" aria-label="Language">
-          {(['en', 'fr', 'ar'] as const).map((value) => (
-            <Button
-              key={value}
-              variant={language === value ? 'primary' : 'outline-secondary'}
-              lang={value}
-              aria-pressed={language === value}
-              disabled={!onLanguageChange}
-              onClick={() => onLanguageChange?.(value)}
-            >
-              {value.toUpperCase()}
-            </Button>
-          ))}
+        <div className="auth-language-switch d-flex align-items-center gap-2">
+          <ThemeToggle language={language} />
+          <div className="language-switch" role="group" aria-label="Language">
+            {(['en', 'fr', 'ar'] as const).map((value) => (
+              <Button
+                key={value}
+                variant={language === value ? 'primary' : 'outline-secondary'}
+                lang={value}
+                aria-pressed={language === value}
+                disabled={!onLanguageChange}
+                onClick={() => onLanguageChange?.(value)}
+              >
+                {value.toUpperCase()}
+              </Button>
+            ))}
+          </div>
         </div>
         <div className="auth-content">{children}</div>
         <footer className="auth-footer">

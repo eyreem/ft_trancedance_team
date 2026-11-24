@@ -405,7 +405,7 @@
 }
 
 @media (max-width: 390px) {
-  .public-header-actions > .btn:first-of-type {
+  .public-header-actions > a.btn:first-of-type {
     display: none;
   }
 

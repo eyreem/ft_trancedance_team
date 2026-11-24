@@ -608,6 +608,12 @@ textarea.form-control.is-invalid:dir(rtl) {
     height: 25px;
   }
 
+  .theme-toggle {
+    min-width: 30px;
+    min-height: 32px;
+    padding: 4px;
+  }
+
   .mobile-menu-button {
     display: inline-grid;
     min-width: 30px;
