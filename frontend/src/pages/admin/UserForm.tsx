@@ -4,14 +4,14 @@ import { userFormText } from '../../i18n/admin/userForm';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminUser, UserInput } from './adminData';
+import { apiRequest } from './adminApi';
 
 type UserFormProps = PageProps & {
   user?: AdminUser;
   onBack?: () => void;
   onActivity?: () => void;
-  onSave?: (values: UserInput, reason: string) => void | Promise<void>;
-  onDelete?: (id: string, reason: string) => void | Promise<void>;
-  onResetPassword?: (id: string) => void | Promise<void>;
+  onSave?: (values: UserInput) => void | Promise<void>;
+  onDelete?: (id: string) => void | Promise<void>;
 };
 
 export default function UserForm(properties: UserFormProps = {})
@@ -24,7 +24,6 @@ export default function UserForm(properties: UserFormProps = {})
     onActivity,
     onSave,
     onDelete,
-    onResetPassword,
     ...page
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
@@ -34,34 +33,48 @@ export default function UserForm(properties: UserFormProps = {})
     email: user?.email ?? '',
     role: user?.role ?? 'student',
     status: user?.status ?? 'pending',
+    password: '',
   });
-  const [confirmation, setConfirmation] = useState<'save' | 'delete' | 'reset' | null>(null);
-  const [reason, setReason] = useState('');
-  const [resetSent, setResetSent] = useState(false);
+  const [confirmation, setConfirmation] = useState<'save' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const accessChanged = user
     ? values.role !== user.role || values.status !== user.status
     : values.role === 'admin';
-  const valid = Boolean(values.name.trim() && values.email.trim());
+  const valid = Boolean(values.name.trim() && values.email.trim() && (user || (values.password ?? '').length >= 8));
+  const statusOptions = user ? {
+    pending: ['pending', 'approved', 'rejected'],
+    approved: ['approved', 'suspended'],
+    suspended: ['suspended', 'approved'],
+    rejected: ['rejected'],
+  } as const : undefined;
+  const availableStatuses = user && statusOptions ? statusOptions[user.status] : ['pending'] as const;
 
   async function save()
   {
-    if (busy || !onSave || !valid || (accessChanged && !reason.trim())) return;
+    if (busy || !valid) return;
     setBusy(true);
     setActionError('');
     try {
-      // API M3: POST /admin/users to create; PATCH /admin/users/:id to edit.
-      // Create requires email/password/role; name is not supported by the current backend.
-      // Change status separately: PATCH /admin/users/:id/status with { status }.
-      await onSave(
-        { ...values, name: values.name.trim(), email: values.email.trim() },
-        reason.trim(),
-      );
+      if (onSave) await onSave(values);
+      else {
+        const body = {
+          name: values.name.trim(), email: values.email.trim(), role: values.role.toUpperCase(),
+          ...(values.password ? { password: values.password } : {}),
+        };
+        await apiRequest(user ? `admin/users/${user.id}` : 'admin/users', {
+          method: user ? 'PATCH' : 'POST', body: JSON.stringify(body),
+        });
+        if (user && values.status !== user.status) {
+          const action = values.status === 'approved' && user.status === 'suspended' ? 'reactivate'
+            : values.status === 'approved' ? 'approve' : values.status === 'rejected' ? 'reject' : 'suspend';
+          await apiRequest(`admin/users/${user.id}/${action}`, { method: 'PATCH' });
+        }
+      }
       setConfirmation(null);
       onBack?.();
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -74,25 +87,16 @@ export default function UserForm(properties: UserFormProps = {})
       return;
     }
     if (busy || !user) return;
-    const canDelete = confirmation === 'delete' && onDelete && reason.trim();
-    const canReset = confirmation === 'reset' && onResetPassword;
-    if (!canDelete && !canReset) return;
+    if (confirmation !== 'delete') return;
     setBusy(true);
     setActionError('');
     try {
-      if (canDelete) {
-        // API M3: DELETE /admin/users/:id; deletion reason is not stored currently.
-        await onDelete(user.id, reason.trim());
-        setConfirmation(null);
-        onBack?.();
-      } else if (canReset) {
-        // API missing (M3): password reset; no endpoint is implemented yet.
-        await onResetPassword(user.id);
-        setResetSent(true);
-        setConfirmation(null);
-      }
-    } catch {
-      setActionError(text.actionError);
+      if (onDelete) await onDelete(user.id);
+      else await apiRequest(`admin/users/${user.id}`, { method: 'DELETE' });
+      setConfirmation(null);
+      onBack?.();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -100,7 +104,6 @@ export default function UserForm(properties: UserFormProps = {})
 
   let confirmationTitle = text.confirmChange;
   if (confirmation === 'delete') confirmationTitle = text.deleteUser;
-  else if (confirmation === 'reset') confirmationTitle = text.resetPassword;
 
   return (
     <AdminLayout
@@ -112,11 +115,6 @@ export default function UserForm(properties: UserFormProps = {})
       description={text.usersDescription}
       actionError={actionError}
     >
-      {resetSent && (
-        <Alert variant="success" role="status">
-          {text.requestSent}
-        </Alert>
-      )}
       <div className="row g-3">
         <div className="col-12 col-lg-8">
           <Card>
@@ -126,7 +124,6 @@ export default function UserForm(properties: UserFormProps = {})
               {
                 event.preventDefault();
                 if (accessChanged) {
-                  setReason('');
                   setConfirmation('save');
                 } else {
                   void save();
@@ -180,7 +177,7 @@ export default function UserForm(properties: UserFormProps = {})
                         setValues({ ...values, status: event.target.value as UserInput['status'] })
                       }
                     >
-                      {(['pending', 'approved', 'rejected', 'suspended'] as const).map((status) => (
+                      {availableStatuses.map((status) => (
                         <option key={status} value={status}>
                           {text[status]}
                         </option>
@@ -188,9 +185,21 @@ export default function UserForm(properties: UserFormProps = {})
                     </Select>
                   </div>
                 </div>
+                <Input
+                  id="user-password"
+                  label={text.password}
+                  type="password"
+                  required={!user}
+                  minLength={8}
+                  maxLength={72}
+                  autoComplete="new-password"
+                  hint={user ? text.passwordOptional : text.passwordHint}
+                  value={values.password}
+                  onChange={(event) => setValues({ ...values, password: event.target.value })}
+                />
                 <Alert variant="warning">{text.permissionWarning}</Alert>
                 <div className="d-flex flex-wrap gap-2">
-                  <Button type="submit" loading={busy} disabled={!onSave || !valid}>
+                  <Button type="submit" loading={busy} disabled={!valid}>
                     {text.save}
                   </Button>
                   <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
@@ -216,31 +225,22 @@ export default function UserForm(properties: UserFormProps = {})
                 {user.status !== 'suspended' && (
                   <Button
                     variant="outline-secondary"
-                    disabled={!onSave || busy}
+                    disabled={busy}
                     onClick={() =>
                     {
                       setValues({ ...values, status: 'suspended' });
-                      setReason('');
-                      setConfirmation('save');
+                          setConfirmation('save');
                     }}
                   >
                     {text.suspendAccount}
                   </Button>
                 )}
                 <Button
-                  variant="outline-secondary"
-                  disabled={!onResetPassword || busy}
-                  onClick={() => setConfirmation('reset')}
-                >
-                  {text.resetPassword}
-                </Button>
-                <Button
                   variant="danger"
-                  disabled={!onDelete || busy}
+                  disabled={busy}
                   onClick={() =>
                   {
-                    setReason('');
-                    setConfirmation('delete');
+                      setConfirmation('delete');
                   }}
                 >
                   {text.deleteUser}
@@ -258,21 +258,11 @@ export default function UserForm(properties: UserFormProps = {})
         onCancel={() => setConfirmation(null)}
         onConfirm={confirm}
         busy={busy}
-        confirmDisabled={confirmation !== 'reset' && !reason.trim()}
         confirmLabel={text.confirm}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
         <p>{user?.name}</p>
-        {confirmation !== 'reset' && (
-          <Input
-            id="user-change-reason"
-            label={text.reason}
-            value={reason}
-            required
-            onChange={(event) => setReason(event.target.value)}
-          />
-        )}
         {actionError && (
           <Alert variant="danger" role="alert">
             {actionError}

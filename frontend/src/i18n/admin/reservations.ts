@@ -1,11 +1,13 @@
 const en = {
+  accessDenied: 'Only approved administrators can view reservations.',
+  apiBooking: 'API booking',
   actionError: 'The action failed. Please try again.',
   actions: 'Actions',
   all: 'All',
   allStatuses: 'All statuses',
   cancel: 'Go back',
   cancelReservation: 'Cancel reservation',
-  cancellationHint: 'Explain the cancellation. The booking service will decide whether cancellation is allowed.',
+  cancellationHint: 'Confirm cancellation. A reservation can only be cancelled before it starts.',
   cancelled: 'Cancelled',
   completed: 'Completed',
   confirmed: 'Confirmed',
@@ -13,6 +15,7 @@ const en = {
   dateError: 'The end date must be on or after the start date.',
   exportCsv: 'Export CSV',
   from: 'From',
+  loginRequired: 'Please sign in as an administrator to view reservations.',
   noResults: 'No results found.',
   reason: 'Reason',
   reservations: 'Reservations',
@@ -21,19 +24,22 @@ const en = {
   status: 'Status',
   student: 'Student',
   to: 'To',
+  unknownStudent: 'Student unavailable',
   viewDetails: 'View details',
 };
 
 type ReservationsText = typeof en;
 
 const fr: ReservationsText = {
+  accessDenied: 'Seuls les administrateurs approuvés peuvent consulter les réservations.',
+  apiBooking: 'Réservation API',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   actions: 'Actions',
   all: 'Tous',
   allStatuses: 'Tous les statuts',
   cancel: 'Retour',
   cancelReservation: 'Annuler la réservation',
-  cancellationHint: 'Expliquez l’annulation. Le service des réservations vérifiera si elle est autorisée.',
+  cancellationHint: 'Confirmez l’annulation. Une réservation ne peut être annulée qu’avant son début.',
   cancelled: 'Annulée',
   completed: 'Terminée',
   confirmed: 'Confirmée',
@@ -41,6 +47,7 @@ const fr: ReservationsText = {
   dateError: 'La date de fin doit suivre ou égaler la date de début.',
   exportCsv: 'Exporter en CSV',
   from: 'Du',
+  loginRequired: 'Connectez-vous comme administrateur pour consulter les réservations.',
   noResults: 'Aucun résultat.',
   reason: 'Motif',
   reservations: 'Réservations',
@@ -49,17 +56,20 @@ const fr: ReservationsText = {
   status: 'Statut',
   student: 'Étudiant',
   to: 'Au',
+  unknownStudent: 'Étudiant indisponible',
   viewDetails: 'Voir les détails',
 };
 
 const ar: ReservationsText = {
+  accessDenied: 'يمكن للمسؤولين المعتمدين فقط الاطلاع على الحجوزات.',
+  apiBooking: 'حجز عبر API',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   actions: 'الإجراءات',
   all: 'الكل',
   allStatuses: 'جميع الحالات',
   cancel: 'رجوع',
   cancelReservation: 'إلغاء الحجز',
-  cancellationHint: 'اشرح سبب الإلغاء. خدمة الحجوزات تتحقق مما إذا كان الإلغاء مسموحاً.',
+  cancellationHint: 'أكد الإلغاء. يمكن إلغاء الحجز قبل بدايته فقط.',
   cancelled: 'ملغى',
   completed: 'مكتمل',
   confirmed: 'مؤكد',
@@ -67,6 +77,7 @@ const ar: ReservationsText = {
   dateError: 'تاريخ النهاية يجب أن يوافق تاريخ البداية أو يأتي بعده.',
   exportCsv: 'تصدير CSV',
   from: 'من',
+  loginRequired: 'سجّل الدخول كمسؤول للاطلاع على الحجوزات.',
   noResults: 'لا توجد نتائج.',
   reason: 'السبب',
   reservations: 'الحجوزات',
@@ -75,6 +86,7 @@ const ar: ReservationsText = {
   status: 'الحالة',
   student: 'طالب',
   to: 'إلى',
+  unknownStudent: 'بيانات الطالب غير متاحة',
   viewDetails: 'عرض التفاصيل',
 };
 

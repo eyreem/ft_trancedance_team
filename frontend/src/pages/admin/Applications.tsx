@@ -7,18 +7,17 @@ import {
   Checkbox,
   ConfirmDialog,
   EmptyState,
-  Input,
 } from '../../components';
 import { applicationsText } from '../../i18n/admin/applications';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { formatDate } from './adminHelpers';
-import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
+import { apiRequest, useAdminData, toAdminUser, type ApiUser } from './adminApi';
 
 type ApplicationsProps = PageProps & {
   users?: AdminUser[];
-  onReview?: (id: string, decision: 'approved' | 'rejected', note: string) => void | Promise<void>;
+  onReview?: (id: string, decision: 'approved' | 'rejected') => void | Promise<void>;
 };
 const statuses = ['pending', 'approved', 'rejected'] as const;
 const statusColors = {
@@ -34,17 +33,14 @@ export default function Applications(properties: ApplicationsProps = {})
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = applicationsText[language];
-  // API M3: GET /admin/users -> response.users; filter students and status here.
-  let userList = users;
-  if (!userList) userList = previewUsers;
+  const api = useAdminData<{ users: ApiUser[] }>(users === undefined ? 'admin/users' : '');
+  const userList = users ?? api.data?.users.map(toAdminUser) ?? [];
   const source = userList.filter((user) => user.role === 'student');
   const reviewPanel = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<(typeof statuses)[number]>('pending');
   const [selectedId, setSelectedId] = useState('');
   const [verified, setVerified] = useState(false);
-  const [note, setNote] = useState('');
   const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const rows = source.filter((user) => user.status === status);
@@ -54,8 +50,6 @@ export default function Applications(properties: ApplicationsProps = {})
   {
     setSelectedId(user.id);
     setVerified(false);
-    setNote('');
-    setReason('');
     if (window.matchMedia('(max-width: 991px)').matches) {
       reviewPanel.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
@@ -63,18 +57,18 @@ export default function Applications(properties: ApplicationsProps = {})
 
   async function review(decision: 'approved' | 'rejected')
   {
-    if (busy || !selected || !onReview) return;
+    if (busy || !selected) return;
     if (decision === 'approved' && !verified) return;
-    if (decision === 'rejected' && !reason.trim()) return;
 
     setBusy(true);
     setActionError('');
     try {
-      let reviewNote = note.trim();
-      if (decision === 'rejected') reviewNote = reason.trim();
-      // API M3: PATCH /admin/users/:id/approve or /admin/users/:id/reject.
-      // The current backend does not store the review note or rejection reason.
-      await onReview(selected.id, decision, reviewNote);
+      if (onReview) await onReview(selected.id, decision);
+      else {
+        const action = decision === 'approved' ? 'approve' : 'reject';
+        await apiRequest(`admin/users/${selected.id}/${action}`, { method: 'PATCH' });
+        api.reload();
+      }
       setRejecting(false);
       setSelectedId('');
       setVerified(false);
@@ -93,7 +87,10 @@ export default function Applications(properties: ApplicationsProps = {})
       onLanguageChange={setLanguage}
       title={text.applications}
       description={text.applicationDescription}
-      preview={page.preview ?? users === undefined}
+      preview={false}
+      loading={page.loading || api.loading}
+      error={page.error || api.error}
+      onRetry={api.reload}
       actionError={actionError}
     >
       <div className="filter-tabs">
@@ -179,18 +176,9 @@ export default function Applications(properties: ApplicationsProps = {})
                       disabled={busy}
                       onChange={(event) => setVerified(event.target.checked)}
                     />
-                    <div className="mt-3">
-                      <Input
-                        id="review-note"
-                        label={text.reviewNote}
-                        value={note}
-                        disabled={busy}
-                        onChange={(event) => setNote(event.target.value)}
-                      />
-                    </div>
                     <div className="review-actions">
                       <Button
-                        disabled={!onReview || !verified}
+                        disabled={!verified}
                         loading={busy}
                         onClick={() => review('approved')}
                       >
@@ -198,7 +186,7 @@ export default function Applications(properties: ApplicationsProps = {})
                       </Button>
                       <Button
                         variant="outline-secondary"
-                        disabled={!onReview || busy}
+                        disabled={busy}
                         onClick={() => setRejecting(true)}
                       >
                         {text.reject}
@@ -217,7 +205,7 @@ export default function Applications(properties: ApplicationsProps = {})
         onCancel={() => setRejecting(false)}
         onConfirm={() => review('rejected')}
         busy={busy}
-        confirmDisabled={!reason.trim() || !selected}
+        confirmDisabled={!selected}
         confirmLabel={text.reject}
         cancelLabel={text.cancel}
         closeLabel={text.close}
@@ -225,14 +213,6 @@ export default function Applications(properties: ApplicationsProps = {})
         <p>
           <bdi>{selected?.name}</bdi>
         </p>
-        <Input
-          id="reject-reason"
-          label={text.reason}
-          disabled={busy}
-          required
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
         {actionError && (
           <Alert variant="danger" role="alert">
             {actionError}

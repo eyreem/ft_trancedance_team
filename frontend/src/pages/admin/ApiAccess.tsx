@@ -3,22 +3,25 @@ import { Alert, Button, Card, Checkbox, ConfirmDialog, Input, Table } from '../.
 import { apiAccessText } from '../../i18n/admin/apiAccess';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { useNow, dateKey, formatDate } from './adminHelpers';
-import { previewKeys } from './adminData';
+import { useNow, dateKey, formatDate, campusMidnight } from './adminHelpers';
+import { apiRequest, useAdminData } from './adminApi';
 import type { ApiKey, ApiKeyInput, ApiScope, CreatedApiKey } from './adminData';
 
 type ApiAccessProps = PageProps & {
   keys?: ApiKey[];
   onCreate?: (values: ApiKeyInput) => CreatedApiKey | Promise<CreatedApiKey>;
-  onRevoke?: (key: ApiKey, reason: string) => void | Promise<void>;
+  onRevoke?: (key: ApiKey) => void | Promise<void>;
 };
 const scopeLabels = {
   'rooms:read': 'roomRead',
   'rooms:write': 'roomWrite',
   'bookings:read': 'bookingRead',
   'bookings:write': 'bookingWrite',
+  'analytics:read': 'analyticsRead',
+  'users:read': 'usersRead',
+  'notifications:read': 'notificationsRead',
 } as const;
-const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
+const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write', 'analytics:read', 'users:read', 'notifications:read'];
 
 export default function ApiAccess(properties: ApiAccessProps = {})
 {
@@ -32,7 +35,6 @@ export default function ApiAccess(properties: ApiAccessProps = {})
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = apiAccessText[language];
-  // API M3: GET /admin/api-keys -> response.keys.
   const now = useNow();
   const today = dateKey(new Date(now).toISOString());
   const [creating, setCreating] = useState(false);
@@ -42,25 +44,30 @@ export default function ApiAccess(properties: ApiAccessProps = {})
   const [secret, setSecret] = useState('');
   const [copyStatus, setCopyStatus] = useState<'' | 'copied' | 'copyFailed'>('');
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
-  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  let preview = page.preview;
-  if (preview === undefined) preview = keys === undefined;
-
-  let keyList = keys;
-  if (!keyList) keyList = previewKeys;
+  const api = useAdminData<{ keys: ApiKey[] }>(keys === undefined ? 'admin/api-keys' : '');
+  const preview = false;
+  const keyList = keys ?? api.data?.keys ?? [];
   const canCreate = Boolean(name.trim() && permissions.length && expiresAt && expiresAt >= today);
 
   async function create()
   {
-    if (busy || !onCreate || !canCreate) return;
+    if (busy || !canCreate) return;
     setBusy(true);
     setActionError('');
     try {
-      // API M3: POST /admin/api-keys { name, scopes, expiresAt }.
-      // Map response.key to secret and metadata to record; rooms:read/write are not accepted yet.
-      const result = await onCreate({ name: name.trim(), scopes: permissions, expiresAt });
+      let result: CreatedApiKey;
+      if (onCreate) result = await onCreate({ name: name.trim(), scopes: permissions, expiresAt });
+      else {
+        const { key, ...record } = await apiRequest('admin/api-keys', {
+          method: 'POST', body: JSON.stringify({
+            name: name.trim(), scopes: permissions, expiresAt: campusMidnight(expiresAt, 1),
+          }),
+        });
+        result = { secret: key, record };
+        api.reload();
+      }
       if (!result.secret) {
         throw new Error('Missing API key');
       }
@@ -70,8 +77,8 @@ export default function ApiAccess(properties: ApiAccessProps = {})
       setName('');
       setExpiresAt('');
       setPermissions(['rooms:read']);
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -79,15 +86,16 @@ export default function ApiAccess(properties: ApiAccessProps = {})
 
   async function revoke()
   {
-    if (busy || !revoking || !onRevoke || !reason.trim()) return;
+    if (busy || !revoking) return;
     setBusy(true);
     setActionError('');
     try {
-      // API M3: DELETE /admin/api-keys/:id revokes the key; reason is not stored currently.
-      await onRevoke(revoking, reason.trim());
+      if (onRevoke) await onRevoke(revoking);
+      else await apiRequest(`admin/api-keys/${revoking.id}`, { method: 'DELETE' });
+      api.reload();
       setRevoking(null);
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -178,7 +186,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                     id="key-name"
                     label={text.keyName}
                     required
-                    maxLength={120}
+                    maxLength={100}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                   />
@@ -213,7 +221,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                   />
                   <Alert variant="warning">{text.secretWarning}</Alert>
                   <div className="d-flex flex-wrap gap-2">
-                    <Button type="submit" loading={busy} disabled={!canCreate || !onCreate}>
+                    <Button type="submit" loading={busy} disabled={!canCreate}>
                       {text.createKey}
                     </Button>
                     <Button variant="outline-secondary" onClick={() => setCreating(false)}>
@@ -244,9 +252,12 @@ export default function ApiAccess(properties: ApiAccessProps = {})
       title={text.apiAccess}
       description={text.apiDescription}
       preview={preview}
+      loading={api.loading}
+      error={api.error}
+      onRetry={api.reload}
       actionError={actionError}
       actions={
-        <Button disabled={!onCreate || busy} onClick={() => setCreating(true)}>
+        <Button disabled={busy || api.loading} onClick={() => setCreating(true)}>
           <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
           {text.createKey}
         </Button>
@@ -267,7 +278,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                 <>
                   <strong>{key.name}</strong>
                   <p className="small mb-0">
-                    <code dir="ltr">{key.prefix}…</code>
+                    <code dir="ltr">{key.id}</code>
                   </p>
                 </>
               ),
@@ -280,7 +291,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
             {
               key: 'expiry',
               header: text.expires,
-              render: (key) => formatDate(key.expiresAt, language),
+              render: (key) => key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry,
             },
             {
               key: 'lastUsed',
@@ -296,13 +307,13 @@ export default function ApiAccess(properties: ApiAccessProps = {})
               header: text.status,
               render: (key) =>
               {
-                const expired = key.expiresAt < today;
+                const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= now;
                 let status = text.active;
-                if (key.revoked) status = text.revoked;
+                if (key.revokedAt) status = text.revoked;
                 else if (expired) status = text.expired;
                 return (
                   <span
-                    className={`badge text-bg-${key.revoked || expired ? 'secondary' : 'success'}`}
+                    className={`badge text-bg-${key.revokedAt || expired ? 'secondary' : 'success'}`}
                   >
                     {status}
                   </span>
@@ -315,10 +326,9 @@ export default function ApiAccess(properties: ApiAccessProps = {})
               render: (key) => (
                 <Button
                   variant="link"
-                  disabled={!onRevoke || key.revoked || busy}
+                  disabled={Boolean(key.revokedAt) || busy}
                   onClick={() =>
                   {
-                    setReason('');
                     setRevoking(key);
                   }}
                 >
@@ -335,19 +345,19 @@ export default function ApiAccess(properties: ApiAccessProps = {})
             <summary>{text.apiExamples}</summary>
             <ul className="small mt-3 mb-0" dir="ltr">
               <li>
-                <code>GET /api/public/v1/rooms</code>
+                <code>GET /campus-api/api/public/rooms</code>
               </li>
               <li>
-                <code>GET /api/public/v1/rooms/:id</code>
+                <code>GET /campus-api/api/public/rooms/:id</code>
               </li>
               <li>
-                <code>POST /api/public/v1/rooms</code>
+                <code>POST /campus-api/api/public/rooms</code>
               </li>
               <li>
-                <code>PUT /api/public/v1/rooms/:id</code>
+                <code>GET /campus-api/api/public/bookings</code>
               </li>
               <li>
-                <code>DELETE /api/public/v1/rooms/:id</code>
+                <code>DELETE /campus-api/api/public/rooms/:id</code>
               </li>
             </ul>
           </details>
@@ -359,19 +369,11 @@ export default function ApiAccess(properties: ApiAccessProps = {})
         onCancel={() => setRevoking(null)}
         onConfirm={revoke}
         busy={busy}
-        confirmDisabled={!reason.trim()}
         confirmLabel={text.revokeKey}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
         <p>{revoking?.name}</p>
-        <Input
-          id="revoke-reason"
-          label={text.reason}
-          required
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
         {actionError && (
           <Alert variant="danger" role="alert">
             {actionError}

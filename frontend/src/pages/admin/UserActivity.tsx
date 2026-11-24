@@ -5,37 +5,39 @@ import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useNow, formatDate } from './adminHelpers';
 import type { AdminRoom, AdminUser, Reservation } from './adminData';
-import { previewUsers, previewReservations, previewRooms } from './adminData';
+import { useAdminData, getAllBookings, toReservation, type ApiBooking } from './adminApi';
 
 type UserActivityProps = PageProps & {
-  user?: AdminUser;
+  user: AdminUser;
   reservations?: Reservation[];
   rooms?: AdminRoom[];
   onBack?: () => void;
 };
 
-export default function UserActivity(properties: UserActivityProps = {})
+export default function UserActivity(properties: UserActivityProps)
 {
   const {
     language: providedLanguage,
     onLanguageChange,
-    user = previewUsers[1],
-    reservations = previewReservations,
-    rooms = previewRooms,
+    user,
+    reservations,
+    rooms,
     onBack,
     ...page
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = userActivityText[language];
   const now = useNow();
+  const api = useAdminData<ApiBooking[]>(reservations === undefined ? `bookings?userId=${user.id}` : '', getAllBookings);
+  const liveBookings = api.data ?? [];
+  const roomList = rooms ?? liveBookings.map((booking) => booking.room);
   const number = new Intl.NumberFormat(locales[language]);
   const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
     maximumFractionDigits: 1,
   });
-  // API M4: GET /bookings?userId=:id -> response.items; load all relevant pages for totals.
-  // API missing (M5): user activity summary; map past confirmed sessions to completed.
-  const bookings = reservations.filter((booking) => booking.userId === user.id);
+  const bookings = (reservations ?? liveBookings.map((booking) => toReservation(booking, user.name)))
+    .filter((booking) => booking.userId === user.id);
   const recent = bookings.filter((booking) =>
   {
     const startsAt = new Date(booking.startsAt).getTime();
@@ -62,7 +64,7 @@ export default function UserActivity(properties: UserActivityProps = {})
   const used = recent.filter((booking) => booking.status !== 'cancelled');
   const preferred = (['study', 'meeting'] as const).map((type) => ({
     label: text[type],
-    value: used.filter((booking) => rooms.find((room) => room.id === booking.roomId)?.type === type)
+    value: used.filter((booking) => roomList.find((room) => room.id === booking.roomId)?.type === type)
       .length,
   }));
 
@@ -79,7 +81,10 @@ export default function UserActivity(properties: UserActivityProps = {})
       {...page}
       language={language}
       onLanguageChange={setLanguage}
-      preview={page.preview ?? properties.user === undefined}
+      preview={false}
+      loading={page.loading || api.loading}
+      error={page.error || api.error}
+      onRetry={api.reload}
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
       actions={
@@ -160,7 +165,7 @@ export default function UserActivity(properties: UserActivityProps = {})
                   header: text.room,
                   render: (booking) =>
                   {
-                    const room = rooms.find((room) => room.id === booking.roomId);
+                    const room = roomList.find((room) => room.id === booking.roomId);
                     if (!room) return '—';
                     return room.name;
                   },

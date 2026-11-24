@@ -1,5 +1,9 @@
 const en = {
   closeMenu: 'Close menu',
+  logout: "Sign out",
+  notFound: "This record was not found.",
+  accessDenied: "An approved administrator account is required.",
+  loginRequired: "Sign in with an administrator account.",
   administrator: 'Admin',
   apiAccess: 'API Access',
   campusWorkspace: 'Campus workspace',
@@ -28,6 +32,10 @@ type AdminLayoutText = typeof en;
 
 const fr: AdminLayoutText = {
   closeMenu: 'Fermer le menu',
+  logout: "Déconnexion",
+  notFound: "Cet élément est introuvable.",
+  accessDenied: "Un compte administrateur approuvé est nécessaire.",
+  loginRequired: "Connectez-vous avec un compte administrateur.",
   administrator: 'Admin',
   apiAccess: 'Accès API',
   campusWorkspace: 'Espace du campus',
@@ -54,6 +62,10 @@ const fr: AdminLayoutText = {
 
 const ar: AdminLayoutText = {
   closeMenu: 'إغلاق القائمة',
+  logout: "تسجيل الخروج",
+  notFound: "هذا العنصر غير موجود.",
+  accessDenied: "يلزم حساب مسؤول معتمد.",
+  loginRequired: "سجّل الدخول بحساب مسؤول.",
   administrator: 'مسؤول',
   apiAccess: 'الوصول إلى API',
   campusWorkspace: 'مساحة الحرم',

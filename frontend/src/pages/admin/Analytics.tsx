@@ -25,7 +25,6 @@ import {
   formatDate,
   withinDates,
 } from './adminHelpers';
-import { previewReservations, previewRooms } from './adminData';
 import type { AdminRoom, Reservation } from './adminData';
 
 type AnalyticsProps = PageProps & {
@@ -67,7 +66,7 @@ export default function Analytics(properties: AnalyticsProps = {})
     live && !invalidRange, range.start, range.end, type, roomId, selectedDay, detailPage, retry,
   );
   const report = snapshot?.report;
-  const rooms = live ? snapshot?.rooms ?? [] : suppliedRooms ?? previewRooms;
+  const rooms = live ? snapshot?.rooms ?? [] : suppliedRooms ?? [];
   const filteredRooms = rooms.filter((room) =>
   {
     const matchesType = type === '' || room.type === type;
@@ -77,7 +76,7 @@ export default function Analytics(properties: AnalyticsProps = {})
   });
 
   let reservationList = reservations;
-  if (!reservationList) reservationList = live ? [] : previewReservations;
+  if (!reservationList) reservationList = [];
 
   const rows = reservationList.filter((booking) =>
   {

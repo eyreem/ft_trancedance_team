@@ -3,8 +3,8 @@ import { Alert, Button, Card, Input, Select, Table } from '../../components';
 import { usersText } from '../../i18n/admin/users';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { previewUsers } from './adminData';
 import type { AdminUser } from './adminData';
+import { useAdminData, toAdminUser, type ApiUser } from './adminApi';
 
 type UsersProps = PageProps & {
   users?: AdminUser[];
@@ -39,10 +39,8 @@ export default function Users(properties: UsersProps = {})
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const searchText = query.trim().toLocaleLowerCase(language);
-  // API M3: GET /admin/users -> response.users; search, filters and pagination are local.
-  // Map backend uppercase roles/statuses to the lowercase UI values.
-  let userList = users;
-  if (!userList) userList = previewUsers;
+  const api = useAdminData<{ users: ApiUser[] }>(users === undefined ? 'admin/users' : '');
+  const userList = users ?? api.data?.users.map(toAdminUser) ?? [];
 
   const filtered = userList.filter((user) =>
   {
@@ -97,7 +95,10 @@ export default function Users(properties: UsersProps = {})
       onLanguageChange={setLanguage}
       title={text.users}
       description={text.usersDescription}
-      preview={pageProps.preview ?? users === undefined}
+      preview={false}
+      loading={pageProps.loading || api.loading}
+      error={pageProps.error || api.error}
+      onRetry={api.reload}
       actions={
         <Button disabled={!onCreate} onClick={onCreate}>
           <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />

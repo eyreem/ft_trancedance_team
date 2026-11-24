@@ -1,5 +1,8 @@
 const en = {
-  accountHint: 'New accounts receive access instructions through the account service.',
+  passwordOptional: "Leave empty to keep the current password.",
+  passwordHint: "Use 8–72 UTF-8 bytes with uppercase, lowercase, a number and a special character.",
+  password: "Password",
+  accountHint: "New accounts start pending. Approve access after checking eligibility.",
   actionError: 'The action failed. Please try again.',
   admin: 'Administrator',
   approved: 'Approved',
@@ -13,7 +16,7 @@ const en = {
   email: 'Email',
   name: 'Name',
   pending: 'Pending',
-  permissionWarning: 'Changes to roles or access need confirmation and a reason.',
+  permissionWarning: "Confirm changes to roles or account access.",
   reason: 'Reason',
   rejected: 'Rejected',
   requestSent: 'Password reset requested.',
@@ -33,7 +36,10 @@ const en = {
 type UserFormText = typeof en;
 
 const fr: UserFormText = {
-  accountHint: 'Le service des comptes transmet les instructions d’accès aux nouveaux utilisateurs.',
+  passwordOptional: "Laissez vide pour conserver le mot de passe actuel.",
+  passwordHint: "Utilisez 8 à 72 octets UTF-8, avec majuscule, minuscule, chiffre et caractère spécial.",
+  password: "Mot de passe",
+  accountHint: "Les nouveaux comptes sont en attente. Approuvez l’accès après vérification.",
   actionError: 'Échec de l’action. Veuillez réessayer.',
   admin: 'Administrateur',
   approved: 'Approuvé',
@@ -47,7 +53,7 @@ const fr: UserFormText = {
   email: 'Adresse e-mail',
   name: 'Nom',
   pending: 'En attente',
-  permissionWarning: 'Les changements de rôle ou d’accès nécessitent une confirmation et un motif.',
+  permissionWarning: "Confirmez les changements de rôle ou d’accès.",
   reason: 'Motif',
   rejected: 'Rejeté',
   requestSent: 'Réinitialisation du mot de passe demandée.',
@@ -65,7 +71,10 @@ const fr: UserFormText = {
 };
 
 const ar: UserFormText = {
-  accountHint: 'خدمة الحسابات ترسل تعليمات الوصول إلى المستخدمين الجدد.',
+  passwordOptional: "اتركها فارغة للاحتفاظ بكلمة المرور الحالية.",
+  passwordHint: "من 8 إلى 72 بايت UTF-8، مع حرف كبير وصغير ورقم ورمز خاص.",
+  password: "كلمة المرور",
+  accountHint: "تبدأ الحسابات الجديدة في الانتظار. وافق على الدخول بعد التحقق من الأهلية.",
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   admin: 'مسؤول',
   approved: 'مقبول',
@@ -79,7 +88,7 @@ const ar: UserFormText = {
   email: 'البريد الإلكتروني',
   name: 'الاسم',
   pending: 'قيد المراجعة',
-  permissionWarning: 'تغيير الدور أو حالة الوصول يتطلب تأكيداً وسبباً.',
+  permissionWarning: "أكد تغييرات الدور أو صلاحية الدخول.",
   reason: 'السبب',
   rejected: 'مرفوض',
   requestSent: 'تم طلب تعيين كلمة المرور.',

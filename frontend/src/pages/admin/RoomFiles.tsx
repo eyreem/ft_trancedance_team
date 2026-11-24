@@ -12,10 +12,10 @@ import { roomFilesText } from '../../i18n/admin/roomFiles';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomFile } from './adminData';
-import { previewRooms, previewFiles } from './adminData';
+import { apiRequest, useAdminData } from './adminApi';
 
 type RoomFilesProps = PageProps & {
-  room?: AdminRoom;
+  room: AdminRoom;
   files?: RoomFile[];
   onBack?: () => void;
   onUpload?: (
@@ -38,13 +38,13 @@ function safeUrl(url?: string)
   }
 }
 
-export default function RoomFiles(properties: RoomFilesProps = {})
+export default function RoomFiles(properties: RoomFilesProps)
 {
   const {
     language: providedLanguage,
     onLanguageChange,
-    room = previewRooms[0],
-    files = previewFiles,
+    room,
+    files,
     onBack,
     onUpload,
     onDelete,
@@ -59,21 +59,45 @@ export default function RoomFiles(properties: RoomFilesProps = {})
   const controller = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  // API missing (M5): list files for room.id; no endpoint is implemented yet.
-  const rows = files.filter((file) => file.roomId === room.id);
+  const api = useAdminData<RoomFile[]>(files === undefined ? `rooms/${room.id}/files` : '');
+  const rows = files ?? (api.data ?? []).map((file) => ({
+    ...file, url: `/campus-api/rooms/${room.id}/files/${file.id}`,
+  }));
   useEffect(() => () => controller.current?.abort(), []);
+
+  function uploadFile(file: File, signal: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', `/campus-api/rooms/${room.id}/files`);
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100));
+      };
+      request.onload = () => {
+        if (request.status >= 200 && request.status < 300) resolve();
+        else reject(new Error(String(request.status)));
+      };
+      request.onerror = () => reject(new Error('network'));
+      request.onabort = () => reject(new Error('aborted'));
+      const abort = () => request.abort();
+      signal.addEventListener('abort', abort, { once: true });
+      request.onloadend = () => signal.removeEventListener('abort', abort);
+      const form = new FormData();
+      form.append('file', file);
+      request.send(form);
+    });
+  }
 
   async function upload()
   {
-    if (busy || !onUpload || selected.length === 0) return;
+    if (busy || selected.length === 0) return;
     const uploadController = new AbortController();
     controller.current = uploadController;
     setBusy(true);
     setActionError('');
     setProgress(0);
     try {
-      // API missing (M5): upload files for room.id; agree the endpoint and multipart fields.
-      await onUpload(selected, setProgress, uploadController.signal);
+      if (onUpload) await onUpload(selected, setProgress, uploadController.signal);
+      else await uploadFile(selected[0], uploadController.signal);
       if (!uploadController.signal.aborted) {
         setSelected([]);
         setInputKey((value) => value + 1);
@@ -82,6 +106,7 @@ export default function RoomFiles(properties: RoomFilesProps = {})
     } catch {
       if (!uploadController.signal.aborted) setActionError(text.actionError);
     } finally {
+      api.reload();
       controller.current = null;
       setBusy(false);
     }
@@ -89,12 +114,13 @@ export default function RoomFiles(properties: RoomFilesProps = {})
 
   async function remove()
   {
-    if (busy || !deleting || !onDelete) return;
+    if (busy || !deleting) return;
     setBusy(true);
     setActionError('');
     try {
-      // API missing (M5): delete a room file by its ID; no endpoint is implemented yet.
-      await onDelete(deleting);
+      if (onDelete) await onDelete(deleting);
+      else await apiRequest(`rooms/${room.id}/files/${deleting.id}`, { method: 'DELETE' });
+      api.reload();
       setDeleting(null);
     } catch {
       setActionError(text.actionError);
@@ -107,7 +133,10 @@ export default function RoomFiles(properties: RoomFilesProps = {})
     <AdminLayout
       activePage="rooms"
       {...page}
-      preview={page.preview ?? properties.room === undefined}
+      preview={false}
+      loading={page.loading || api.loading}
+      error={page.error || api.error}
+      onRetry={api.reload}
       language={language}
       onLanguageChange={setLanguage}
       title={`${text.files} / ${room.name}`}
@@ -125,7 +154,6 @@ export default function RoomFiles(properties: RoomFilesProps = {})
           id="room-files"
           label={text.chooseFiles}
           accept=".png,.jpg,.jpeg,.pdf"
-          multiple
           maxSizeMB={10}
           disabled={busy}
           onFilesChange={setSelected}
@@ -137,7 +165,7 @@ export default function RoomFiles(properties: RoomFilesProps = {})
         />
         <div className="d-flex gap-2 flex-wrap mt-3">
           <Button
-            disabled={busy || !onUpload || selected.length === 0}
+            disabled={busy || selected.length === 0}
             loading={busy && !deleting}
             onClick={upload}
           >
@@ -195,7 +223,7 @@ export default function RoomFiles(properties: RoomFilesProps = {})
                     )}
                     <Button
                       variant="danger"
-                      disabled={!onDelete || busy}
+                      disabled={busy}
                       onClick={() => setDeleting(file)}
                     >
                       {text.delete}

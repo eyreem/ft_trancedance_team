@@ -13,13 +13,21 @@ import Rooms from './Rooms';
 import UserActivity from './UserActivity';
 import UserForm from './UserForm';
 import Users from './Users';
-import { previewRooms, previewUsers } from './adminData';
+import { useAdminData, toAdminUser, type ApiUser } from './adminApi';
+import type { AdminRoom } from './adminData';
+import AdminLayout, { type AdminSection } from './AdminLayout';
+import { useLanguage } from '../../i18n/useLanguage';
+import { adminLayoutText } from '../../i18n/admin/adminLayout';
 
 export default function AdminRoutes()
 {
-  // API M3: GET /auth/me -> require ADMIN and APPROVED before showing admin routes.
-  // Session API requests must send the cookie with credentials: 'include'.
   const navigate = useNavigate();
+  const session = useAdminData<ApiUser>('auth/me');
+  if (session.error === '401') return <Navigate to="/#auth/login" replace />;
+  if (!session.loading && session.data?.role === 'STUDENT') return <Navigate to="/#rooms" replace />;
+  if (session.loading || session.error || session.data?.status !== 'APPROVED') {
+    return <AdminRequestStatus loading={session.loading} error={session.error || '403'} onRetry={session.reload} />;
+  }
 
   return (
     <Routes>
@@ -77,14 +85,16 @@ function UserPage({ activity = false }: { activity?: boolean })
 {
   const { userId } = useParams();
   const navigate = useNavigate();
-  // API M3: GET /admin/users -> response.users; select the route userId. No GET-by-ID yet.
-  const user = previewUsers.find((item) => item.id === userId);
-
-  if (!user) return <Navigate to="/admin/users" replace />;
+  const api = useAdminData<{ users: ApiUser[] }>('admin/users');
+  const record = api.data?.users.find((item) => item.id === userId);
+  if (api.loading || api.error || !record) {
+    return <AdminRequestStatus activePage="users" loading={api.loading} error={api.error || '404'} onRetry={api.reload} />;
+  }
+  const user = toAdminUser(record);
 
   if (activity) {
     return (
-      <UserActivity key={user.id} user={user} preview onBack={() => navigate('/admin/users')} />
+      <UserActivity key={user.id} user={user} onBack={() => navigate('/admin/users')} />
     );
   }
 
@@ -92,7 +102,6 @@ function UserPage({ activity = false }: { activity?: boolean })
     <UserForm
       key={user.id}
       user={user}
-      preview
       onBack={() => navigate('/admin/users')}
       onActivity={() => navigate(`/admin/users/${user.id}/activity`)}
     />
@@ -103,24 +112,39 @@ function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' })
 {
   const { roomId } = useParams();
   const navigate = useNavigate();
-  // API M4: GET /rooms/:id using roomId from the route; replace the preview lookup.
-  const room = previewRooms.find((item) => item.id === roomId);
+  const api = useAdminData<AdminRoom>(`rooms/${roomId}`);
+  const room = api.data;
   const onBack = () => navigate('/admin/rooms');
 
-  if (!room) return <Navigate to="/admin/rooms" replace />;
+  if (api.loading || api.error || !room) {
+    return <AdminRequestStatus activePage="rooms" loading={api.loading} error={api.error || '404'} onRetry={api.reload} />;
+  }
 
-  if (view === 'files') return <RoomFiles key={room.id} room={room} preview onBack={onBack} />;
+  if (view === 'files') return <RoomFiles key={room.id} room={room} onBack={onBack} />;
 
-  if (view === 'disable') return <DisableRoom key={room.id} room={room} preview onBack={onBack} />;
+  if (view === 'disable') return <DisableRoom key={room.id} room={room} onBack={onBack} />;
 
   return (
     <RoomForm
       key={room.id}
       room={room}
-      preview
       onBack={onBack}
       onFiles={() => navigate(`/admin/rooms/${room.id}/files`)}
       onAvailability={() => navigate(`/admin/rooms/${room.id}/disable`)}
     />
+  );
+}
+
+function AdminRequestStatus({ activePage = 'overview', loading, error, onRetry }: {
+  activePage?: AdminSection; loading: boolean; error: string; onRetry: () => void;
+}) {
+  const { language, setLanguage } = useLanguage();
+  const text = adminLayoutText[language];
+  const title = activePage === 'users' ? text.people : activePage === 'rooms' ? text.navRooms : text.overview;
+  return (
+    <AdminLayout activePage={activePage} title={title} language={language} onLanguageChange={setLanguage}
+      loading={loading} error={loading ? undefined : error} onRetry={onRetry}>
+      {null}
+    </AdminLayout>
   );
 }

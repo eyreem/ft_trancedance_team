@@ -5,8 +5,8 @@ import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { downloadCsv, downloadJson } from './adminHelpers';
-import { previewRooms } from './adminData';
 import type { AdminRoom } from './adminData';
+import { useAdminData } from './adminApi';
 
 type RoomsProps = PageProps & {
   rooms?: AdminRoom[];
@@ -38,9 +38,8 @@ export default function Rooms(properties: RoomsProps = {})
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
   const searchText = query.trim().toLocaleLowerCase(language);
-  // API M4: GET /rooms/search with q/type/active/page/pageSize -> response.items and total.
-  let roomList = rooms;
-  if (!roomList) roomList = previewRooms;
+  const api = useAdminData<AdminRoom[]>(rooms === undefined ? 'rooms' : '');
+  const roomList = rooms ?? api.data ?? [];
 
   const rows = roomList.filter((room) =>
   {
@@ -60,7 +59,10 @@ export default function Rooms(properties: RoomsProps = {})
       onLanguageChange={setLanguage}
       title={text.rooms}
       description={text.roomsDescription}
-      preview={page.preview ?? rooms === undefined}
+      preview={false}
+      loading={page.loading || api.loading}
+      error={page.error || api.error}
+      onRetry={api.reload}
       actions={
         <Button disabled={!onCreate} onClick={onCreate}>
           {text.addRoom}

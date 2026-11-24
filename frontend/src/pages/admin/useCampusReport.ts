@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { campusTimezone } from './adminHelpers';
+import { campusMidnight as midnight } from './adminHelpers';
 import type { AdminRoom, Reservation } from './adminData';
 
 type Room = Pick<AdminRoom, 'id' | 'name' | 'type'>;
@@ -12,15 +12,6 @@ type Report = {
   byRoom: (Room & { occupiedHours: number; utilization: number })[];
 };
 type Snapshot = { report: Report; rooms: Room[]; bookings: Booking[]; total: number };
-
-function midnight(day: string, daysLater = 0) {
-  const utc = Date.parse(day + 'T00:00:00Z') + daysLater * 86400000;
-  const offset = new Intl.DateTimeFormat('en', {
-    timeZone: campusTimezone, timeZoneName: 'shortOffset',
-  }).formatToParts(utc).find(part => part.type === 'timeZoneName')?.value;
-  // Casablanca midnight is either UTC or UTC+1, including on transition days.
-  return new Date(utc - (offset === 'GMT+1' ? 3600000 : 0)).toISOString();
-}
 
 export function useCampusReport(enabled: boolean, start: string, end: string,
   type: string, roomId: string, day: string, page: number, retry: number) {

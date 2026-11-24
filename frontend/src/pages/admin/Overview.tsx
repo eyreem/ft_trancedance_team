@@ -1,10 +1,10 @@
+import { useEffect, useState } from 'react';
 import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
 import { overviewText } from '../../i18n/admin/overview';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { dateKey } from './adminHelpers';
-import { getOverviewPreviewData } from './adminData';
+import { dateKey, campusMidnight as midnight } from './adminHelpers';
 import type { OverviewData } from './adminData';
 
 const timezone = 'Africa/Casablanca';
@@ -15,6 +15,76 @@ type OverviewProps = PageProps & {
   data?: OverviewData;
   onReviewRequests?: () => void;
 };
+
+type Room = { active: boolean };
+type User = { id: string; name: string; email: string; role: string; status: string };
+type Booking = {
+  id: string;
+  userId: string | null;
+  startsAt: string;
+  endsAt: string;
+  room: { name: string };
+};
+
+async function getJson(path: string) {
+  const response = await fetch(`/campus-api/${path}`);
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+
+async function loadOverview(): Promise<OverviewData> {
+  const now = new Date();
+  const today = dateKey(now.toISOString());
+  const monday = new Date(`${today}T12:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(monday);
+    day.setUTCDate(day.getUTCDate() + index);
+    return day.toISOString().slice(0, 10);
+  });
+  const nextMonday = new Date(monday);
+  nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
+  const query = new URLSearchParams({
+    from: midnight(days[0]),
+    to: midnight(nextMonday.toISOString().slice(0, 10)),
+  });
+
+  const [roomData, userData, reportData, bookingData] = await Promise.all([
+    getJson('rooms'),
+    getJson('admin/users'),
+    getJson(`analytics/campus?${query}`),
+    getJson('bookings?period=upcoming&status=confirmed&pageSize=5'),
+  ]);
+  const rooms: Room[] = roomData;
+  const users: User[] = userData.users;
+  const daily: { date: string; bookings: number }[] = reportData.daily;
+  const bookings: Booking[] = bookingData.items;
+  const students = users.filter((user) => user.role === 'STUDENT');
+
+  return {
+    date: now.toISOString(),
+    todayBookings: daily.find((day) => day.date === today)?.bookings ?? 0,
+    activeRooms: rooms.filter((room) => room.active).length,
+    inactiveRooms: rooms.filter((room) => !room.active).length,
+    approvedStudents: students.filter((user) => user.status === 'APPROVED').length,
+    pendingApplications: students.filter((user) => user.status === 'PENDING').length,
+    dailyBookings: days.map((day) => ({
+      date: `${day}T12:00:00Z`,
+      value: daily.find((item) => item.date === day)?.bookings ?? 0,
+    })),
+    sessions: bookings.map((booking) => {
+      const user = users.find((user) => user.id === booking.userId);
+      return {
+        id: booking.id,
+        room: booking.room.name,
+        student: user ? user.name || user.email : booking.userId ? '—' : '',
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+      };
+    }),
+  };
+}
 
 export default function Overview(properties: OverviewProps = {})
 {
@@ -27,14 +97,59 @@ export default function Overview(properties: OverviewProps = {})
   } = properties;
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
-  // API missing (M4/M5): overview totals, weekly bookings and upcoming sessions.
-  // Agree the endpoint and response before replacing this preview.
-  let summary = data;
-  if (!summary) summary = getOverviewPreviewData(language);
-
-  let preview = page.preview;
-  if (preview === undefined) preview = data === undefined;
   const text = overviewText[language];
+  const [liveData, setLiveData] = useState<OverviewData>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const summary = data ?? liveData;
+  const preview = page.preview ?? false;
+
+  useEffect(() => {
+    if (data !== undefined) return;
+    let active = true;
+
+    async function load() {
+      setLoading(true);
+      setError('');
+      try {
+        const result = await loadOverview();
+        if (active) setLiveData(result);
+      } catch (error) {
+        if (active) setError(error instanceof Error ? error.message : 'network');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    load();
+    return () => { active = false; };
+  }, [data, reload]);
+
+  let errorMessage = text.loadError;
+  if (error === '401') errorMessage = text.loginRequired;
+  if (error === '403') errorMessage = text.accessDenied;
+
+  if (!summary) {
+    return (
+      <AdminLayout
+        {...page}
+        activePage="overview"
+        language={language}
+        onLanguageChange={setLanguage}
+        title={text.pageTitle}
+        preview={false}
+        loading={loading}
+        loadingLabel={text.loading}
+        error={error ? errorMessage : undefined}
+        errorTitle={text.errorTitle}
+        onRetry={() => setReload((value) => value + 1)}
+      >
+        {null}
+      </AdminLayout>
+    );
+  }
+
   const locale = locales[language];
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, {
@@ -72,13 +187,13 @@ export default function Overview(properties: OverviewProps = {})
       id: 'rooms',
       label: text.activeRooms,
       value: summary.activeRooms,
-      hint: countText(text.maintenanceHint, summary.maintenanceRooms),
+      hint: countText(text.inactiveHint, summary.inactiveRooms),
     },
     {
       id: 'students',
       label: text.approvedStudents,
       value: summary.approvedStudents,
-      hint: countText(text.approvedHint, summary.approvedThisWeek),
+      hint: text.approvedHint,
     },
     {
       id: 'pending',
@@ -210,7 +325,7 @@ export default function Overview(properties: OverviewProps = {})
                     <div>
                       <h3 className="h6 fw-semibold mb-1">{session.room}</h3>
                       <p className="small text-secondary mb-0">
-                        <bdi>{session.student}</bdi>
+                        <bdi>{session.student || text.apiBooking}</bdi>
                         {dateKey(session.startsAt) !== dateKey(session.endsAt) &&
                           ` · ${text.nextDay}`}
                       </p>

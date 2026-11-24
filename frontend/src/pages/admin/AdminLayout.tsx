@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { Alert, AppLayout, Avatar, Button, Card, Spinner, ThemeToggle } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
+import { apiRequest } from './adminApi';
 
 export type AdminSection =
   | 'overview'
@@ -59,6 +61,28 @@ export default function AdminLayout(properties: AdminLayoutProps)
   } = properties;
 
   const text = adminLayoutText[language];
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function logout() {
+    setLoggingOut(true);
+    setLogoutError('');
+    try {
+      await apiRequest('auth/logout', { method: 'POST' });
+      navigate('/#auth/login', { replace: true });
+    } catch {
+      setLogoutError(text.loadError);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+  function errorMessage(value: string) {
+    if (value === '401') return text.loginRequired;
+    if (value === '403') return text.accessDenied;
+    if (value === '404') return text.notFound;
+    if (/^5\d\d$/.test(value)) return text.loadError;
+    return value;
+  }
 
   let direction: 'ltr' | 'rtl' = 'ltr';
   if (language === 'ar') direction = 'rtl';
@@ -158,7 +182,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
     pageContent = (
       <Alert variant="danger" role="alert">
         <h2 className="h6">{currentErrorTitle}</h2>
-        <p>{error}</p>
+        <p>{errorMessage(error)}</p>
         {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
       </Alert>
     );
@@ -167,7 +191,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
       <>
         {actionError && (
           <Alert variant="danger" role="alert">
-            {actionError}
+            {errorMessage(actionError)}
           </Alert>
         )}
         {children}
@@ -211,6 +235,10 @@ export default function AdminLayout(properties: AdminLayoutProps)
             <Avatar name="Admin" size={32} />
             <span>{text.administrator}</span>
           </div>
+          <Button variant="outline-secondary" loading={loggingOut} onClick={logout} title={text.logout} aria-label={text.logout}>
+            <i className="bi bi-box-arrow-right" aria-hidden="true" />
+            <span className="d-none d-sm-inline">{text.logout}</span>
+          </Button>
         </>
       }
     >
@@ -228,6 +256,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
             )}
           </div>
         </header>
+        {logoutError && <Alert variant="danger" role="alert">{logoutError}</Alert>}
         {pageContent}
       </section>
     </AppLayout>

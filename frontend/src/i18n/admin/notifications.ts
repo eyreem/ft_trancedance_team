@@ -1,4 +1,5 @@
 const en = {
+  delete: "Delete",
   accountRequest: 'New account request',
   accountRequestMessage: 'A student account is waiting for review.',
   actionError: 'The action failed. Please try again.',
@@ -20,6 +21,7 @@ const en = {
 type NotificationsText = typeof en;
 
 const fr: NotificationsText = {
+  delete: "Supprimer",
   accountRequest: 'Nouvelle demande de compte',
   accountRequestMessage: 'Un compte étudiant attend une vérification.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
@@ -39,6 +41,7 @@ const fr: NotificationsText = {
 };
 
 const ar: NotificationsText = {
+  delete: "حذف",
   accountRequest: 'طلب حساب جديد',
   accountRequestMessage: 'حساب طالب ينتظر المراجعة.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',

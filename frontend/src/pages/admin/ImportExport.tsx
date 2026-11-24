@@ -3,9 +3,9 @@ import { Alert, Button, Card, FileUpload, Table } from '../../components';
 import { importExportText } from '../../assets/importExport';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import { validateRoomsCsv, type CheckedRoom, downloadCsv, downloadJson } from './adminHelpers';
-import { previewRooms } from './adminData';
+import { validateRoomsCsv, type CheckedRoom, downloadCsv } from './adminHelpers';
 import type { AdminRoom, RoomInput } from './adminData';
+import { apiRequest, useAdminData, exportRooms } from './adminApi';
 
 type ImportExportProps = PageProps & {
   rooms?: AdminRoom[];
@@ -26,9 +26,8 @@ export default function ImportExport(properties: ImportExportProps = {})
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = importExportText[language];
-  // API M4: GET /rooms -> room array; used for the current room list.
-  let source = previewRooms;
-  if (rooms) source = rooms;
+  const api = useAdminData<AdminRoom[]>(rooms === undefined ? 'rooms' : '');
+  const source = rooms ?? api.data ?? [];
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<CheckedRoom[]>([]);
   const [error, setError] = useState<
@@ -78,7 +77,7 @@ export default function ImportExport(properties: ImportExportProps = {})
 
   async function importRooms()
   {
-    if (busy || !onImport || !valid) return;
+    if (busy || !valid) return;
     const existingNames = new Set(source.map((room) => room.name.trim().toLowerCase()));
     if (rows.some((row) => existingNames.has(row.name.toLowerCase()))) {
       setError('duplicateRoom');
@@ -91,17 +90,26 @@ export default function ImportExport(properties: ImportExportProps = {})
     setBusy(true);
     setActionError('');
     try {
-      // API M4: POST /rooms/import with a room array, { rooms: [...] }, or a multipart file.
-      // Match backend fields/CSV columns; remove unsupported description/image before sending.
-      await onImport(values);
+      if (onImport) await onImport(values);
+      else await apiRequest('rooms/import', { method: 'POST', body: JSON.stringify({ rooms: values }) });
+      api.reload();
       setImportedCount(values.length);
       setSuccess(true);
       setRows([]);
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function exportData(format: 'csv' | 'json') {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    try { await exportRooms(format); }
+    catch (error) { setActionError(error instanceof Error ? error.message : text.actionError); }
+    finally { setBusy(false); }
   }
 
   function exportErrors()
@@ -130,7 +138,8 @@ export default function ImportExport(properties: ImportExportProps = {})
         language={language}
         onLanguageChange={setLanguage}
         title={text.importComplete}
-        preview={page.preview ?? rooms === undefined}
+        actionError={actionError}
+        preview={false}
       >
         <div className="text-center">
           <Card>
@@ -156,23 +165,16 @@ export default function ImportExport(properties: ImportExportProps = {})
                 {text.importAnother}
               </Button>
             </div>
-            {/* API M4: GET /rooms/export?format=csv or json -> download the returned file. */}
             <div className="d-flex justify-content-center gap-2 mt-4">
               <Button
                 variant="outline-secondary"
-                onClick={() =>
-                  downloadCsv(
-                    'bookit-rooms.csv',
-                    headers,
-                    source.map((room) => [room.name, room.capacity, room.type, room.location]),
-                  )
-                }
+                onClick={() => exportData('csv')}
               >
                 {text.exportCsv}
               </Button>
               <Button
                 variant="outline-secondary"
-                onClick={() => downloadJson('bookit-rooms.json', source)}
+                onClick={() => exportData('json')}
               >
                 {text.exportJson}
               </Button>
@@ -191,7 +193,10 @@ export default function ImportExport(properties: ImportExportProps = {})
       onLanguageChange={setLanguage}
       title={text.importExport}
       description={text.importDescription}
-      preview={page.preview ?? rooms === undefined}
+      preview={false}
+      loading={api.loading}
+      error={api.error}
+      onRetry={api.reload}
       actionError={actionError}
     >
       <ol className="d-flex flex-wrap gap-4 list-unstyled mb-4">
@@ -294,7 +299,7 @@ export default function ImportExport(properties: ImportExportProps = {})
             />
             <div className="mt-3">
               <div className="d-flex flex-wrap gap-2">
-                <Button disabled={!valid || !onImport} loading={busy} onClick={importRooms}>
+                <Button disabled={!valid} loading={busy} onClick={importRooms}>
                   {text.importRooms}
                 </Button>
                 {!valid && (
@@ -309,26 +314,19 @@ export default function ImportExport(properties: ImportExportProps = {})
       </div>
       <div className="mt-3">
         <Card>
-          {/* API M4: GET /rooms/export?format=csv or json -> download the returned file. */}
           <h2 className="h5">{text.exportRooms}</h2>
           <div className="d-flex flex-wrap gap-2">
             <Button
               variant="outline-secondary"
               disabled={source.length === 0}
-              onClick={() =>
-                downloadCsv(
-                  'bookit-rooms.csv',
-                  headers,
-                  source.map((room) => [room.name, room.capacity, room.type, room.location]),
-                )
-              }
+              onClick={() => exportData('csv')}
             >
               {text.exportCsv}
             </Button>
             <Button
               variant="outline-secondary"
               disabled={source.length === 0}
-              onClick={() => downloadJson('bookit-rooms.json', source)}
+              onClick={() => exportData('json')}
             >
               {text.exportJson}
             </Button>

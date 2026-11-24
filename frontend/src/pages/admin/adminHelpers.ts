@@ -4,6 +4,17 @@ import { locales, type Language } from '../../i18n/languages';
 
 export const campusTimezone = 'Africa/Casablanca';
 
+export function campusMidnight(day: string, daysLater = 0) {
+  const utc = Date.parse(`${day}T00:00:00Z`) + daysLater * 86400000;
+  const targetDay = new Date(utc).toISOString().slice(0, 10);
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: campusTimezone, timeZoneName: 'longOffset',
+  }).formatToParts(utc);
+  const offset = parts.find((part) => part.type === 'timeZoneName')!.value;
+  const zone = offset === 'GMT' ? 'Z' : offset.replace('GMT', '');
+  return new Date(`${targetDay}T00:00:00${zone}`).toISOString();
+}
+
 export function useNow()
 {
   const [now, setNow] = useState(Date.now);
@@ -209,7 +220,6 @@ export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedR
         type: type as RoomInput['type'],
         active: true,
         equipment: [],
-        description: '',
       };
     }
     return result;

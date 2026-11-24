@@ -7,12 +7,12 @@ import {
   ConfirmDialog,
   Input,
   Select,
-  Textarea,
 } from '../../components';
 import { roomFormText } from '../../i18n/admin/roomForm';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminRoom, RoomInput } from './adminData';
+import { apiRequest } from './adminApi';
 
 type RoomFormProps = PageProps & {
   room?: AdminRoom;
@@ -20,7 +20,7 @@ type RoomFormProps = PageProps & {
   onSave?: (values: RoomInput) => void | Promise<void>;
   onFiles?: () => void;
   onAvailability?: () => void;
-  onDelete?: (room: AdminRoom, reason: string) => void | Promise<void>;
+  onDelete?: (room: AdminRoom) => void | Promise<void>;
 };
 const equipmentLabels = {
   Whiteboard: 'whiteboard',
@@ -50,9 +50,7 @@ export default function RoomForm(properties: RoomFormProps = {})
   const [capacity, setCapacity] = useState(String(room?.capacity ?? 4));
   const [type, setType] = useState<AdminRoom['type']>(room?.type ?? 'study');
   const [equipment, setEquipment] = useState<string[]>(room?.equipment ?? []);
-  const [description, setDescription] = useState(room?.description ?? '');
   const [deleting, setDeleting] = useState(false);
-  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const valid =
@@ -64,26 +62,25 @@ export default function RoomForm(properties: RoomFormProps = {})
 
   async function save()
   {
-    if (busy || !onSave || !valid) return;
+    if (busy || !valid) return;
     const values: RoomInput = {
       name: name.trim(),
       location: location.trim(),
       capacity: Number(capacity),
       type,
       equipment,
-      description: description.trim(),
       active: room?.active ?? true,
-      image: room?.image,
     };
     setBusy(true);
     setActionError('');
     try {
-      // API M4: POST /rooms to create; PATCH /rooms/:id to edit.
-      // Send name/type/capacity/location/active/equipment; description/image are not supported.
-      await onSave(values);
+      if (onSave) await onSave(values);
+      else await apiRequest(room ? `rooms/${room.id}` : 'rooms', {
+        method: room ? 'PATCH' : 'POST', body: JSON.stringify(values),
+      });
       onBack?.();
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -91,16 +88,16 @@ export default function RoomForm(properties: RoomFormProps = {})
 
   async function remove()
   {
-    if (busy || !room || !onDelete || !reason.trim()) return;
+    if (busy || !room) return;
     setBusy(true);
     setActionError('');
     try {
-      // API M4: DELETE /rooms/:id only disables a room; agree this button's meaning first.
-      await onDelete(room, reason.trim());
+      if (onDelete) await onDelete(room);
+      else await apiRequest(`rooms/${room.id}`, { method: 'DELETE' });
       setDeleting(false);
       onBack?.();
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -198,14 +195,8 @@ export default function RoomForm(properties: RoomFormProps = {})
                     ))}
                   </div>
                 </fieldset>
-                <Textarea
-                  id="room-description"
-                  label={text.description}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                />
                 <div className="d-flex flex-wrap gap-2">
-                  <Button type="submit" loading={busy} disabled={!onSave || !valid}>
+                  <Button type="submit" loading={busy} disabled={!valid}>
                     {text.save}
                   </Button>
                   <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
@@ -236,7 +227,6 @@ export default function RoomForm(properties: RoomFormProps = {})
           )}
           <Card>
             <h2 className="h5">{text.files}</h2>
-            {room?.image && <img className="room-preview" src={room.image} alt={room.name} />}
             <Button
               className="w-100"
               variant="outline-secondary"
@@ -249,10 +239,9 @@ export default function RoomForm(properties: RoomFormProps = {})
               <Button
                 className="w-100 mt-3"
                 variant="danger"
-                disabled={!onDelete || busy}
+                disabled={busy}
                 onClick={() =>
                 {
-                  setReason('');
                   setDeleting(true);
                 }}
               >
@@ -268,20 +257,12 @@ export default function RoomForm(properties: RoomFormProps = {})
         onCancel={() => setDeleting(false)}
         onConfirm={remove}
         busy={busy}
-        confirmDisabled={!reason.trim()}
         confirmLabel={text.delete}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
         <p>{room?.name}</p>
         <Alert variant="warning">{text.deleteRoomHint}</Alert>
-        <Textarea
-          id="delete-room-reason"
-          label={text.reason}
-          value={reason}
-          required
-          onChange={(event) => setReason(event.target.value)}
-        />
         {actionError && (
           <Alert variant="danger" role="alert">
             {actionError}
