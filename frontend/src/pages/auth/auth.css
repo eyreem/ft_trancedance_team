@@ -13,21 +13,21 @@
   padding: 52px clamp(36px, 5vw, 76px) 72px;
   background-position: center;
   background-size: cover;
-  color: white;
+  color: var(--palette-white);
 }
 
 .auth-visual .bookit-brand,
 .auth-visual h2 {
-  color: white;
+  color: var(--palette-white);
 }
 
 .auth-visual .bookit-brand > span {
-  background: rgb(255 255 255 / 90%);
-  color: var(--color-primary);
+  background: var(--palette-white);
+  color: var(--palette-blue);
 }
 
 .auth-visual .eyebrow {
-  color: #83a9ff;
+  color: var(--color-on-dark-accent);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }

@@ -17,7 +17,7 @@ export default function AuthLayout(properties: AuthLayoutProps) {
     <main className="auth-layout" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <aside
         className="auth-visual"
-        style={{ backgroundImage: `linear-gradient(rgb(16 34 58 / 30%), rgb(16 34 58 / 88%)), url(${meetingRoomImage})` }}
+        style={{ backgroundImage: `linear-gradient(var(--color-photo-overlay-start), var(--color-photo-overlay-end)), url(${meetingRoomImage})` }}
       >
         <Brand href="#home" />
         <div>

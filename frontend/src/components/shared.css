@@ -7,10 +7,10 @@
 
 .btn-primary,
 .btn-danger {
-  --bs-btn-color: var(--color-surface);
-  --bs-btn-hover-color: var(--color-surface);
-  --bs-btn-active-color: var(--color-surface);
-  --bs-btn-disabled-color: var(--color-surface);
+  --bs-btn-color: var(--color-on-solid);
+  --bs-btn-hover-color: var(--color-on-solid);
+  --bs-btn-active-color: var(--color-on-solid);
+  --bs-btn-disabled-color: var(--color-on-solid);
 }
 
 .btn-primary {
@@ -50,23 +50,72 @@
   --bs-btn-disabled-border-color: var(--color-transparent);
 }
 
+.btn-outline-secondary {
+  --bs-btn-color: var(--color-text-muted);
+  --bs-btn-border-color: var(--color-text-muted);
+  --bs-btn-hover-color: var(--color-surface);
+  --bs-btn-hover-bg: var(--color-text-muted);
+  --bs-btn-hover-border-color: var(--color-text-muted);
+  --bs-btn-active-color: var(--color-surface);
+  --bs-btn-active-bg: var(--color-text-muted);
+  --bs-btn-active-border-color: var(--color-text-muted);
+  --bs-btn-disabled-color: var(--color-text-muted);
+  --bs-btn-disabled-border-color: var(--color-text-muted);
+}
+
+.text-bg-success {
+  color: var(--color-success) !important;
+  background-color: var(--color-success-soft) !important;
+}
+
+.text-bg-warning {
+  color: var(--color-warning) !important;
+  background-color: var(--color-warning-soft) !important;
+}
+
+.text-bg-danger {
+  color: var(--color-danger) !important;
+  background-color: var(--color-danger-soft) !important;
+}
+
+.text-bg-secondary {
+  color: var(--color-text-muted) !important;
+  background-color: var(--color-background) !important;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.form-check-input:checked {
+  background-color: var(--palette-blue);
+  border-color: var(--palette-blue);
+}
+
 .card {
   --bs-card-bg: var(--color-surface);
 }
 
 .card.card-dark {
   background: var(--color-sidebar);
-  color: var(--color-surface);
+  color: var(--palette-white);
 }
 
 .card-dark .btn-primary {
-  --bs-btn-bg: var(--color-surface);
-  --bs-btn-color: var(--color-text);
-  --bs-btn-border-color: var(--color-border-strong);
-  --bs-btn-hover-bg: var(--color-primary-soft);
-  --bs-btn-hover-color: var(--color-text);
-  --bs-btn-disabled-bg: var(--color-surface);
-  --bs-btn-disabled-color: var(--color-text);
+  --bs-btn-bg: var(--palette-white);
+  --bs-btn-color: var(--palette-ink);
+  --bs-btn-border-color: var(--palette-white);
+  --bs-btn-hover-bg: var(--color-on-dark-accent);
+  --bs-btn-hover-color: var(--palette-ink);
+  --bs-btn-hover-border-color: var(--color-on-dark-accent);
+  --bs-btn-active-bg: var(--color-on-dark-accent);
+  --bs-btn-active-color: var(--palette-ink);
+  --bs-btn-active-border-color: var(--color-on-dark-accent);
+  --bs-btn-disabled-bg: var(--palette-white);
+  --bs-btn-disabled-color: var(--palette-ink);
 }
 
 .preview-note {
@@ -181,7 +230,7 @@ body:has(dialog[open]) {
   height: 30px;
   border-radius: 5px;
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: var(--color-on-solid);
 }
 
 .bookit-avatar {
@@ -286,12 +335,6 @@ body:has(dialog[open]) {
   background-color: var(--color-surface);
 }
 
-.file-upload input::file-selector-button {
-  border: 0;
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-
 .icon-button {
   display: inline-grid;
   place-items: center;
@@ -375,7 +418,7 @@ body:has(dialog[open]) {
   grid-column: 1;
   grid-row: 1 / 3;
   background: var(--color-sidebar);
-  color: var(--color-surface);
+  color: var(--palette-white);
 }
 
 .sidebar-content {
@@ -416,12 +459,12 @@ body:has(dialog[open]) {
 .sidebar-link:hover,
 .sidebar-link.active {
   background: var(--color-sidebar-active);
-  color: var(--color-surface);
+  color: var(--palette-white);
 }
 
 .sidebar-link:focus-visible,
 .sidebar-content > .bookit-brand:focus-visible {
-  outline-color: var(--color-surface);
+  outline-color: var(--palette-white);
 }
 
 .nav-count {
@@ -429,7 +472,7 @@ body:has(dialog[open]) {
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--color-sidebar-active);
-  color: var(--color-surface);
+  color: var(--palette-white);
   font-size: 10px;
 }
 

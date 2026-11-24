@@ -89,7 +89,7 @@
   overflow: hidden;
   border-radius: 22px;
   background: var(--color-sidebar);
-  box-shadow: 0 12px 40px rgb(20 35 58 / 10%);
+  box-shadow: 0 12px 40px var(--color-shadow);
 }
 
 .public-hero-copy {
@@ -101,23 +101,27 @@
 
 .public-hero-copy .eyebrow,
 .public-steps .eyebrow {
-  color: #92afff;
+  color: var(--color-on-dark-accent);
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
+.public-steps .eyebrow {
+  color: var(--color-primary);
+}
+
 .public-hero-copy h1 {
   display: grid;
   margin: 24px 0 22px;
-  color: white;
+  color: var(--palette-white);
   font-size: clamp(42px, 5vw, 72px);
   line-height: 1.06;
 }
 
 .public-hero-copy h1 span:last-child {
-  color: #b9c9ff;
+  color: var(--color-on-dark-accent);
 }
 
 .public-hero-copy > p:last-of-type {
@@ -135,6 +139,15 @@
 .public-hero-actions .btn {
   min-height: 50px;
   padding-inline: 22px;
+}
+
+.public-hero-actions .btn-outline-secondary {
+  --bs-btn-color: var(--color-sidebar-text);
+  --bs-btn-border-color: var(--color-sidebar-text);
+  --bs-btn-hover-bg: var(--palette-white);
+  --bs-btn-hover-color: var(--palette-ink);
+  --bs-btn-active-bg: var(--palette-white);
+  --bs-btn-active-color: var(--palette-ink);
 }
 
 .public-hero-image {
