@@ -1,4 +1,4 @@
-import { Button, Card, EmptyState } from '../../components';
+import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { bookingText } from '../../i18n/bookings';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
@@ -20,7 +20,7 @@ type BookingSuccessProps = StudentPageProps & {
 export default function BookingSuccess(properties: BookingSuccessProps) {
   const {
     reservation,
-    upcomingCount = 0,
+    upcomingCount,
     language: providedLanguage,
     onLanguageChange,
     onNavigate,
@@ -37,10 +37,14 @@ export default function BookingSuccess(properties: BookingSuccessProps) {
       onLanguageChange={setLanguage}
       onNavigate={onNavigate}
       unreadNotifications={properties.unreadNotifications}
-      preview
+      preview={properties.preview}
     >
       <section className="student-booking-success" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-        {!reservation ? (
+        {properties.loading ? (
+          <Card><Spinner label={text.liveLoading} /></Card>
+        ) : properties.error ? (
+          <Alert variant="danger" role="alert">{properties.error}{properties.onRetry && <Button onClick={properties.onRetry}>{text.retry}</Button>}</Alert>
+        ) : !reservation ? (
           <Card>
             <EmptyState
               title={text.missingSelection}
@@ -51,9 +55,9 @@ export default function BookingSuccess(properties: BookingSuccessProps) {
         ) : (
           <Card className="student-success-card">
             <div className="student-success-icon"><i className="bi bi-check-lg" style={{ fontSize: 34 }} aria-hidden="true" /></div>
-            <p className="eyebrow">{text.successEyebrow}</p>
-            <h1>{text.successTitle}</h1>
-            <p>{text.referenceConfirmed.replace('{reference}', reservation.reference)}</p>
+            <p className="eyebrow">{properties.preview ? text.successEyebrow : text.liveSuccessEyebrow}</p>
+            <h1>{properties.preview ? text.successTitle : text.liveSuccessTitle}</h1>
+            <p>{(properties.preview ? text.referenceConfirmed : text.liveReferenceConfirmed).replace('{reference}', reservation.reference)}</p>
             <div className="student-success-reservation">
               {reservation.room.image && <img src={reservation.room.image} alt="" />}
               <div>
@@ -67,12 +71,12 @@ export default function BookingSuccess(properties: BookingSuccessProps) {
               </div>
             </div>
             <Button onClick={onViewBookings} disabled={!onViewBookings}>{text.viewBookings}</Button>
-            <small>
-              {text.upcomingSummary
+            {upcomingCount !== undefined && <small>
+              {(properties.preview ? text.upcomingSummary : text.liveUpcomingSummary)
                 .replace('{count}', String(upcomingCount))
                 .replace('{limit}', String(maxUpcomingReservations))}
-            </small>
-            <p className="student-preview-reset">{text.noRealBooking}</p>
+            </small>}
+            {properties.preview && <p className="student-preview-reset">{text.noRealBooking}</p>}
           </Card>
         )}
       </section>

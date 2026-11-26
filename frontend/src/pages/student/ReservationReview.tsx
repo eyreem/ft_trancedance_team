@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiErrors';
 import { useState } from 'react';
 import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { bookingText } from '../../i18n/bookings';
@@ -7,6 +8,7 @@ import StudentLayout from './StudentLayout';
 import {
   bookingHour,
   formatBookingDate,
+  endsNextDay,
   maxUpcomingReservations,
 } from './bookingHelpers';
 import type { ReservationSelection, StudentPageProps } from './studentTypes';
@@ -45,8 +47,8 @@ export default function ReservationReview(properties: ReservationReviewProps) {
     setConfirmError('');
     try {
       await onConfirm(selection);
-    } catch {
-      setConfirmError(text.confirmError);
+    } catch (error) {
+      setConfirmError(apiErrorText(error, language, properties.preview ? text.confirmError : undefined));
     } finally {
       setConfirming(false);
     }
@@ -59,13 +61,13 @@ export default function ReservationReview(properties: ReservationReviewProps) {
       onLanguageChange={setLanguage}
       onNavigate={onNavigate}
       unreadNotifications={properties.unreadNotifications}
-      preview
+      preview={properties.preview}
     >
       <section className="student-booking-review" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {loading ? (
-          <Card><Spinner label={text.confirming} /></Card>
+          <Card><Spinner label={(properties.preview ? text.confirming : text.liveConfirming)} /></Card>
         ) : error ? (
-          <Alert variant="danger" role="alert">{error}</Alert>
+          <Alert variant="danger" role="alert">{error} {properties.onRetry && <Button onClick={properties.onRetry}>{text.retry}</Button>}</Alert>
         ) : !selection ? (
           <Card>
             <EmptyState
@@ -80,7 +82,7 @@ export default function ReservationReview(properties: ReservationReviewProps) {
               <h1>{text.reviewTitle}</h1>
               <p>{text.reviewSubtitle}</p>
             </header>
-            <Alert variant="info">{text.noRealBooking}</Alert>
+            {properties.preview && <Alert variant="info">{text.noRealBooking}</Alert>}
             {confirmError && <Alert variant="danger" role="alert">{confirmError}</Alert>}
             <div className="student-review-grid">
               <Card className="student-review-summary">
@@ -106,13 +108,13 @@ export default function ReservationReview(properties: ReservationReviewProps) {
                     <span>{text.ends}</span>
                     <strong>
                       {formatBookingDate(selection.endsAt, language, false)} · {bookingHour(selection.endsAt)}
-                      {selection.startsAt.slice(0, 10) !== selection.endsAt.slice(0, 10) ? ` (${text.nextDay})` : ''}
+                      {endsNextDay(selection) ? ` (${text.nextDay})` : ''}
                     </strong>
                   </div>
                 </div>
                 <Alert variant={limitReached ? 'warning' : 'info'}>
                   {limitReached
-                    ? text.bookingLimit
+                    ? (properties.preview ? text.bookingLimit : text.liveBookingLimit)
                     : text.bookingNumber
                         .replace('{count}', String(upcomingCount + 1))
                         .replace('{limit}', String(maxUpcomingReservations))}
@@ -120,14 +122,14 @@ export default function ReservationReview(properties: ReservationReviewProps) {
               </Card>
               <Card className="student-review-actions">
                 <h2>{text.readyToConfirm}</h2>
-                <p>{text.noRealBooking}</p>
-                <Button loading={confirming} disabled={limitReached || !onConfirm} onClick={() => void confirm()}>
-                  <i className="bi bi-check-lg" style={{ fontSize: 17 }} aria-hidden="true" /> {confirming ? text.confirming : text.confirmBooking}
+                {properties.preview && <p>{text.noRealBooking}</p>}
+                <Button loading={confirming} disabled={limitReached || !onConfirm || confirming} onClick={() => void confirm()}>
+                  <i className="bi bi-check-lg" style={{ fontSize: 17 }} aria-hidden="true" /> {confirming ? (properties.preview ? text.confirming : text.liveConfirming) : text.confirmBooking}
                 </Button>
-                <Button variant="outline-secondary" disabled={!onChangeTime} onClick={() => onChangeTime?.(selection)}>
+                <Button variant="outline-secondary" disabled={!onChangeTime || confirming} onClick={() => onChangeTime?.(selection)}>
                   {text.changeTime}
                 </Button>
-                <small>{text.freeToCancel}</small>
+                <small>{properties.preview ? text.freeToCancel : text.liveFreeToCancel}</small>
               </Card>
             </div>
           </>

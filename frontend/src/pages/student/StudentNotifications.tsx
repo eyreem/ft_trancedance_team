@@ -24,6 +24,7 @@ type StudentNotificationsProps = StudentPageProps & {
 };
 
 const icons = {
+  generic: 'bell',
   bookingConfirmed: 'calendar-event',
   roomUpdated: 'door-closed',
   bookingCancelled: 'bell',
@@ -64,7 +65,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
       if (id) await onMarkRead?.(id);
       else await onMarkAllRead?.();
     } catch {
-      setActionError(text.notificationActionError);
+      setActionError(properties.preview ? text.notificationActionError : text.liveNotificationActionError);
     } finally {
       setBusy(null);
     }
@@ -77,14 +78,14 @@ export default function StudentNotifications(properties: StudentNotificationsPro
       onLanguageChange={setLanguage}
       onNavigate={onNavigate}
       unreadNotifications={unreadNotifications ?? unread.length}
-      preview
+      preview={properties.preview}
     >
       <section className="student-notifications" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <header className="student-page-header">
           <h1>{text.notificationsTitle}</h1>
           <p>{text.notificationsSubtitle}</p>
         </header>
-        <Alert variant="info">{text.previewNotifications}</Alert>
+        {properties.preview && <Alert variant="info">{text.previewNotifications}</Alert>}
         {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
         <div className="student-notification-toolbar">
           <div className="student-engagement-tabs" role="group" aria-label={text.notificationsTitle}>
@@ -106,12 +107,12 @@ export default function StudentNotifications(properties: StudentNotificationsPro
         </div>
 
         {loading ? (
-          <Card><Spinner label={text.loadingNotifications} /></Card>
+          <Card><Spinner label={properties.preview ? text.loadingNotifications : text.liveLoadingNotifications} /></Card>
         ) : error ? (
           <Alert variant="danger" role="alert">
             <strong>{text.notificationsError}</strong>
             <p>{error}</p>
-            {onRetry && <Button onClick={onRetry}>{text.all}</Button>}
+            {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
           </Alert>
         ) : visible.length === 0 ? (
           <Card>
@@ -131,6 +132,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
                 busy={Boolean(busy)}
                 onMarkRead={onMarkRead ? (id) => void markRead(id) : undefined}
                 onOpen={onOpen}
+                preview={properties.preview}
               />
             ))}
           </div>
@@ -147,13 +149,15 @@ function NotificationItem(properties: {
   busy: boolean;
   onMarkRead?: (id: string) => void;
   onOpen?: (destination: StudentNotificationDestination) => void;
+  preview?: boolean;
 }) {
   const { notification, language, clock, busy, onMarkRead, onOpen } = properties;
   const text = engagementText[language];
   const room = notification.room?.name[language] ?? '';
-  const title = text[notification.kind];
+  const title = notification.kind === 'generic' ? notification.title : text[notification.kind];
   const message = notificationMessage(notification, language);
-  const href = destinationHref(notification.destination);
+  const destination = destinationHref(notification.destination);
+  const href = destination && properties.preview ? '#preview/' + destination.slice(1) : destination;
   const timestamp = notificationRelativeTime(notification, clock, language, text);
 
   return (
@@ -199,6 +203,7 @@ function NotificationItem(properties: {
 function notificationMessage(notification: StudentNotification, language: keyof typeof engagementText) {
   const text = engagementText[language];
   const room = notification.room?.name[language] ?? '—';
+  if (notification.kind === 'generic') return notification.message;
   if (notification.kind === 'bookingConfirmed') {
     return text.bookingConfirmedMessage
       .replace('{room}', room)

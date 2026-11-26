@@ -5,6 +5,7 @@ import type {
   RoomAvailabilityByDate,
   StudentReservation,
 } from './studentTypes';
+import { campusDate, campusTimezone } from './studentAvailability';
 import { previewRoomAvailability } from './studentData';
 
 export const maxUpcomingReservations = 2;
@@ -51,22 +52,25 @@ export function cancelReservationInList(
   );
 }
 
+function bookingTime(value: string) {
+  return Date.parse(/(Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : value + 'Z');
+}
+
 export function reservationGroups(reservations: StudentReservation[], clock: string) {
+  const now = bookingTime(clock);
   return {
-    upcoming: reservations.filter(
-      (reservation) => reservation.status === 'confirmed' && reservation.startsAt > clock,
-    ),
-    past: reservations.filter(
-      (reservation) =>
-        reservation.status === 'completed' ||
-        (reservation.status === 'confirmed' && reservation.startsAt <= clock),
-    ),
-    cancelled: reservations.filter((reservation) => reservation.status === 'cancelled'),
+    upcoming: reservations.filter((item) => item.status === 'confirmed' && bookingTime(item.startsAt) > now),
+    past: reservations.filter((item) =>
+      item.status === 'completed' || (item.status === 'confirmed' && bookingTime(item.endsAt) <= now))
+      .map((item) => ({ ...item, status: 'completed' as const })),
+    current: reservations.filter((item) => item.status === 'confirmed'
+      && bookingTime(item.startsAt) <= now && bookingTime(item.endsAt) > now),
+    cancelled: reservations.filter((item) => item.status === 'cancelled'),
   };
 }
 
 export function canCancelReservation(reservation: StudentReservation, clock: string) {
-  return reservation.status === 'confirmed' && reservation.startsAt > clock;
+  return reservation.status === 'confirmed' && bookingTime(reservation.startsAt) > bookingTime(clock);
 }
 
 export function availabilityWithReservations(
@@ -99,13 +103,20 @@ export function formatBookingDate(value: string, language: StudentLanguage, long
     day: 'numeric',
     month: long ? 'long' : 'short',
     year: long ? 'numeric' : undefined,
-  }).format(new Date(`${value.slice(0, 10)}T12:00:00Z`));
+  }).format(new Date(displayInstant(value)));
+}
+
+function displayInstant(value: string) {
+  return /(Z|[+-]\d{2}:\d{2})$/i.test(value) ? Date.parse(value) : Date.parse(value.slice(0, 10) + 'T12:00:00Z');
 }
 
 export function bookingHour(value: string) {
-  return value.slice(11, 16);
+  if (!/(Z|[+-]\d{2}:\d{2})$/i.test(value)) return value.slice(11, 16);
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: campusTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(value));
 }
 
 export function endsNextDay(reservation: Pick<StudentReservation, 'startsAt' | 'endsAt'>) {
-  return reservation.startsAt.slice(0, 10) !== reservation.endsAt.slice(0, 10);
+  return campusDate(displayInstant(reservation.startsAt)) !== campusDate(displayInstant(reservation.endsAt));
 }

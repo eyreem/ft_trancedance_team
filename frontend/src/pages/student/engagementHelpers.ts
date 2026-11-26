@@ -33,8 +33,9 @@ export function notificationRelativeTime(
   language: StudentLanguage,
   labels: { justNow: string; hoursAgo: string; yesterday: string },
 ) {
-  const created = Date.parse(`${notification.createdAt}Z`);
-  const now = Date.parse(`${clock}Z`);
+  const instant = (value: string) => Date.parse(/(Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : value + 'Z');
+  const created = instant(notification.createdAt);
+  const now = instant(clock);
   const difference = Math.max(0, now - created);
   const hours = Math.floor(difference / 3600000);
   if (hours < 1) return labels.justNow;
@@ -44,7 +45,7 @@ export function notificationRelativeTime(
     timeZone: 'Africa/Casablanca',
     day: 'numeric',
     month: 'long',
-  }).format(new Date(`${notification.createdAt.slice(0, 10)}T12:00:00Z`));
+  }).format(new Date(created));
 }
 
 export function unreadNotificationCount(notifications: StudentNotification[]) {

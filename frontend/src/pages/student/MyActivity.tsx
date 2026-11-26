@@ -1,10 +1,10 @@
-import { Alert, BarChart, Card, EmptyState, ProgressBar, Spinner, StatCard } from '../../components';
+import { Alert, BarChart, Button, Card, EmptyState, ProgressBar, Spinner, StatCard } from '../../components';
 import { engagementText } from '../../i18n/studentEngagement';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { activitySummary } from './engagementHelpers';
-import { previewStudentActivity } from './studentData';
+import { emptyStudentActivity, previewStudentActivity } from './studentData';
 import type { StudentActivityData, StudentPageProps } from './studentTypes';
 
 type MyActivityProps = StudentPageProps & {
@@ -18,10 +18,11 @@ export default function MyActivity(properties: MyActivityProps = {}) {
     onLanguageChange,
     onNavigate,
     unreadNotifications,
-    data = previewStudentActivity,
+    data = properties.preview ? previewStudentActivity : emptyStudentActivity,
     upcomingBookings = 0,
     loading = false,
     error,
+    onRetry,
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = engagementText[language];
@@ -44,20 +45,20 @@ export default function MyActivity(properties: MyActivityProps = {}) {
       onLanguageChange={setLanguage}
       onNavigate={onNavigate}
       unreadNotifications={unreadNotifications}
-      preview
+      preview={properties.preview}
     >
       <section className="student-activity" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <header className="student-page-header">
           <h1>{text.activityTitle}</h1>
           <p>{text.activitySubtitle}</p>
         </header>
-        <Alert variant="info">{text.previewActivity}</Alert>
+        {properties.preview && <Alert variant="info">{text.previewActivity}</Alert>}
         {loading ? (
-          <Card><Spinner label={text.loadingActivity} /></Card>
+          <Card><Spinner label={properties.preview ? text.loadingActivity : text.liveLoadingActivity} /></Card>
         ) : error ? (
-          <Alert variant="danger" role="alert"><strong>{text.activityError}</strong><p>{error}</p></Alert>
+          <Alert variant="danger" role="alert"><strong>{text.activityError}</strong><p>{error}</p>{onRetry && <Button onClick={onRetry}>{text.retry}</Button>}</Alert>
         ) : !hasActivity ? (
-          <Card><EmptyState title={text.activityEmpty} description={text.activityEmptyHint} /></Card>
+          <Card><EmptyState title={properties.preview ? text.activityEmpty : text.liveActivityEmpty} description={text.activityEmptyHint} /></Card>
         ) : (
           <>
             <div className="student-activity-stats">
@@ -86,7 +87,7 @@ export default function MyActivity(properties: MyActivityProps = {}) {
                     activeIndex={data.sessionsOverTime.length - 1}
                   />
                 ) : (
-                  <EmptyState title={text.activityEmpty} />
+                  <EmptyState title={properties.preview ? text.activityEmpty : text.liveActivityEmpty} />
                 )}
               </Card>
               <Card className="student-preferred-spaces">
@@ -105,7 +106,7 @@ export default function MyActivity(properties: MyActivityProps = {}) {
                     );
                   })
                 ) : (
-                  <EmptyState title={text.activityEmpty} />
+                  <EmptyState title={properties.preview ? text.activityEmpty : text.liveActivityEmpty} />
                 )}
               </Card>
             </div>
@@ -124,13 +125,13 @@ export default function MyActivity(properties: MyActivityProps = {}) {
                           timeZone: 'Africa/Casablanca',
                           day: 'numeric',
                           month: 'short',
-                        }).format(new Date(`${item.occurredAt.slice(0, 10)}T12:00:00Z`))}
+                        }).format(new Date(properties.preview ? item.occurredAt + 'Z' : item.occurredAt))}
                       </time>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <EmptyState title={text.activityEmpty} />
+                <EmptyState title={properties.preview ? text.activityEmpty : text.liveActivityEmpty} />
               )}
             </Card>
           </>

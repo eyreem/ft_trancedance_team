@@ -24,6 +24,7 @@ export default function AccountStatus(properties: AccountStatusProps) {
     loading = false,
     error,
     onCheckStatus,
+    preview = false,
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = authText[language];
@@ -91,9 +92,11 @@ export default function AccountStatus(properties: AccountStatusProps) {
             actionError={actionError}
             onCheckStatus={() => void checkStatus()}
             text={text}
+            preview={preview}
+            canCheck={Boolean(onCheckStatus)}
           />
         ) : (
-          <BlockedState kind={kind} text={text} />
+          <BlockedState kind={kind} text={text} preview={preview} />
         )}
       </main>
     </div>
@@ -105,25 +108,27 @@ type Text = (typeof authText)['en'];
 function PendingState(properties: {
   checking: boolean;
   checked: boolean;
+  preview: boolean;
+  canCheck: boolean;
   actionError: string;
   onCheckStatus: () => void;
   text: Text;
 }) {
-  const { checking, checked, actionError, onCheckStatus, text } = properties;
+  const { checking, checked, actionError, onCheckStatus, text, preview, canCheck } = properties;
   return (
     <Card className="account-state-card account-pending-card">
       <div className="account-state-symbol" aria-hidden="true">◷</div>
-      <span className="account-state-badge">{text.pendingBadge}</span>
+      <span className="account-state-badge">{preview ? text.pendingBadge : text.livePendingBadge}</span>
       <h1>{text.pendingTitle}</h1>
-      <p>{text.pendingHint}</p>
+      <p>{preview ? text.pendingHint : text.livePendingHint}</p>
       <ol className="account-progress">
         <li className="is-complete">
           <strong>{text.accountCreated}</strong>
-          <span>{text.accountCreatedHint}</span>
+          <span>{preview ? text.accountCreatedHint : text.liveAccountCreatedHint}</span>
         </li>
         <li className="is-current">
           <strong>{text.adminVerification}</strong>
-          <span>{text.adminVerificationHint}</span>
+          <span>{preview ? text.adminVerificationHint : text.livePendingHint}</span>
         </li>
         <li>
           <strong>{text.readyToReserve}</strong>
@@ -131,22 +136,22 @@ function PendingState(properties: {
         </li>
       </ol>
       {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
-      {checked && <Alert variant="info" role="status">{text.statusChecked}</Alert>}
+      {checked && <Alert variant="info" role="status">{preview ? text.statusChecked : text.livePendingBadge}</Alert>}
       <div className="account-state-actions">
-        <Button loading={checking} onClick={onCheckStatus}>{text.checkStatus}</Button>
+        {(preview || canCheck) && <Button loading={checking} onClick={onCheckStatus}>{preview ? text.checkStatus : text.liveCheckStatus}</Button>}
         <a className="btn btn-outline-secondary" href="#auth/login">{text.logoutPreview}</a>
       </div>
     </Card>
   );
 }
 
-function BlockedState(properties: { kind: Exclude<AccountStatusKind, 'pending'>; text: Text }) {
-  const { kind, text } = properties;
+function BlockedState(properties: { kind: Exclude<AccountStatusKind, 'pending'>; text: Text; preview: boolean }) {
+  const { kind, text, preview } = properties;
   const content = {
     rejected: {
       code: text.accountAccess,
       title: text.rejectedTitle,
-      description: text.rejectedHint,
+      description: preview ? text.rejectedHint : text.liveRejectedHint,
       href: '#rooms',
       action: text.returnHome,
     },
@@ -160,7 +165,7 @@ function BlockedState(properties: { kind: Exclude<AccountStatusKind, 'pending'>;
     forbidden: {
       code: '403',
       title: text.accessDenied,
-      description: text.accessDeniedHint,
+      description: preview ? text.accessDeniedHint : text.liveDeniedHint,
       href: '#rooms',
       action: text.backToRooms,
     },

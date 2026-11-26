@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react';
+import { collectPages, availabilityPath, type ApiRoom, type Availability } from '../../api/student';
+import { isSessionError, request } from '../../api/http';
+import { useApiQuery } from '../../hooks/useApiQuery';
+import { campusDate } from './studentAvailability';
+import { toStudentRoom } from './studentAdapters';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Button,
@@ -12,15 +17,33 @@ import { locales } from '../../i18n/languages';
 import { equipmentText, studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
+import { StudentSession } from './StudentSession';
 import { previewStudentRooms } from './studentData';
 import type { RoomEquipment, RoomType, StudentPageProps, StudentRoom } from './studentTypes';
 
 type RoomCatalogProps = StudentPageProps & {
   rooms?: StudentRoom[];
+  live?: boolean;
   onSelectRoom?: (room: StudentRoom) => void;
 };
 
 const pageSize = 6;
+
+const loadRooms = (path: string, options: RequestInit) => collectPages<ApiRoom>(path, options);
+
+async function loadAvailabilityCounts(path: string, options: RequestInit) {
+  const { ids, date }: { ids: string[]; date: string } = JSON.parse(path);
+  const counts: Record<string, number> = {};
+  const queue = [...ids];
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+    while (queue.length) {
+      const id = queue.pop()!;
+      const result = await request<Availability>(availabilityPath(id, date), options);
+      counts[id] = result.slots.filter((slot) => slot.available).length;
+    }
+  }));
+  return counts;
+}
 
 export default function RoomCatalog(properties: RoomCatalogProps = {}) {
   const {
@@ -29,22 +52,51 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
     onNavigate,
     rooms,
     onSelectRoom,
-    loading = false,
-    error,
-    onRetry,
+    loading: suppliedLoading = false,
+    error: suppliedError,
+    onRetry: suppliedRetry,
+    live = false,
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
   const number = new Intl.NumberFormat(locales[language]);
-  const preview = properties.preview ?? rooms === undefined;
-  const source = rooms ?? previewStudentRooms;
+  const preview = properties.preview ?? (!live && rooms === undefined);
   const [query, setQuery] = useState('');
   const [roomType, setRoomType] = useState<RoomType | ''>('');
   const [capacity, setCapacity] = useState('');
-  const [equipment, setEquipment] = useState<RoomEquipment | ''>('');
+  const [equipment, setEquipment] = useState('');
   const [sort, setSort] = useState<'availability' | 'name' | 'capacity'>('availability');
   const [page, setPage] = useState(1);
+
+  const params = new URLSearchParams();
+  if (query.trim()) params.set('q', query.trim());
+  if (roomType) params.set('type', roomType);
+  if (capacity) params.set('minCapacity', capacity);
+  const roomQuery = useApiQuery(live ? 'rooms/search?' + params : '', loadRooms);
+  const source = useMemo(() => {
+    if (live) return (roomQuery.data ?? []).map((room) => toStudentRoom(room));
+    return rooms ?? previewStudentRooms;
+  }, [live, roomQuery.data, rooms]);
+
+  const candidates = equipment ? source.filter((room) => room.equipment.includes(equipment)) : source;
+  const counts = useApiQuery(
+    live && sort === 'availability' && candidates.length
+      ? JSON.stringify({ ids: candidates.map((room) => room.id), date: campusDate() })
+      : '',
+    loadAvailabilityCounts,
+  );
+  const refresh = useContext(StudentSession)?.refresh;
+  useEffect(() => {
+    if (isSessionError(roomQuery.error) || isSessionError(counts.error)) refresh?.();
+  }, [roomQuery.error, counts.error, refresh]);
+  const loading = suppliedLoading || roomQuery.loading || counts.loading;
+  const error = suppliedError || ((roomQuery.error || counts.error) ? text.errorDescription : undefined);
+  const onRetry = suppliedRetry ?? (live ? () => {
+    roomQuery.reload();
+    counts.reload();
+  } : undefined);
+  const equipmentOptions = Array.from(new Set([...Object.keys(equipmentLabels), ...source.flatMap((room) => room.equipment)]));
 
   const filtered = useMemo(() => {
     const search = query.trim().toLocaleLowerCase(locales[language]);
@@ -55,7 +107,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
           locales[language],
         );
         return (
-          searchable.includes(search) &&
+          (live || searchable.includes(search)) &&
           (!roomType || room.type === roomType) &&
           room.capacity >= minimumCapacity &&
           (!equipment || room.equipment.includes(equipment))
@@ -68,9 +120,10 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
         if (sort === 'capacity') {
           return second.capacity - first.capacity;
         }
-        return second.availableSlotsToday - first.availableSlotsToday;
+        const count = (room: StudentRoom) => counts.data?.[room.id] ?? room.availableSlotsToday ?? 0;
+        return count(second) - count(first);
       });
-  }, [capacity, equipment, language, query, roomType, sort, source]);
+  }, [capacity, counts.data, equipment, language, live, query, roomType, sort, source]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -113,6 +166,7 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
               <Input
                 id="student-room-search"
                 type="search"
+                maxLength={120}
                 label={text.searchLabel}
                 placeholder={text.search}
                 value={query}
@@ -149,13 +203,13 @@ export default function RoomCatalog(properties: RoomCatalogProps = {}) {
               label={text.equipment}
               value={equipment}
               onChange={(event) =>
-                updateFilter(() => setEquipment(event.target.value as RoomEquipment | ''))
+                updateFilter(() => setEquipment(event.target.value))
               }
             >
               <option value="">{text.allEquipment}</option>
-              {(Object.keys(equipmentLabels) as RoomEquipment[]).map((value) => (
+              {equipmentOptions.map((value) => (
                 <option key={value} value={value}>
-                  {equipmentLabels[value]}
+                  {Object.hasOwn(equipmentLabels, value) ? equipmentLabels[value as RoomEquipment] : value}
                 </option>
               ))}
             </Select>
@@ -277,7 +331,7 @@ function RoomCard(properties: RoomCardProps) {
         <p className="student-room-location">{room.location[language]}</p>
         <p className="student-room-features">
           {text.people.replace('{count}', number.format(room.capacity))}
-          {room.equipment.map((item) => ` · ${equipmentLabels[item]}`)}
+          {room.equipment.map((item) => ` · ${Object.hasOwn(equipmentLabels, item) ? equipmentLabels[item as RoomEquipment] : item}`)}
         </p>
         <div className="student-room-card-footer">
           <span>{room.type === 'study' ? text.studyRoom : text.meetingRoom}</span>
