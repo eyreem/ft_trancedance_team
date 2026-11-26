@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiErrors';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Alert, Button, Checkbox, Input, Spinner } from '../../components';
 import { authText } from '../../i18n/auth';
@@ -10,12 +11,13 @@ import {
   type RegistrationFormValues,
 } from './authValidation';
 
-type RegisterProps = AuthPageProps & {
-  onSubmit?: (values: RegistrationValues) => void | Promise<void>;
-};
+type RegisterProps = Omit<AuthPageProps, 'preview'> & (
+  | { preview: true; onSubmit?: never }
+  | { preview?: false; onSubmit: (values: RegistrationValues) => Promise<void> }
+);
 
-export default function Register(properties: RegisterProps = {}) {
-  const { language: providedLanguage, onLanguageChange, onSubmit, loading = false, error } = properties;
+export default function Register(properties: RegisterProps) {
+  const { language: providedLanguage, onLanguageChange, loading = false, error, preview } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = authText[language];
   const [values, setValues] = useState<RegistrationFormValues>({
@@ -27,7 +29,7 @@ export default function Register(properties: RegisterProps = {}) {
   });
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [submissionError, setSubmissionError] = useState('');
+  const [submissionError, setSubmissionError] = useState<unknown>();
   const [previewSubmitted, setPreviewSubmitted] = useState(false);
   const busy = loading || submitting;
 
@@ -38,6 +40,7 @@ export default function Register(properties: RegisterProps = {}) {
       passwordRule: text.passwordRuleError,
       passwordMismatch: text.passwordMismatch,
       terms: text.termsRequired,
+      tooLong: text.passwordTooLong,
     });
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -47,21 +50,21 @@ export default function Register(properties: RegisterProps = {}) {
     event.preventDefault();
     if (busy || !validate()) return;
     setSubmitting(true);
-    setSubmissionError('');
+    setSubmissionError(undefined);
     setPreviewSubmitted(false);
     try {
-      if (onSubmit) {
-        await onSubmit({
+      if (properties.preview) {
+        setPreviewSubmitted(true);
+      } else {
+        await properties.onSubmit({
           fullName: values.fullName.trim(),
           email: values.email.trim(),
           password: values.password,
           acceptedTerms: true,
         });
-      } else {
-        setPreviewSubmitted(true);
       }
-    } catch {
-      setSubmissionError(text.errorGeneric);
+    } catch (error) {
+      setSubmissionError(error);
     } finally {
       setSubmitting(false);
     }
@@ -78,18 +81,18 @@ export default function Register(properties: RegisterProps = {}) {
   return (
     <AuthLayout language={language} onLanguageChange={setLanguage}>
       <div className="auth-heading">
-        <p className="eyebrow">{text.authPreview}</p>
+        <p className="eyebrow">{preview ? text.authPreview : text.accountAccess}</p>
         <h1>{text.getAccess}</h1>
         <p>{text.getAccessHint}</p>
       </div>
 
-      {(error || submissionError) && (
+      {(error || Boolean(submissionError)) && (
         <Alert variant="danger" role="alert">
-          <strong>{text.submissionErrorTitle}</strong>
-          <p>{error || submissionError}</p>
+          <strong>{preview ? text.submissionErrorTitle : text.liveErrorTitle}</strong>
+          <p>{error || apiErrorText(submissionError, language)}</p>
         </Alert>
       )}
-      {previewSubmitted && <Alert variant="info" role="status">{text.previewRequestResult}</Alert>}
+      {preview && previewSubmitted && <Alert variant="info" role="status">{text.previewRequestResult}</Alert>}
 
       <form className="auth-form auth-register-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
@@ -99,6 +102,7 @@ export default function Register(properties: RegisterProps = {}) {
             value={values.fullName}
             error={errors.fullName}
             required
+            maxLength={120}
             autoComplete="name"
             onChange={(event) => {
               setValues({ ...values, fullName: event.target.value });
@@ -112,6 +116,7 @@ export default function Register(properties: RegisterProps = {}) {
             value={values.email}
             error={errors.email}
             required
+            maxLength={254}
             autoComplete="email"
             inputMode="email"
             onChange={(event) => {
@@ -128,7 +133,7 @@ export default function Register(properties: RegisterProps = {}) {
             hint={text.passwordRule}
             required
             minLength={8}
-            maxLength={128}
+            maxLength={72}
             autoComplete="new-password"
             onChange={(event) => {
               setValues({ ...values, password: event.target.value });
@@ -143,7 +148,7 @@ export default function Register(properties: RegisterProps = {}) {
             error={errors.confirmPassword}
             required
             minLength={8}
-            maxLength={128}
+            maxLength={72}
             autoComplete="new-password"
             onChange={(event) => {
               setValues({ ...values, confirmPassword: event.target.value });
@@ -170,7 +175,7 @@ export default function Register(properties: RegisterProps = {}) {
             )}
           </div>
           <Button className="auth-submit" type="submit" loading={busy}>
-            {busy ? text.loadingRegister : text.requestAccess}
+            {busy ? (preview ? text.loadingRegister : text.liveLoadingRegister) : text.requestAccess}
           </Button>
         </fieldset>
       </form>
@@ -178,7 +183,7 @@ export default function Register(properties: RegisterProps = {}) {
       <p className="auth-switch">
         {text.alreadyRegistered} <a href="#auth/login">{text.goToLogin}</a>
       </p>
-      {loading && <Spinner label={text.loadingRegister} />}
+      {loading && <Spinner label={preview ? text.loadingRegister : text.liveLoadingRegister} />}
     </AuthLayout>
   );
 }

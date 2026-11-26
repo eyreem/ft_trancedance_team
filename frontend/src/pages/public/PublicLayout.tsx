@@ -15,7 +15,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
 
   return (
     <div className="public-layout" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      <a className="skip-link" href="#public-main">
+      <a className="skip-link" href="#public-main" onClick={(event) => { event.preventDefault(); document.getElementById('public-main')?.focus(); }}>
         {language === 'fr' ? 'Aller au contenu' : language === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}
       </a>
       <header className="public-header">

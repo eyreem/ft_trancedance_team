@@ -1,3 +1,6 @@
+import { useContext, useState } from 'react';
+import { apiErrorText } from '../../i18n/apiErrors';
+import { StudentSession } from './StudentSession';
 import type { MouseEvent, ReactNode } from 'react';
 import { Avatar, Brand, Button, ThemeToggle } from '../../components';
 import { authText } from '../../i18n/auth';
@@ -32,6 +35,22 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     preview = false,
     children,
   } = properties;
+  const session = useContext(StudentSession);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+  async function signOut() {
+    if (!session || loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError(false);
+    try {
+      await session.signOut();
+    } catch {
+      setLogoutError(true);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   const text = studentText[language];
   const accountText = authText[language];
 
@@ -59,7 +78,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
 
   return (
     <div className="student-layout" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      <a className="skip-link" href="#student-main">
+      <a className="skip-link" href="#student-main" onClick={(event) => { event.preventDefault(); document.getElementById('student-main')?.focus(); }}>
         {language === 'fr' ? 'Aller au contenu' : language === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}
       </a>
       <header className="student-header">
@@ -72,7 +91,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             {navigation.map((item) => (
               <a
                 key={item.id}
-                href={`#${item.id}`}
+                href={`#${preview ? 'preview/' : ''}${item.id}`}
                 className={activePage === item.id ? 'active' : ''}
                 aria-current={activePage === item.id ? 'page' : undefined}
                 onClick={(event) => select(event, item.id)}
@@ -100,7 +119,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             </div>
             <a
               className="student-notification-link"
-              href="#notifications"
+              href={preview ? "#preview/notifications" : "#notifications"}
               aria-label={`${text.notifications} (${unreadNotifications})`}
               onClick={(event) => select(event, 'notifications')}
             >
@@ -120,24 +139,31 @@ export default function StudentLayout(properties: StudentLayoutProps) {
               </div>
             ) : (
               <div className="student-account">
-                <Avatar name={text.accountName} size={32} />
-                <span>{text.accountName}</span>
+                <Avatar name={session?.user.name || session?.user.email || text.accountName} size={32} />
+                <span>{session?.user.name || session?.user.email || text.accountName}</span>
               </div>
+            )}
+            {!preview && session && (
+              <Button variant="link" loading={loggingOut} onClick={() => void signOut()}
+                title={accountText.logout} aria-label={accountText.logout}>
+                <i className="bi bi-box-arrow-right" aria-hidden="true" />
+              </Button>
             )}
           </div>
         </div>
       </header>
 
       <main id="student-main" className="student-main" tabIndex={-1}>
+        {logoutError && <p role="alert">{apiErrorText(undefined, language)}</p>}
         {children}
       </main>
 
       <footer className="student-footer">
         <span>BookIt · {text.studentWorkspace}</span>
         <span>{preview ? text.preview : 'Africa/Casablanca'}</span>
-        <a href="#admin" onClick={(event) => select(event, 'admin')}>
+        {preview && <a href="#admin" onClick={(event) => select(event, 'admin')}>
           {text.adminPreview}
-        </a>
+        </a>}
         {preview && <a href="#auth/login">{accountText.goToLogin}</a>}
         {preview && <a href="#auth/register">{accountText.goToRegister}</a>}
         <a href="#privacy">{accountText.privacy}</a>
@@ -148,7 +174,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
         {navigation.map((item) => (
           <a
             key={item.id}
-            href={`#${item.id}`}
+            href={`#${preview ? 'preview/' : ''}${item.id}`}
             aria-current={activePage === item.id ? 'page' : undefined}
             onClick={(event) => select(event, item.id)}
           >

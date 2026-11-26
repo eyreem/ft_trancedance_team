@@ -1,3 +1,5 @@
+import type { Slot } from '../../api/student';
+import { bookingHour, endsNextDay } from './bookingHelpers';
 import { useMemo, useState, type MouseEvent } from 'react';
 import { Alert, Button, Card, EmptyState, Input, Spinner } from '../../components';
 import { locales } from '../../i18n/languages';
@@ -7,12 +9,14 @@ import StudentLayout from './StudentLayout';
 import {
   addDays,
   campusTimezone,
+  campusDate,
   createReservationSelection,
   hourLabel,
 } from './studentAvailability';
 import { previewRoomAvailability, previewStudentRooms } from './studentData';
 import type {
   ReservationSelection,
+  RoomEquipment,
   RoomAvailabilityByDate,
   StudentPageProps,
   StudentRoom,
@@ -25,6 +29,11 @@ type RoomDetailsProps = StudentPageProps & {
   availability?: RoomAvailabilityByDate;
   initialDate?: string;
   initialSelectedHour?: number;
+  initialSlot?: string;
+  slots?: Slot[];
+  filesError?: string;
+  onFilesRetry?: () => void;
+  onAvailabilityRetry?: () => void;
   availabilityLoading?: boolean;
   availabilityError?: string;
   feedback?: AvailabilityFeedback;
@@ -34,17 +43,6 @@ type RoomDetailsProps = StudentPageProps & {
 };
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
-
-function dateInCampusTimezone() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: campusTimezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${value.year}-${value.month}-${value.day}`;
-}
 
 function fileUrl(url?: string) {
   const value = url?.trim();
@@ -75,18 +73,23 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
   const [date, setDate] = useState(
-    properties.initialDate ?? (preview ? '2026-10-26' : dateInCampusTimezone),
+    properties.initialDate ?? (preview ? '2026-10-26' : campusDate()),
   );
   const [selectedHour, setSelectedHour] = useState<number | null>(
     properties.initialSelectedHour ?? null,
   );
+  const [selectedSlot, setSelectedSlot] = useState(properties.initialSlot);
   const [showReviewPlaceholder, setShowReviewPlaceholder] = useState(false);
 
   const availability =
     properties.availability ?? (room ? previewRoomAvailability[room.id] : undefined) ?? {};
   const day = availability[date] ?? { bookedHours: [] };
   const bookedHours = useMemo(() => new Set(day.bookedHours), [day.bookedHours]);
-  const noAvailability = Boolean(day.noAvailability || bookedHours.size === 24);
+  const noAvailability = preview
+    ? Boolean(day.noAvailability || bookedHours.size === 24)
+    : !properties.slots?.some((slot) => slot.available);
+  const [minDate] = useState(() => campusDate());
+  const maxDate = addDays(minDate, 14);
   const dateLabel = new Intl.DateTimeFormat(locales[language], {
     timeZone: campusTimezone,
     weekday: 'long',
@@ -96,11 +99,12 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
   }).format(new Date(`${date}T12:00:00Z`));
 
   function changeDate(nextDate: string) {
-    if (!nextDate) {
+    if (!nextDate || (!preview && (nextDate < minDate || nextDate > maxDate))) {
       return;
     }
     setDate(nextDate);
     setSelectedHour(null);
+    setSelectedSlot(undefined);
     setShowReviewPlaceholder(false);
     onDateChange?.(nextDate);
   }
@@ -119,6 +123,13 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
   }
 
   function selection(): ReservationSelection | null {
+    if (room && !preview) {
+      const slot = properties.slots?.find((item) => item.startsAt === selectedSlot && item.available);
+      return slot ? {
+        room, date, startHour: Number(slot.localStart.slice(11, 13)),
+        startsAt: slot.startsAt, endsAt: slot.endsAt, timezone: campusTimezone,
+      } : null;
+    }
     if (!room || selectedHour === null) {
       return null;
     }
@@ -130,7 +141,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
     !room?.active ||
     !reviewSelection ||
     availabilityLoading ||
-    Boolean(availabilityError || feedback);
+    Boolean(availabilityError || feedback === 'conflict');
 
   function review() {
     const value = selection();
@@ -178,7 +189,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
           </Card>
         ) : (
           <>
-            <a className="student-back-link" href="#rooms" onClick={back}>
+            <a className="student-back-link" href={preview ? "#preview/rooms" : "#rooms"} onClick={back}>
               <span aria-hidden="true">←</span> {text.backToRooms}
             </a>
 
@@ -220,7 +231,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                   <li>{text.people.replace('{count}', String(room.capacity))}</li>
                   {room.equipment.map((item) => (
                     <li key={item}>
-                      <i className="bi bi-check-lg" style={{ fontSize: 16 }} aria-hidden="true" /> {equipmentLabels[item]}
+                      <i className="bi bi-check-lg" style={{ fontSize: 16 }} aria-hidden="true" /> {Object.hasOwn(equipmentLabels, item) ? equipmentLabels[item as RoomEquipment] : item}
                     </li>
                   ))}
                 </ul>
@@ -228,6 +239,11 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                 <Card className="student-description-card">
                   <h2>{text.aboutRoom}</h2>
                   <p>{room.description?.[language] ?? text.roomDescriptionFallback}</p>
+                  {properties.filesError && (
+                    <Alert variant="danger" role="alert">
+                      {properties.filesError} <Button onClick={properties.onFilesRetry}>{text.retry}</Button>
+                    </Alert>
+                  )}
                   {room.files && room.files.length > 0 && (
                     <div className="student-room-files">
                       <h3>{text.roomFiles}</h3>
@@ -264,6 +280,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                   <Button
                     variant="link"
                     aria-label={text.previousDate}
+                    disabled={!preview && date <= minDate}
                     onClick={() => changeDate(addDays(date, -1))}
                   >
                     <span aria-hidden="true">‹</span>
@@ -272,6 +289,8 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                     id="student-reservation-date"
                     type="date"
                     label={text.date}
+                    min={preview ? undefined : minDate}
+                    max={preview ? undefined : maxDate}
                     value={date}
                     onChange={(event) => changeDate(event.target.value)}
                   />
@@ -279,6 +298,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                   <Button
                     variant="link"
                     aria-label={text.nextDate}
+                    disabled={!preview && date >= maxDate}
                     onClick={() => changeDate(addDays(date, 1))}
                   >
                     <span aria-hidden="true">›</span>
@@ -310,7 +330,7 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                   <Alert variant="danger" role="alert">
                     <strong>{text.availabilityErrorTitle}</strong>
                     <p>{availabilityError || text.availabilityErrorDescription}</p>
-                    {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
+                    {(properties.onAvailabilityRetry || onRetry) && <Button onClick={properties.onAvailabilityRetry ?? onRetry}>{text.retry}</Button>}
                   </Alert>
                 ) : (
                   <>
@@ -321,24 +341,39 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                       </Alert>
                     )}
                     <div className="student-slot-grid" role="group" aria-label={text.availableTimes}>
-                      {hours.map((hour) => {
-                        const booked = noAvailability || bookedHours.has(hour);
-                        const selected = selectedHour === hour && !booked;
+                      {(preview
+                        ? hours.map((hour) => ({
+                            key: String(hour), label: hourLabel(hour),
+                            booked: noAvailability || bookedHours.has(hour),
+                            selected: selectedHour === hour, select: () => setSelectedHour(hour),
+                          }))
+                        : (properties.slots ?? []).map((slot, _, slots) => {
+                            const hour = bookingHour(slot.startsAt);
+                            const repeated = slots.some((other) => other !== slot && other.localStart.slice(11, 16) === hour);
+                            return {
+                              key: slot.startsAt,
+                              label: repeated ? hour + ' UTC' + slot.localStart.slice(-6) : hour,
+                              booked: !slot.available,
+                              selected: selectedSlot === slot.startsAt,
+                              select: () => setSelectedSlot(slot.startsAt),
+                            };
+                          })).map(({ key, label, booked, selected: active, select }) => {
+                        const selected = active && !booked;
                         const status = selected ? text.selected : booked ? text.booked : text.available;
                         return (
                           <button
-                            key={hour}
+                            key={key}
                             type="button"
                             className={`student-slot ${booked ? 'is-booked' : ''} ${selected ? 'is-selected' : ''}`}
                             disabled={booked || !room.active}
                             aria-pressed={selected}
-                            aria-label={`${hourLabel(hour)} · ${status}`}
+                            aria-label={`${label} · ${status}`}
                             onClick={() => {
-                              setSelectedHour(hour);
+                              select();
                               setShowReviewPlaceholder(false);
                             }}
                           >
-                            <strong>{hourLabel(hour)}</strong>
+                            <strong><bdi>{label}</bdi></strong>
                             <span>{status}</span>
                           </button>
                         );
@@ -353,9 +388,9 @@ export default function RoomDetails(properties: RoomDetailsProps = {}) {
                     <div>
                       <strong>
                         {text.selectedPeriod
-                          .replace('{start}', hourLabel(reviewSelection.startHour))
-                          .replace('{end}', hourLabel((reviewSelection.startHour + 1) % 24))}
-                        {reviewSelection.startHour === 23 ? ` (${text.nextDay})` : ''}
+                          .replace('{start}', bookingHour(reviewSelection.startsAt))
+                          .replace('{end}', bookingHour(reviewSelection.endsAt))}
+                        {endsNextDay(reviewSelection) ? ` (${text.nextDay})` : ''}
                       </strong>
                       <span>{dateLabel} · {campusTimezone}</span>
                     </div>

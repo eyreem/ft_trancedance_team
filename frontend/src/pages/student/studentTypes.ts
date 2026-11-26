@@ -25,8 +25,8 @@ export type StudentRoom = {
   capacity: number;
   type: RoomType;
   active: boolean;
-  equipment: RoomEquipment[];
-  availableSlotsToday: number;
+  equipment: string[];
+  availableSlotsToday?: number;
   image?: string;
   description?: LocalizedText;
   files?: StudentRoomFile[];
@@ -62,6 +62,7 @@ export type StudentReservation = {
 };
 
 export type StudentNotificationKind =
+  | 'generic'
   | 'bookingConfirmed'
   | 'roomUpdated'
   | 'bookingCancelled'
@@ -75,6 +76,8 @@ export type StudentNotificationDestination =
 export type StudentNotification = {
   id: string;
   kind: StudentNotificationKind;
+  title?: string;
+  message?: string;
   createdAt: string;
   read: boolean;
   room?: StudentRoom;
