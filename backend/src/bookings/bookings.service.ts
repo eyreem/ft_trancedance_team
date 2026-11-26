@@ -5,11 +5,13 @@ import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { PrismaService } from "../prisma.service.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
+import { recordAudit } from "../common/audit-log.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { Clock } from "./clock.service.js";
 import {
   CAMPUS_TIMEZONE,
   HOUR_MS,
+  BOOKING_WINDOW_MS,
   hourlySlots,
   parseInstant,
   validateStart,
@@ -81,7 +83,7 @@ export class BookingsService {
           if (await this.overlaps(tx, dto.roomId, startsAt, endsAt)) {
             throw new AppException(409, ErrorCode.SLOT_UNAVAILABLE, "The room is already booked for this hour");
           }
-          return tx.booking.create({
+          const booking = await tx.booking.create({
             data: {
               userId: actor.id,
               roomId: dto.roomId,
@@ -89,6 +91,11 @@ export class BookingsService {
               endsAt,
             },
           });
+          await recordAudit(tx, {
+            actorId: actor.id, action: "booking.created", targetType: "booking", targetId: booking.id,
+            after: { roomId: booking.roomId, userId: booking.userId, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), status: booking.status },
+          });
+          return booking;
         },
         { maxWait: 10_000, timeout: 10_000 },
       );
@@ -99,10 +106,7 @@ export class BookingsService {
       });
       return booking;
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
+      if (this.isBookingConflict(error)) {
         throw new AppException(
           409,
           ErrorCode.SLOT_UNAVAILABLE,
@@ -132,6 +136,11 @@ export class BookingsService {
       const updated = await tx.booking.update({
         where: { id },
         data: { status: "cancelled", cancelledAt: now },
+      });
+      await recordAudit(tx, {
+        actorId: actor.id, action: "booking.cancelled", targetType: "booking", targetId: id,
+        before: { roomId: booking.roomId, userId: booking.userId, status: booking.status },
+        after: { roomId: updated.roomId, userId: updated.userId, status: updated.status, cancelledAt: now.toISOString() },
       });
       return { booking: updated, changed: true };
     });
@@ -246,24 +255,21 @@ export class BookingsService {
     apiKeyId: string,
     dto: PublicCreateBookingDto,
   ): Promise<PublicBooking> {
-    const startTime = new Date(dto.startTime);
-    const endTime = new Date(dto.endTime);
-    if (
-      !Number.isFinite(startTime.getTime()) ||
-      !Number.isFinite(endTime.getTime()) ||
-      startTime >= endTime ||
-      startTime <= this.clock.now()
-    ) {
+    const now = this.clock.now();
+    const startTime = validateStart(dto.startTime, now);
+    const endTime = parseInstant(dto.endTime);
+    if (endTime.getTime() - startTime.getTime() !== HOUR_MS) {
       throw new AppException(
         400,
         ErrorCode.VALIDATION_ERROR,
-        "Booking must have a future start time before its end time",
+        "Public API bookings must last exactly one hour",
       );
     }
 
     let booking: Booking;
     try {
       booking = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "ApiKey" WHERE "id" = ${apiKeyId} FOR UPDATE`;
         await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${dto.roomId} FOR UPDATE`;
         const room = await tx.room.findUnique({ where: { id: dto.roomId } });
         if (!room || !room.active) {
@@ -276,10 +282,20 @@ export class BookingsService {
             "Booking must have a future start time before its end time",
           );
         }
+        if (endTime.getTime() - startTime.getTime() !== HOUR_MS ||
+            startTime.getTime() - this.clock.now().getTime() > BOOKING_WINDOW_MS) {
+          throw new AppException(400, ErrorCode.VALIDATION_ERROR, "Choose a full-hour booking within the next 14 days");
+        }
+        const upcoming = await tx.booking.count({
+          where: { apiKeyId, status: "confirmed", startsAt: { gt: this.clock.now() } },
+        });
+        if (upcoming >= 2) {
+          throw new AppException(409, ErrorCode.BOOKING_LIMIT_REACHED, "At most two upcoming confirmed bookings are allowed per API key");
+        }
         if (await this.overlaps(tx, dto.roomId, startTime, endTime)) {
           throw new AppException(409, ErrorCode.CONFLICT, "Room is already booked for this period");
         }
-        return tx.booking.create({
+        const booking = await tx.booking.create({
           data: {
             roomId: dto.roomId,
             apiKeyId,
@@ -289,12 +305,14 @@ export class BookingsService {
             endsAt: endTime,
           },
         });
+        await recordAudit(tx, {
+          actorId: `api-key:${apiKeyId}`, action: "booking.created", targetType: "booking", targetId: booking.id,
+          after: { roomId: booking.roomId, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), status: booking.status },
+        });
+        return booking;
       });
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
+      if (this.isBookingConflict(error)) {
         throw new AppException(409, ErrorCode.CONFLICT, "Room is already booked for this period");
       }
       throw error;
@@ -308,6 +326,16 @@ export class BookingsService {
       where: { roomId, status: "confirmed", startsAt: { lt: end }, endsAt: { gt: start } },
       select: { id: true },
     });
+  }
+
+  private isBookingConflict(error: unknown): boolean {
+    if (!(error instanceof Error)) return false;
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) return true;
+    return error.message.includes("23P01") ||
+      error.message.includes("Booking_confirmed_room_period_excl");
   }
 
   private toPublic(booking: {

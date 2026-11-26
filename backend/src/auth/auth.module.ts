@@ -4,12 +4,13 @@ import { NotificationsService } from "../notifications/notifications.service.js"
 import { AuthService } from "./auth.service.js";
 import { LoginRateLimitService } from "./login-rate-limit.service.js";
 import { AdminBootstrapService } from "./admin-bootstrap.service.js";
+import { PrismaService } from "../prisma.service.js";
 
 @Module({
   imports: [PrismaModule],
   providers: [
     AuthService,
-    LoginRateLimitService,
+    { provide: LoginRateLimitService, inject: [PrismaService], useFactory: (prisma: PrismaService) => new LoginRateLimitService(prisma) },
     NotificationsService,
     AdminBootstrapService,
   ],

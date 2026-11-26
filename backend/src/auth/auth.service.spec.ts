@@ -88,6 +88,7 @@ describe("AuthService security", () => {
         count: async () => 2,
         update: async () => updatedUser,
       },
+      auditLog: { create: async () => ({}) },
     };
     const prisma = {
       $transaction: async (callback: (tx: typeof transaction) => unknown) =>
@@ -164,6 +165,7 @@ describe("AuthService security", () => {
           return { count: 2 };
         },
       },
+      auditLog: { create: async () => ({}) },
     };
     const prisma = {
       $transaction: async (callback: (tx: typeof transaction) => unknown) =>

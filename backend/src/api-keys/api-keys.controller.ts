@@ -13,6 +13,8 @@ import { Roles } from '../auth/decorators.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { ApiKeysService, type ApiKeyMetadata } from './api-keys.service.js';
 import { CreateApiKeyDto } from './dto/create-api-key.dto.js';
+import { CurrentUser } from '../auth/decorators.js';
+import type { AuthenticatedUser } from '../auth/authorization.types.js';
 
 @ApiTags('api-keys')
 @Controller('admin/api-keys')
@@ -27,10 +29,10 @@ export class ApiKeysController {
   @Post()
   @HttpCode(201)
   @ApiOperation({ summary: 'Create a scoped public API key' })
-  @ApiCreatedResponse({ schema: { example: { name: 'Analytics', scopes: ['analytics:read'], key: 'tk_live_once' } } })
+  @ApiCreatedResponse({ schema: { example: { name: 'Campus integration', scopes: ['rooms:read', 'bookings:read'], key: 'tk_live_once' } } })
   @ApiBadRequestResponse({ type: ApiErrorDto })
-  create(@Body() dto: CreateApiKeyDto): Promise<ApiKeyMetadata & { key: string }> {
-    return this.apiKeysService.create(dto);
+  create(@Body() dto: CreateApiKeyDto, @CurrentUser() actor: AuthenticatedUser): Promise<ApiKeyMetadata & { key: string }> {
+    return this.apiKeysService.create(dto, actor.id);
   }
 
   @Get()
@@ -46,7 +48,7 @@ export class ApiKeysController {
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
-  revoke(@Param('id') id: string): Promise<ApiKeyMetadata> {
-    return this.apiKeysService.revoke(id);
+  revoke(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser): Promise<ApiKeyMetadata> {
+    return this.apiKeysService.revoke(id, actor.id);
   }
 }

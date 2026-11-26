@@ -4,6 +4,7 @@ import { Prisma, type Room, type UserRole } from "@prisma/client";
 import { PrismaService } from "../prisma.service.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
+import { recordAudit } from "../common/audit-log.js";
 import type { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
 import type { RoomQueryDto } from "./room-query.dto.js";
 
@@ -81,17 +82,34 @@ export class RoomsService {
     return room;
   }
 
-  async create(dto: CreateRoomDto) {
-    const room = await this.prisma.room.create({ data: dto });
+  async create(dto: CreateRoomDto, actorId?: string) {
+    const room = await this.prisma.$transaction(async (transaction) => {
+      const created = await transaction.room.create({ data: dto });
+      if (actorId) await recordAudit(transaction, {
+        actorId, action: "room.created", targetType: "room", targetId: created.id,
+        after: { name: created.name, type: created.type, capacity: created.capacity, location: created.location, active: created.active },
+      });
+      return created;
+    });
     this.events.publish({ kind: "room.changed", roomId: room.id });
     return room;
   }
 
-  async update(id: string, dto: UpdateRoomDto) {
+  async update(id: string, dto: UpdateRoomDto, actorId?: string) {
     try {
       // UPDATE locks this room row, as booking creation does. Existing bookings
       // are preserved when a room is disabled; no new ones can be accepted.
-      const room = await this.prisma.room.update({ where: { id }, data: dto });
+      const room = await this.prisma.$transaction(async (transaction) => {
+        const before = await transaction.room.findUnique({ where: { id } });
+        if (!before) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
+        const updated = await transaction.room.update({ where: { id }, data: dto });
+        if (actorId) await recordAudit(transaction, {
+          actorId, action: "room.updated", targetType: "room", targetId: id,
+          before: { name: before.name, type: before.type, capacity: before.capacity, location: before.location, active: before.active, equipment: before.equipment },
+          after: { name: updated.name, type: updated.type, capacity: updated.capacity, location: updated.location, active: updated.active, equipment: updated.equipment },
+        });
+        return updated;
+      });
       this.events.publish({ kind: "room.changed", roomId: room.id });
       return room;
     } catch (error) {

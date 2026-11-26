@@ -4,6 +4,8 @@ import {
   Get,
   Param,
   Patch,
+  Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -17,7 +19,9 @@ import {
 import { ApiErrorDto } from '../common/errors/api-error.dto.js';
 import { CurrentUser } from '../auth/decorators.js';
 import { SessionGuard } from '../auth/session.guard.js';
+import { PageQueryDto } from '../rooms/room-query.dto.js';
 import type { AuthenticatedUser } from '../auth/authorization.types.js';
+import type { Request } from 'express';
 import {
   NotificationResponse,
   NotificationsService,
@@ -37,8 +41,11 @@ export class NotificationsController {
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   list(
     @CurrentUser() user: AuthenticatedUser,
-  ): Promise<{ notifications: NotificationResponse[] }> {
-    return this.notificationsService.listForUser(user.id);
+    @Query() query: PageQueryDto,
+    @Req() request: Request,
+  ): Promise<{ notifications: NotificationResponse[]; total?: number; page?: number; pageSize?: number }> {
+    const paginated = 'page' in request.query || 'pageSize' in request.query;
+    return this.notificationsService.listForUser(user.id, paginated ? query : undefined);
   }
 
   @Patch(':id/read')

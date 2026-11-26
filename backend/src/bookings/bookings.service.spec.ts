@@ -13,6 +13,7 @@ describe("BookingsService", () => {
         }),
       },
       booking: {
+        count: async () => 0,
         findFirst: async () => ({ id: "existing-booking" }),
         create: async () => {
           throw new Error("create should not be called");
@@ -23,15 +24,15 @@ describe("BookingsService", () => {
     const service = new BookingsService(
       prisma,
       {} as never,
-      { now: () => new Date() } as never,
+      { now: () => new Date("2026-11-24T09:00:00.000Z") } as never,
       { publish: vi.fn() } as never,
     );
 
     await expect(
       service.createForApiKey("key-id", {
         roomId: "room-id",
-        startTime: new Date(Date.now() + 60_000).toISOString(),
-        endTime: new Date(Date.now() + 120_000).toISOString(),
+        startTime: "2026-11-24T10:00:00.000Z",
+        endTime: "2026-11-24T11:00:00.000Z",
       }),
     ).rejects.toMatchObject({ status: 409, code: "CONFLICT" });
   });

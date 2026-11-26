@@ -58,6 +58,31 @@ model Session {
   @@index([expiresAt])
 }
 
+model RateLimitBucket {
+  key       String   @id
+  startedAt DateTime @db.Timestamptz(3)
+  count     Int
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  requestId  String?
+  before     Json     @default("{}")
+  after      Json     @default("{}")
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([actorId, createdAt])
+}
+
 model ApiKey {
   id          String    @id @default(uuid())
   name        String

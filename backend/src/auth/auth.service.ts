@@ -14,6 +14,8 @@ import { PrismaService } from "../prisma.service.js";
 import type { AuthenticatedUser } from "./authorization.types.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { LoginRateLimitService } from "./login-rate-limit.service.js";
+import { PageQueryDto } from "../rooms/room-query.dto.js";
+import { recordAudit } from "../common/audit-log.js";
 
 const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = "sid";
@@ -96,7 +98,7 @@ export class AuthService {
     dto: LoginDto,
     clientAddress = "unknown",
   ): Promise<{ user: UserResponseDto; token: string }> {
-    this.loginRateLimitService.assertAllowed(dto.email, clientAddress);
+    await this.loginRateLimitService.assertAllowed(dto.email, clientAddress);
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -110,7 +112,7 @@ export class AuthService {
       );
     }
 
-    this.loginRateLimitService.reset(dto.email, clientAddress);
+    await this.loginRateLimitService.reset(dto.email, clientAddress);
 
     if (user.status === "SUSPENDED") {
       throw new AppException(
@@ -146,17 +148,19 @@ export class AuthService {
     return { token, user: this.toUserResponse(user) };
   }
 
-  async createAdminUser(dto: CreateAdminUserDto): Promise<UserResponseDto> {
+  async createAdminUser(dto: CreateAdminUserDto, actorId: string): Promise<UserResponseDto> {
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
     try {
-      const user = await this.prisma.user.create({
-        data: {
-          name: dto.name,
-          email: dto.email,
-          passwordHash,
-          role: dto.role ?? "STUDENT",
-        },
+      const user = await this.prisma.$transaction(async (transaction) => {
+        const created = await transaction.user.create({
+          data: { name: dto.name, email: dto.email, passwordHash, role: dto.role ?? "STUDENT" },
+        });
+        await recordAudit(transaction, {
+          actorId, action: "user.created", targetType: "user", targetId: created.id,
+          after: { name: created.name, email: created.email, role: created.role, status: created.status },
+        });
+        return created;
       });
       return this.toUserResponse(user);
     } catch (error) {
@@ -165,11 +169,22 @@ export class AuthService {
     }
   }
 
-  async listUsers(): Promise<{ users: UserResponseDto[] }> {
-    const users = await this.prisma.user.findMany({
-      orderBy: { createdAt: "asc" },
-    });
-    return { users: users.map((user) => this.toUserResponse(user)) };
+  async listUsers(query?: PageQueryDto): Promise<{ users: UserResponseDto[]; total?: number; page?: number; pageSize?: number }> {
+    if (!query) {
+      const users = await this.prisma.user.findMany({
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      });
+      return { users: users.map((user) => this.toUserResponse(user)) };
+    }
+    const [users, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.user.count(),
+    ]);
+    return { users: users.map((user) => this.toUserResponse(user)), total, page: query.page, pageSize: query.pageSize };
   }
 
   async updateAdminUser(
@@ -195,7 +210,7 @@ export class AuthService {
         await this.lockAdminMutations(transaction);
         const target = await transaction.user.findUnique({
           where: { id: userId },
-          select: { id: true, role: true, status: true },
+          select: { id: true, name: true, email: true, role: true, status: true },
         });
         if (!target) {
           throw new AppException(404, ErrorCode.NOT_FOUND, "User not found");
@@ -206,9 +221,16 @@ export class AuthService {
           where: { id: userId },
           data,
         });
-        if (data.passwordHash !== undefined) {
+        if (
+          data.passwordHash !== undefined ||
+          (data.role !== undefined && data.role !== target.role)
+        ) {
           await transaction.session.deleteMany({ where: { userId } });
         }
+        await recordAudit(transaction, {
+          actorId, action: "user.updated", targetType: "user", targetId: userId,
+          before: target, after: { id: updated.id, name: updated.name, email: updated.email, role: updated.role, status: updated.status },
+        });
         return updated;
       });
       return this.toUserResponse(user);
@@ -244,10 +266,16 @@ export class AuthService {
 
       await this.assertApprovedAdminRemains(transaction, target, dto);
 
-      return transaction.user.update({
+      const updated = await transaction.user.update({
         where: { id: userId },
         data: { role: dto },
       });
+      await transaction.session.deleteMany({ where: { userId } });
+      await recordAudit(transaction, {
+        actorId, action: "user.role_changed", targetType: "user", targetId: userId,
+        before: { role: target.role, status: target.status }, after: { role: updated.role, status: updated.status },
+      });
+      return updated;
     });
 
     return this.toUserResponse(user);
@@ -276,6 +304,10 @@ export class AuthService {
         }
         await this.assertApprovedAdminRemains(transaction, target, null);
         await transaction.user.delete({ where: { id: userId } });
+        await recordAudit(transaction, {
+          actorId, action: "user.deleted", targetType: "user", targetId: userId,
+          before: target,
+        });
       });
       return { message: "User deleted successfully" };
     } catch (error) {
@@ -372,11 +404,11 @@ export class AuthService {
   ): Promise<UserResponseDto> {
     this.assertAdminCanChangeOwnAccess(userId, actorId, status);
     if (status === "APPROVED") {
-      await this.approveAccount(userId);
+      await this.approveAccount(userId, actorId);
       return this.getUserResponseById(userId);
     }
     if (status === "REJECTED") {
-      await this.rejectAccount(userId);
+      await this.rejectAccount(userId, actorId);
       return this.getUserResponseById(userId);
     }
     if (status === "SUSPENDED") {
@@ -395,10 +427,16 @@ export class AuthService {
           throw new AppException(404, ErrorCode.NOT_FOUND, "User not found");
         }
         await this.assertApprovedAdminRemains(transaction, target, null);
-        return transaction.user.update({
+        const updated = await transaction.user.update({
           where: { id: userId },
           data: { status },
         });
+        await transaction.session.deleteMany({ where: { userId } });
+        await recordAudit(transaction, {
+          actorId, action: "user.status_changed", targetType: "user", targetId: userId,
+          before: { status: target.status, role: target.role }, after: { status: user.status, role: user.role },
+        });
+        return updated;
       });
       return this.toUserResponse(user);
     } catch (error) {
@@ -414,32 +452,30 @@ export class AuthService {
 
   async approveAccount(
     userId: string,
+    actorId?: string,
   ): Promise<{ id: string; status: "APPROVED"; message: string }> {
     const result = await this.transitionAccountStatus(
       userId,
       "APPROVED",
       "Account approved successfully",
-    );
-    await this.notificationsService.create(
-      userId,
       "Account approved",
       "Your account has been approved.",
+      actorId,
     );
     return result;
   }
 
   async rejectAccount(
     userId: string,
+    actorId?: string,
   ): Promise<{ id: string; status: "REJECTED"; message: string }> {
     const result = await this.transitionAccountStatus(
       userId,
       "REJECTED",
       "Account rejected successfully",
-    );
-    await this.notificationsService.create(
-      userId,
       "Account rejected",
       "Your account has been rejected.",
+      actorId,
     );
     return result;
   }
@@ -469,6 +505,16 @@ export class AuthService {
       }
 
       await transaction.session.deleteMany({ where: { userId } });
+      await this.notificationsService.createInTransaction(
+        transaction,
+        userId,
+        "Account suspended",
+        "Your account has been suspended.",
+      );
+      await recordAudit(transaction, {
+        actorId, action: "user.status_changed", targetType: "user", targetId: userId,
+        before: { status: target.status, role: target.role }, after: { status: "SUSPENDED", role: target.role },
+      });
       return {
         id: userId,
         status: "SUSPENDED" as const,
@@ -477,11 +523,6 @@ export class AuthService {
     });
 
     if (result) {
-      await this.notificationsService.create(
-        userId,
-        "Account suspended",
-        "Your account has been suspended.",
-      );
       return result;
     }
 
@@ -491,13 +532,28 @@ export class AuthService {
 
   async reactivateAccount(
     userId: string,
+    actorId?: string,
   ): Promise<{ id: string; status: "APPROVED"; message: string }> {
     const result = await this.prisma.$transaction(async (transaction) => {
       await this.lockAdminMutations(transaction);
-      return transaction.user.updateMany({
+      const target = await transaction.user.findUnique({ where: { id: userId }, select: { status: true, role: true } });
+      const updated = await transaction.user.updateMany({
         where: { id: userId, status: "SUSPENDED" },
         data: { status: "APPROVED" },
       });
+      if (updated.count > 0) {
+        await this.notificationsService.createInTransaction(
+          transaction,
+          userId,
+          "Account reactivated",
+          "Your account has been reactivated.",
+        );
+        await recordAudit(transaction, {
+          actorId, action: "user.status_changed", targetType: "user", targetId: userId,
+          before: { status: target?.status, role: target?.role }, after: { status: "APPROVED", role: target?.role },
+        });
+      }
+      return updated;
     });
 
     if (result.count === 0) {
@@ -510,11 +566,6 @@ export class AuthService {
       status: "APPROVED" as const,
       message: "Account reactivated successfully",
     };
-    await this.notificationsService.create(
-      userId,
-      "Account reactivated",
-      "Your account has been reactivated.",
-    );
     return response;
   }
 
@@ -564,13 +615,33 @@ export class AuthService {
     userId: string,
     status: T,
     message: string,
+    notificationTitle: string,
+    notificationMessage: string,
+    actorId?: string,
   ): Promise<{ id: string; status: T; message: string }> {
     const result = await this.prisma.$transaction(async (transaction) => {
       await this.lockAdminMutations(transaction);
-      return transaction.user.updateMany({
+      const target = await transaction.user.findUnique({ where: { id: userId }, select: { role: true, status: true } });
+      const updated = await transaction.user.updateMany({
         where: { id: userId, status: "PENDING" },
         data: { status },
       });
+      if (updated.count > 0) {
+        if (status !== "APPROVED") {
+          await transaction.session.deleteMany({ where: { userId } });
+        }
+        await this.notificationsService.createInTransaction(
+          transaction,
+          userId,
+          notificationTitle,
+          notificationMessage,
+        );
+        await recordAudit(transaction, {
+          actorId, action: "user.status_changed", targetType: "user", targetId: userId,
+          before: { status: target?.status, role: target?.role }, after: { status, role: target?.role },
+        });
+      }
+      return updated;
     });
 
     if (result.count === 0) {

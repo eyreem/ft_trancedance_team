@@ -7,7 +7,7 @@ export class RoomResponseDto {
   @ApiProperty({ format: "uuid" })
   id!: string;
 
-  @ApiProperty({ example: "Demo Study Room" })
+  @ApiProperty({ example: "Study Room A" })
   name!: string;
 
   @ApiProperty({ enum: ["study", "meeting"] })

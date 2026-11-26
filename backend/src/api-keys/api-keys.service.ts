@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { PrismaService } from '../prisma.service.js';
+import { recordAudit } from '../common/audit-log.js';
 import type { CreateApiKeyDto } from './dto/create-api-key.dto.js';
 
 const API_KEY_PREFIX = 'tk_live_';
@@ -21,20 +22,22 @@ export type ApiKeyMetadata = {
 export class ApiKeysService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateApiKeyDto): Promise<ApiKeyMetadata & { key: string }> {
+  async create(dto: CreateApiKeyDto, actorId: string): Promise<ApiKeyMetadata & { key: string }> {
     const rawKey = `${API_KEY_PREFIX}${randomBytes(32).toString('base64url')}`;
     const expiresAt = dto.expiresAt ? new Date(dto.expiresAt) : null;
     if (expiresAt && expiresAt <= new Date()) {
       throw new AppException(400, ErrorCode.VALIDATION_ERROR, 'Expiration must be in the future');
     }
 
-    const apiKey = await this.prisma.apiKey.create({
-      data: {
-        name: dto.name,
-        keyHash: this.hash(rawKey),
-        scopes: [...new Set(dto.scopes)],
-        expiresAt,
-      },
+    const apiKey = await this.prisma.$transaction(async (transaction) => {
+      const created = await transaction.apiKey.create({
+        data: { name: dto.name, keyHash: this.hash(rawKey), scopes: [...new Set(dto.scopes)], expiresAt },
+      });
+      await recordAudit(transaction, {
+        actorId, action: 'api_key.created', targetType: 'api_key', targetId: created.id,
+        after: { name: created.name, scopes: created.scopes, expiresAt: created.expiresAt?.toISOString() ?? null },
+      });
+      return created;
     });
     return { ...this.toMetadata(apiKey), key: rawKey };
   }
@@ -44,21 +47,20 @@ export class ApiKeysService {
     return { keys: keys.map((key) => this.toMetadata(key)) };
   }
 
-  async revoke(id: string): Promise<ApiKeyMetadata> {
-    const result = await this.prisma.apiKey.updateMany({
-      where: { id, revokedAt: null },
-      data: { revokedAt: new Date() },
+  async revoke(id: string, actorId: string): Promise<ApiKeyMetadata> {
+    const result = await this.prisma.$transaction(async (transaction) => {
+      const target = await transaction.apiKey.findUnique({ where: { id } });
+      if (!target) throw new AppException(404, ErrorCode.NOT_FOUND, 'API key not found');
+      if (target.revokedAt) return target;
+      const updated = await transaction.apiKey.update({ where: { id }, data: { revokedAt: new Date() } });
+      await recordAudit(transaction, {
+        actorId, action: 'api_key.revoked', targetType: 'api_key', targetId: id,
+        before: { name: target.name, scopes: target.scopes, revokedAt: null },
+        after: { name: updated.name, scopes: updated.scopes, revokedAt: updated.revokedAt?.toISOString() ?? null },
+      });
+      return updated;
     });
-    if (result.count === 0) {
-      const key = await this.prisma.apiKey.findUnique({ where: { id } });
-      if (!key) {
-        throw new AppException(404, ErrorCode.NOT_FOUND, 'API key not found');
-      }
-      return this.toMetadata(key);
-    }
-    return this.toMetadata(
-      (await this.prisma.apiKey.findUniqueOrThrow({ where: { id } })),
-    );
+    return this.toMetadata(result);
   }
 
   async authenticate(rawKey: string, requiredScopes: readonly string[]): Promise<ApiKeyMetadata> {

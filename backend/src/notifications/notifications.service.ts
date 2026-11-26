@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { PageQueryDto } from '../rooms/room-query.dto.js';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { PrismaService } from '../prisma.service.js';
@@ -26,12 +28,37 @@ export class NotificationsService {
     return this.toResponse(notification);
   }
 
-  async listForUser(userId: string): Promise<{ notifications: NotificationResponse[] }> {
-    const notifications = await this.prisma.notification.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
+  async createInTransaction(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+    title: string,
+    message: string,
+  ): Promise<NotificationResponse> {
+    const notification = await transaction.notification.create({
+      data: { userId, title, message },
     });
-    return { notifications: notifications.map((notification) => this.toResponse(notification)) };
+    return this.toResponse(notification);
+  }
+
+  async listForUser(userId: string, query?: PageQueryDto): Promise<{ notifications: NotificationResponse[]; total?: number; page?: number; pageSize?: number }> {
+    if (!query) {
+      const notifications = await this.prisma.notification.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+      return { notifications: notifications.map((notification) => this.toResponse(notification)) };
+    }
+    const where = { userId };
+    const [notifications, total] = await this.prisma.$transaction([
+      this.prisma.notification.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.notification.count({ where }),
+    ]);
+    return { notifications: notifications.map((notification) => this.toResponse(notification)), total, page: query.page, pageSize: query.pageSize };
   }
 
   async markRead(

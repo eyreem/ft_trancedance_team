@@ -25,6 +25,7 @@ import { PrismaService } from "../prisma.service.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
+import { recordAudit } from "../common/audit-log.js";
 
 const metadata = {
   id: true,
@@ -35,6 +36,8 @@ const metadata = {
   createdAt: true,
 } as const;
 const maxSize = 10 * 1024 * 1024;
+const maxFilesPerRoom = 25;
+const maxRoomStorageBytes = 100 * 1024 * 1024;
 const mime: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -128,12 +131,30 @@ export class RoomFilesController {
   ) {
     await this.rooms.findVisibleRoom(roomId, user.role);
     const data = await validatedContent(file);
-    return describe(
-      await this.db.roomFile.create({
+    const created = await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${roomId} FOR UPDATE`;
+      const usage = await tx.roomFile.aggregate({
+        where: { roomId },
+        _count: { _all: true },
+        _sum: { size: true },
+      });
+      if (
+        usage._count._all >= maxFilesPerRoom ||
+        (usage._sum.size ?? 0) + data.size > maxRoomStorageBytes
+      ) {
+        throw new AppException(409, ErrorCode.FILE_QUOTA_EXCEEDED, "Room file storage quota has been reached");
+      }
+      const created = await tx.roomFile.create({
         data: { ...data, roomId, uploadedBy: user.id },
         select: metadata,
-      }),
-    );
+      });
+      await recordAudit(tx, {
+        actorId: user.id, action: "room_file.uploaded", targetType: "room_file", targetId: created.id,
+        after: { roomId, name: created.name, type: created.type, size: created.size },
+      });
+      return created;
+    });
+    return describe(created);
   }
 
   @Get(":id")
@@ -165,11 +186,22 @@ export class RoomFilesController {
 
   @Delete(":id")
   @Roles("ADMIN")
-  async remove(@Param("roomId") roomId: string, @Param("id") id: string) {
-    const { count } = await this.db.roomFile.deleteMany({
-      where: { id, roomId },
+  async remove(
+    @Param("roomId") roomId: string,
+    @Param("id") id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const removed = await this.db.$transaction(async (tx) => {
+      const file = await tx.roomFile.findFirst({ where: { id, roomId }, select: metadata });
+      if (!file) return false;
+      await tx.roomFile.delete({ where: { id } });
+      await recordAudit(tx, {
+        actorId: user.id, action: "room_file.deleted", targetType: "room_file", targetId: id,
+        before: { roomId, name: file.name, type: file.type, size: file.size },
+      });
+      return true;
     });
-    if (!count)
+    if (!removed)
       throw new AppException(404, ErrorCode.NOT_FOUND, "File not found");
     return { id };
   }

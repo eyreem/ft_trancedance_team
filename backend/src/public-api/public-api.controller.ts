@@ -118,8 +118,8 @@ export class PublicApiController {
     schema: { example: { id: "uuid", name: "Study Room A" } },
   })
   @ApiBadRequestResponse({ type: ApiErrorDto })
-  createRoom(@Body() dto: CreateRoomDto): ReturnType<RoomsService["create"]> {
-    return this.roomsService.create(dto);
+  createRoom(@Body() dto: CreateRoomDto, @Req() request: ApiKeyRequest): ReturnType<RoomsService["create"]> {
+    return this.roomsService.create(dto, `api-key:${request.apiKey!}`);
   }
 
   @Patch("rooms/:id")
@@ -131,8 +131,9 @@ export class PublicApiController {
   updateRoom(
     @Param("id") id: string,
     @Body() dto: UpdateRoomDto,
+    @Req() request: ApiKeyRequest,
   ): ReturnType<RoomsService["update"]> {
-    return this.roomsService.update(id, dto);
+    return this.roomsService.update(id, dto, `api-key:${request.apiKey!}`);
   }
 
   @Delete("rooms/:id")
@@ -140,8 +141,8 @@ export class PublicApiController {
   @ApiOperation({ summary: "Deactivate a room" })
   @ApiOkResponse({ schema: { example: { id: "uuid", active: false } } })
   @ApiNotFoundResponse({ type: ApiErrorDto })
-  deactivateRoom(@Param("id") id: string): ReturnType<RoomsService["update"]> {
-    return this.roomsService.update(id, { active: false });
+  deactivateRoom(@Param("id") id: string, @Req() request: ApiKeyRequest): ReturnType<RoomsService["update"]> {
+    return this.roomsService.update(id, { active: false }, `api-key:${request.apiKey!}`);
   }
 
   @Get("bookings")

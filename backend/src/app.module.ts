@@ -9,6 +9,7 @@ import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { AuthController } from "./auth/auth.controller.js";
 import { PrismaModule } from "./prisma.module.js";
+import { PrismaService } from "./prisma.service.js";
 import { AccountStatusGuard } from "./auth/account-status.guard.js";
 import { RolesGuard } from "./auth/roles.guard.js";
 import { SessionGuard } from "./auth/session.guard.js";
@@ -27,7 +28,8 @@ import { AuthModule } from "./auth/auth.module.js";
 import { RoomFilesController } from "./files/room-files.controller.js";
 import { AnalyticsController } from "./analytics/analytics.controller.js";
 import { AnalyticsService } from "./analytics/analytics.service.js";
-import { DemoAnalyticsSeedService } from "./analytics/demo-analytics-seed.service.js";
+import { SessionCleanupService } from "./auth/session-cleanup.service.js";
+import { AuditLogController } from "./common/audit-log.controller.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -58,12 +60,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsController,
     ApiKeysController,
     ReadyController,
+    AuditLogController,
     RoomsController,
     PublicApiController,
   ],
   providers: [
     AnalyticsService,
-    DemoAnalyticsSeedService,
+    SessionCleanupService,
     BookingsService,
     Clock,
     RoomTransferService,
@@ -74,7 +77,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ApiKeysService,
     ApiKeyGuard,
     RoomsService,
-    ApiKeyRateLimitService,
+    { provide: ApiKeyRateLimitService, inject: [PrismaService], useFactory: (prisma: PrismaService) => new ApiKeyRateLimitService(prisma) },
   ],
 })
 export class AppModule {}

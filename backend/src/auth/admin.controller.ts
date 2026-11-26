@@ -7,6 +7,8 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -32,7 +34,9 @@ import { CreateAdminUserDto } from './dto/create-admin-user.dto.js';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto.js';
 import { UserListResponseDto } from './dto/user-list-response.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
+import { PageQueryDto } from '../rooms/room-query.dto.js';
 import type { AuthenticatedUser } from './authorization.types.js';
+import type { Request } from 'express';
 import { RolesGuard } from './roles.guard.js';
 import { SessionGuard } from './session.guard.js';
 
@@ -52,15 +56,16 @@ export class AdminController {
   @ApiCreatedResponse({ type: UserResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiConflictResponse({ type: ApiErrorDto })
-  create(@Body() dto: CreateAdminUserDto): Promise<UserResponseDto> {
-    return this.authService.createAdminUser(dto);
+  create(@Body() dto: CreateAdminUserDto, @CurrentUser() actor: AuthenticatedUser): Promise<UserResponseDto> {
+    return this.authService.createAdminUser(dto, actor.id);
   }
 
   @Get()
   @ApiOperation({ summary: 'List user accounts' })
   @ApiOkResponse({ type: UserListResponseDto })
-  list(): Promise<UserListResponseDto> {
-    return this.authService.listUsers();
+  list(@Query() query: PageQueryDto, @Req() request: Request): Promise<UserListResponseDto> {
+    const paginated = 'page' in request.query || 'pageSize' in request.query;
+    return this.authService.listUsers(paginated ? query : undefined);
   }
 
   @Patch(':id/approve')
@@ -72,8 +77,9 @@ export class AdminController {
   @ApiConflictResponse({ type: ApiErrorDto })
   approve(
     @Param('id') userId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<AccountStatusActionResponseDto> {
-    return this.authService.approveAccount(userId);
+    return this.authService.approveAccount(userId, actor.id);
   }
 
   @Patch(':id/reject')
@@ -85,8 +91,9 @@ export class AdminController {
   @ApiConflictResponse({ type: ApiErrorDto })
   reject(
     @Param('id') userId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<AccountStatusActionResponseDto> {
-    return this.authService.rejectAccount(userId);
+    return this.authService.rejectAccount(userId, actor.id);
   }
 
   @Patch(':id/suspend')
@@ -112,8 +119,9 @@ export class AdminController {
   @ApiConflictResponse({ type: ApiErrorDto })
   reactivate(
     @Param('id') userId: string,
+    @CurrentUser() actor: AuthenticatedUser,
   ): Promise<AccountStatusActionResponseDto> {
-    return this.authService.reactivateAccount(userId);
+    return this.authService.reactivateAccount(userId, actor.id);
   }
 
   @Patch(':id')
