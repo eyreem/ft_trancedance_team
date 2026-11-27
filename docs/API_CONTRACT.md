@@ -1,10 +1,10 @@
 # Transcendence Booking System – API Contract
 
-**Version:** 1.0  
-**Status:** Draft – Pending Frontend Approval  
-**Backend:** NestJS  
-**API Documentation:** Swagger / OpenAPI (`/api`)  
-**API Base URL:** `/`
+- **Version:** 1.0
+- **Status:** Draft – Pending Frontend Approval
+- **Backend:** NestJS
+- **API Documentation:** Swagger / OpenAPI (`/api/docs`)
+- **API Base URL:** `/campus-api` behind the bundled Caddy proxy
 
 This document defines the API contract between the backend and frontend teams. It specifies request and response structures, authentication requirements, validation rules, HTTP status codes, and standardized error responses.
 
@@ -26,24 +26,23 @@ The contract must be reviewed and approved by both teams before implementation. 
 
 ### Base URLs
 
-| Purpose | Path |
-|---|---|
-| API Base URL | `/` |
-| Swagger UI | `/api/docs` |
-| Health Check | `/health` |
+| Purpose                   | Path          |
+| ------------------------- | ------------- |
+| API Base URL behind Caddy | `/campus-api` |
+| Direct backend API URL    | `/`           |
+| Swagger UI                | `/api/docs`   |
+| Health Check              | `/health`     |
 
-When served through Caddy under `/campus-api`, set
-`SWAGGER_SERVER_URL=/campus-api`; the proxy should strip that prefix before
-forwarding to NestJS. Direct local development uses `/`.
+Swagger defaults to `/campus-api`, matching the bundled Caddy `handle_path`
+proxy. Set `SWAGGER_SERVER_URL=/` when opening Swagger directly on the NestJS
+port without Caddy. Caddy strips `/campus-api` before forwarding requests.
 
 ### Resource security review
 
-The current backend contains no WebSocket gateway, analytics/report
-controller, or upload/download file controller. No unauthenticated live-event
-or file surface is therefore exposed by this application. When those
-surfaces are added, they must use trusted session identity, role/ownership
-checks, and server-side file validation; client-supplied user IDs or paths
-must not determine access.
+The backend includes authenticated room availability, realtime, analytics,
+notifications, and room-file endpoints. They use the current session identity
+and role checks; room-file upload validates content and stores files outside
+the public web root.
 
 ---
 
@@ -60,14 +59,14 @@ The application uses server-side session authentication.
 
 ### 2.2 Session Cookie
 
-| Property | Value |
-|---|---|
-| Cookie name | `sid` |
-| HttpOnly | `true` |
-| Secure | `true` in production (HTTPS) |
-| SameSite | `Lax` |
-| Path | `/` |
-| Max-Age | Defined by backend session configuration |
+| Property    | Value                                    |
+| ----------- | ---------------------------------------- |
+| Cookie name | `sid`                                    |
+| HttpOnly    | `true`                                   |
+| Secure      | `true` in production (HTTPS)             |
+| SameSite    | `Lax`                                    |
+| Path        | `/`                                      |
+| Max-Age     | Defined by backend session configuration |
 
 The backend must clear the cookie when the user logs out.
 
@@ -110,30 +109,29 @@ Frontend developers must include credentials in authenticated requests.
 **Fetch:**
 
 ```javascript
-fetch('/auth/me', {
-  method: 'GET',
-  credentials: 'include'
+fetch("/auth/me", {
+  method: "GET",
+  credentials: "include",
 });
 ```
 
 **Axios:**
 
 ```javascript
-axios.get('/auth/me', {
-  withCredentials: true
+axios.get("/auth/me", {
+  withCredentials: true,
 });
 ```
 
 ### 2.4 Frontend/backend account-field alignment
 
-The backend contract in this checkout currently accepts `email` and
-`password` for student registration and does not store `name`, `fullName`, or
-`acceptedTerms`. Admin user creation requires `email` and `password`; `role` is
-optional. Admin edits accept `email`, `role`, and `password`. Account status is
-managed separately through `PATCH /admin/users/:id/status` (or the dedicated
-approve/reject/suspend/reactivate routes). The frontend source is not present in
-this repository, so any different field names or consent requirements still
-need agreement with its owners before the API schema changes.
+Student registration accepts `fullName`, `email`, `password`, and
+`acceptedTerms: true`. The backend stores the name and consent timestamp and
+returns the display name as `name`. Admin user creation accepts `name`,
+`email`, a required `password`, and optional `role`; new accounts start as
+`PENDING`. Admin edits accept `name`, `email`, `role`, and `password`. Account
+status changes use `PATCH /admin/users/:id/status` or the dedicated lifecycle
+routes.
 
 ### 2.5 CORS
 
@@ -153,18 +151,18 @@ The backend must:
 
 ### 3.1 User Status
 
-| Value | Description |
-|---|---|
-| `PENDING` | Account registered and waiting for admin approval. It can view its status, but cannot use protected operations. |
-| `APPROVED` | Account approved and active. Can log in. |
-| `REJECTED` | Account rejected. The session may expose account status, but protected operations are forbidden. |
-| `SUSPENDED` | Account suspended by an administrator. Cannot log in. |
+| Value       | Description                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `PENDING`   | Account registered and waiting for admin approval. It can view its status, but cannot use protected operations. |
+| `APPROVED`  | Account approved and active. Can log in.                                                                        |
+| `REJECTED`  | Account rejected. The session may expose account status, but protected operations are forbidden.                |
+| `SUSPENDED` | Account suspended by an administrator. Cannot log in.                                                           |
 
 ### 3.2 User Roles
 
-| Value | Description |
-|---|---|
-| `STUDENT` | Default role assigned during registration. |
+| Value       | Description                                 |
+| ----------- | ------------------------------------------- |
+| `STUDENT`   | Default role assigned during registration.  |
 | Other roles | Assigned and managed by the backend/admins. |
 
 The frontend must never assign its own user roles or account statuses.
@@ -217,6 +215,7 @@ The following structure represents a user returned by the API:
 ```json
 {
   "id": "uuid",
+  "name": "Amina Example",
   "email": "student@example.com",
   "role": "STUDENT",
   "status": "APPROVED",
@@ -268,8 +267,10 @@ Response:
 
 ```json
 {
+  "fullName": "Amina Example",
   "email": "student@example.com",
-  "password": "StrongPassword123!"
+  "password": "StrongPassword123!",
+  "acceptedTerms": true
 }
 ```
 
@@ -280,6 +281,7 @@ Response:
 ```json
 {
   "id": "uuid",
+  "name": "Amina Example",
   "email": "student@example.com",
   "role": "STUDENT",
   "status": "PENDING",
@@ -293,15 +295,17 @@ Response:
 - New accounts receive the `PENDING` status.
 - Registration does not automatically create an authenticated session.
 - Email addresses must be unique.
+- `fullName` is trimmed and stored as the user's `name`.
+- `acceptedTerms` must be the JSON boolean `true`; its acceptance timestamp is stored.
 - Passwords must be hashed server-side.
 - Passwords must be 8-72 UTF-8 bytes to match bcrypt's input limit.
 
 **Possible errors:**
 
-| HTTP | Error Code |
-|---|---|
-| 400 | `VALIDATION_ERROR` |
-| 409 | `EMAIL_ALREADY_EXISTS` |
+| HTTP | Error Code             |
+| ---- | ---------------------- |
+| 400  | `VALIDATION_ERROR`     |
+| 409  | `EMAIL_ALREADY_EXISTS` |
 
 ### 4.3 Login
 
@@ -352,18 +356,18 @@ Response body:
 - The backend must not reveal whether an email exists when credentials are invalid.
 - Failed credentials are limited per email and client IP: five failures are
   allowed in a 15-minute window; subsequent attempts return `429
-  RATE_LIMIT_EXCEEDED` until the window expires. The window is process-local.
+RATE_LIMIT_EXCEEDED` until the window expires. The window is process-local.
 
 **Possible errors:**
 
-| HTTP | Error Code | Description |
-|---|---|---|
-| 400 | `VALIDATION_ERROR` | Invalid request data |
-| 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
-| 403 | `ACCOUNT_PENDING` | Account awaiting approval |
-| 403 | `ACCOUNT_REJECTED` | Account rejected |
-| 403 | `ACCOUNT_SUSPENDED` | Account suspended |
-| 429 | `RATE_LIMIT_EXCEEDED` | Too many failed attempts for this email/IP window |
+| HTTP | Error Code            | Description                                       |
+| ---- | --------------------- | ------------------------------------------------- |
+| 400  | `VALIDATION_ERROR`    | Invalid request data                              |
+| 401  | `INVALID_CREDENTIALS` | Incorrect email or password                       |
+| 403  | `ACCOUNT_PENDING`     | Account awaiting approval                         |
+| 403  | `ACCOUNT_REJECTED`    | Account rejected                                  |
+| 403  | `ACCOUNT_SUSPENDED`   | Account suspended                                 |
+| 429  | `RATE_LIMIT_EXCEEDED` | Too many failed attempts for this email/IP window |
 
 ### 4.4 Approve or reject an account
 
@@ -404,11 +408,11 @@ Notifications are persisted in PostgreSQL and are created internally when
 account lifecycle events occur. There is no public notification-creation
 endpoint.
 
-| Method | Endpoint | Authentication |
-|---|---|---|
-| `GET` | `/notifications` | Authenticated user |
-| `PATCH` | `/notifications/:id/read` | Authenticated owner |
-| `DELETE` | `/notifications/:id` | Authenticated owner |
+| Method   | Endpoint                  | Authentication      |
+| -------- | ------------------------- | ------------------- |
+| `GET`    | `/notifications`          | Authenticated user  |
+| `PATCH`  | `/notifications/:id/read` | Authenticated owner |
+| `DELETE` | `/notifications/:id`      | Authenticated owner |
 
 `GET /notifications` returns only notifications belonging to the current
 session user. Mark-read and delete operations also require ownership; a
@@ -416,11 +420,11 @@ notification belonging to another user is treated as `404 NOT_FOUND`.
 
 The following lifecycle events create notifications for the affected user:
 
-| Event | Title |
-|---|---|
-| Account approved | `Account approved` |
-| Account rejected | `Account rejected` |
-| Account suspended | `Account suspended` |
+| Event               | Title                 |
+| ------------------- | --------------------- |
+| Account approved    | `Account approved`    |
+| Account rejected    | `Account rejected`    |
+| Account suspended   | `Account suspended`   |
 | Account reactivated | `Account reactivated` |
 
 Unauthenticated requests return `401 UNAUTHENTICATED`.
@@ -429,15 +433,15 @@ Unauthenticated requests return `401 UNAUTHENTICATED`.
 
 Only approved administrators can manage public API keys:
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/admin/api-keys` | Create a key |
-| `GET` | `/admin/api-keys` | List key metadata |
-| `DELETE` | `/admin/api-keys/:id` | Revoke a key |
+| Method   | Endpoint              | Purpose           |
+| -------- | --------------------- | ----------------- |
+| `POST`   | `/admin/api-keys`     | Create a key      |
+| `GET`    | `/admin/api-keys`     | List key metadata |
+| `DELETE` | `/admin/api-keys/:id` | Revoke a key      |
 
 Creation accepts `name`, a non-empty list of supported scopes, and an optional
 future ISO 8601 `expiresAt`. Supported scopes are `rooms:read`, `bookings:read`,
-`bookings:write`, `analytics:read`, `users:read`, and
+`rooms:write`, `bookings:write`, `analytics:read`, `users:read`, and
 `notifications:read`. The raw `tk_live_...` key is returned only in the
 creation response; only its SHA-256 hash is persisted.
 
@@ -452,14 +456,17 @@ Clients authenticate public endpoints with `Authorization: Bearer <key>`.
 The following secured public endpoints use the shared room and booking
 services:
 
-| Method | Endpoint | Required scope | Purpose |
-|---|---|---|---|
-| `GET` | `/api/public/rooms` | `rooms:read` | List active rooms |
-| `GET` | `/api/public/rooms/search` | `rooms:read` | Search and paginate active rooms |
-| `GET` | `/api/public/rooms/:id` | `rooms:read` | Get one active room |
-| `GET` | `/api/public/bookings` | `bookings:read` | List bookings owned by the API key |
-| `POST` | `/api/public/bookings` | `bookings:write` | Create a booking |
-| `GET` | `/api/public/bookings/:id` | `bookings:read` | Get an owned booking |
+| Method   | Endpoint                   | Required scope   | Purpose                            |
+| -------- | -------------------------- | ---------------- | ---------------------------------- |
+| `GET`    | `/api/public/rooms`        | `rooms:read`     | List active rooms                  |
+| `GET`    | `/api/public/rooms/search` | `rooms:read`     | Search and paginate active rooms   |
+| `GET`    | `/api/public/rooms/:id`    | `rooms:read`     | Get one active room                |
+| `POST`   | `/api/public/rooms`        | `rooms:write`    | Create a room                      |
+| `PATCH`  | `/api/public/rooms/:id`    | `rooms:write`    | Update a room                      |
+| `DELETE` | `/api/public/rooms/:id`    | `rooms:write`    | Deactivate a room                  |
+| `GET`    | `/api/public/bookings`     | `bookings:read`  | List bookings owned by the API key |
+| `POST`   | `/api/public/bookings`     | `bookings:write` | Create a booking                   |
+| `GET`    | `/api/public/bookings/:id` | `bookings:read`  | Get an owned booking               |
 
 Booking creation accepts `roomId`, `startTime`, and `endTime` as ISO 8601
 values. It rejects past or reversed times, inactive/missing rooms, and
@@ -533,8 +540,9 @@ All endpoints in this section require an authenticated, approved `ADMIN`.
 
 #### `POST /admin/users`
 
-Creates a user with `PENDING` status. The request accepts `email`, `password`,
-and an optional `role` (`STUDENT` or `ADMIN`). `password` is required.
+Creates a user with `PENDING` status. The request accepts `name`, `email`, a
+required `password`, and optional `role` (`STUDENT` or `ADMIN`). Status is set
+through the dedicated status endpoint.
 Passwords are hashed and never returned.
 
 #### `GET /admin/users`
@@ -544,7 +552,7 @@ hashes and session records are never exposed.
 
 #### `PATCH /admin/users/:id`
 
-Updates `email`, `role`, and/or `password` atomically. Status changes must use
+Updates `name`, `email`, `role`, and/or `password` atomically. Status changes must use
 the approval, rejection, suspension, or reactivation endpoints. Duplicate emails
 return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
 
@@ -606,6 +614,7 @@ Response:
 ```json
 {
   "id": "uuid",
+  "name": "Amina Example",
   "email": "student@example.com",
   "role": "STUDENT",
   "status": "APPROVED",
@@ -615,9 +624,66 @@ Response:
 
 **Possible errors:**
 
-| HTTP | Error Code |
-|---|---|
-| 401 | `UNAUTHENTICATED` |
+| HTTP | Error Code        |
+| ---- | ----------------- |
+| 401  | `UNAUTHENTICATED` |
+
+---
+
+### 4.9 Rooms and bookings
+
+All private room and booking endpoints require an approved session. Students
+see only active rooms and their own bookings. Approved admins can manage rooms
+and list campus bookings.
+
+#### Rooms
+
+- `GET /rooms` returns a JSON array of room objects.
+- `GET /rooms/search` returns `{ "items": [...], "total": 0, "page": 1,
+"pageSize": 20 }`. `page` and `pageSize` are numbers; `pageSize` is at most 100. Search filters include `q`, `type`, `minCapacity`, `location`, and
+  comma-separated `equipment`. Admins may additionally filter `active`.
+- `GET /rooms/:id` returns one room. Students receive `404` for inactive rooms.
+- `GET /rooms/:id/availability?date=YYYY-MM-DD` returns `{ roomId, date,
+timezone, slots }`; each slot includes ISO `startsAt`/`endsAt`, local times,
+  and an `available` boolean.
+- Admin-only `POST /rooms` creates a room; `PATCH /rooms/:id` updates it;
+  `DELETE /rooms/:id` deactivates it without deleting booking history.
+
+#### Bookings
+
+- `POST /bookings` accepts `{ "roomId": "uuid", "startsAt": "ISO-8601" }`.
+  It creates a one-hour booking for an approved student. The response is the
+  created booking object.
+- `GET /bookings` returns `{ "items": [...], "total": 0, "page": 1,
+"pageSize": 20 }`. Students can list only their own bookings. Admins may
+  filter by `userId`, `roomId`, `type`, `status`, `period`, `from`, and `to`.
+- `PATCH /bookings/:id/cancel` cancels a future booking owned by the student
+  or any future booking for an admin. Repeating cancellation returns the
+  unchanged booking.
+
+Booking filters use `period=all|upcoming|past|current`; `from` and `to` require
+ISO timestamps with `Z` or an explicit UTC offset. Invalid ranges return
+`400 VALIDATION_ERROR`; unavailable slots return `409 SLOT_UNAVAILABLE`.
+
+### 4.10 Notifications and analytics
+
+- `GET /notifications` returns `{ "notifications": [...] }` for the current
+  user. `PATCH /notifications/:id/read` marks an owned notification read;
+  `DELETE /notifications/:id` deletes an owned notification. A notification
+  belonging to another user is reported as `404`.
+- `GET /analytics/campus` is admin-only and returns campus totals, per-room
+  utilization, and daily booking counts. Optional `from`, `to`, `roomId`, and
+  `type` filters are documented by the `CampusQuery` schema in Swagger.
+- `GET /analytics/me` returns the current user's booking activity and recent
+  bookings; callers cannot supply another user's ID.
+
+### 4.11 Room files
+
+`GET /rooms/:roomId/files` lists file metadata for a visible room.
+Admins may upload one JPEG, PNG, or PDF file with multipart field `file`, up
+to 10 MiB, using `POST /rooms/:roomId/files`; `DELETE
+/rooms/:roomId/files/:id` removes it. `GET /rooms/:roomId/files/:id` streams a
+file to an authenticated user, with inactive-room files hidden from students.
 
 ---
 
@@ -627,22 +693,22 @@ All incoming request data must be validated by the backend.
 
 ### 5.1 Email
 
-| Rule | Requirement |
-|---|---|
-| Required | Yes |
-| Type | String |
-| Format | Valid email address |
-| Maximum length | 254 characters |
-| Normalization | Trimmed and lowercased |
-| Uniqueness | Must not already exist |
+| Rule           | Requirement            |
+| -------------- | ---------------------- |
+| Required       | Yes                    |
+| Type           | String                 |
+| Format         | Valid email address    |
+| Maximum length | 254 characters         |
+| Normalization  | Trimmed and lowercased |
+| Uniqueness     | Must not already exist |
 
 ### 5.2 Password
 
-| Rule | Requirement |
-|---|---|
-| Required | Yes |
-| Type | String |
-| Minimum length | 8 characters |
+| Rule           | Requirement    |
+| -------------- | -------------- |
+| Required       | Yes            |
+| Type           | String         |
+| Minimum length | 8 characters   |
 | Maximum length | 72 UTF-8 bytes |
 
 Passwords must be hashed server-side using a secure password hashing algorithm.
@@ -708,12 +774,12 @@ HTTP `400 Bad Request`
 
 ### 6.1 Error Fields
 
-| Field | Type | Description |
-|---|---|---|
-| `statusCode` | Number | HTTP status code |
-| `code` | String | Stable machine-readable error identifier |
-| `message` | String | Human-readable error description |
-| `details` | Array | Additional validation information |
+| Field        | Type   | Description                              |
+| ------------ | ------ | ---------------------------------------- |
+| `statusCode` | Number | HTTP status code                         |
+| `code`       | String | Stable machine-readable error identifier |
+| `message`    | String | Human-readable error description         |
+| `details`    | Array  | Additional validation information        |
 
 ### 6.2 Error Conventions
 
@@ -728,36 +794,36 @@ HTTP `400 Bad Request`
 
 ## 7. Standard Error Codes
 
-| HTTP Status | Error Code | Description |
-|---|---|---|
-| 400 | `VALIDATION_ERROR` | Invalid or unexpected request data |
-| 401 | `UNAUTHENTICATED` | Missing, invalid, or expired session |
-| 401 | `INVALID_CREDENTIALS` | Incorrect email or password |
-| 403 | `ACCOUNT_PENDING` | Account waiting for approval |
-| 403 | `ACCOUNT_REJECTED` | Account rejected |
-| 403 | `ACCOUNT_SUSPENDED` | Account suspended |
-| 403 | `FORBIDDEN` | Authenticated user lacks required permissions |
-| 404 | `NOT_FOUND` | Requested resource does not exist |
-| 409 | `EMAIL_ALREADY_EXISTS` | Email already registered |
-| 409 | `CONFLICT` | Request conflicts with existing resource state |
-| 429 | `RATE_LIMIT_EXCEEDED` | Too many requests or failed login attempts |
-| 500 | `INTERNAL_SERVER_ERROR` | Unexpected server-side error |
+| HTTP Status | Error Code              | Description                                    |
+| ----------- | ----------------------- | ---------------------------------------------- |
+| 400         | `VALIDATION_ERROR`      | Invalid or unexpected request data             |
+| 401         | `UNAUTHENTICATED`       | Missing, invalid, or expired session           |
+| 401         | `INVALID_CREDENTIALS`   | Incorrect email or password                    |
+| 403         | `ACCOUNT_PENDING`       | Account waiting for approval                   |
+| 403         | `ACCOUNT_REJECTED`      | Account rejected                               |
+| 403         | `ACCOUNT_SUSPENDED`     | Account suspended                              |
+| 403         | `FORBIDDEN`             | Authenticated user lacks required permissions  |
+| 404         | `NOT_FOUND`             | Requested resource does not exist              |
+| 409         | `EMAIL_ALREADY_EXISTS`  | Email already registered                       |
+| 409         | `CONFLICT`              | Request conflicts with existing resource state |
+| 429         | `RATE_LIMIT_EXCEEDED`   | Too many requests or failed login attempts     |
+| 500         | `INTERNAL_SERVER_ERROR` | Unexpected server-side error                   |
 
 ---
 
 ## 8. HTTP Status Code Conventions
 
-| Status | Usage |
-|---|---|
-| 200 OK | Successful request |
-| 201 Created | Resource successfully created |
-| 204 No Content | Successful request without response body |
-| 400 Bad Request | Invalid request or validation failure |
-| 401 Unauthorized | Authentication required or invalid |
-| 403 Forbidden | Authenticated but not authorized |
-| 404 Not Found | Resource not found |
-| 409 Conflict | Resource conflict |
-| 500 Internal Server Error | Unexpected server error |
+| Status                    | Usage                                    |
+| ------------------------- | ---------------------------------------- |
+| 200 OK                    | Successful request                       |
+| 201 Created               | Resource successfully created            |
+| 204 No Content            | Successful request without response body |
+| 400 Bad Request           | Invalid request or validation failure    |
+| 401 Unauthorized          | Authentication required or invalid       |
+| 403 Forbidden             | Authenticated but not authorized         |
+| 404 Not Found             | Resource not found                       |
+| 409 Conflict              | Resource conflict                        |
+| 500 Internal Server Error | Unexpected server error                  |
 
 ---
 

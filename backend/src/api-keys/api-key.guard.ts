@@ -9,7 +9,7 @@ import { ApiKeyRateLimitService } from './rate-limit.service.js';
 export const API_KEY_SCOPES_KEY = 'api-key-scopes';
 export const ApiKeyScopes = (...scopes: string[]) =>
   SetMetadata(API_KEY_SCOPES_KEY, scopes);
-export type ApiKeyRequest = Request & { apiKey?: string };
+export type ApiKeyRequest = Partial<Request> & { apiKey?: string };
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
@@ -20,7 +20,7 @@ export class ApiKeyGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<ApiKeyRequest>();
+    const request = context.switchToHttp().getRequest<Request & { apiKey?: string }>();
     const authorization = request.headers.authorization;
     const [scheme, rawKey] = authorization?.split(' ') ?? [];
     const requiredScopes =
@@ -34,7 +34,7 @@ export class ApiKeyGuard implements CanActivate {
     );
     request.apiKey = metadata.id;
     const response = context.switchToHttp().getResponse<Response>();
-    const rateLimit = this.rateLimitService.consume(metadata.id);
+    const rateLimit = await this.rateLimitService.consume(metadata.id);
     response.setHeader('X-RateLimit-Limit', rateLimit.limit);
     response.setHeader('X-RateLimit-Remaining', rateLimit.remaining);
     response.setHeader('Retry-After', rateLimit.retryAfterSeconds);

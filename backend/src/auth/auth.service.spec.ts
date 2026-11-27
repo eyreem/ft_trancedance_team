@@ -2,149 +2,178 @@ import bcrypt from "bcrypt";
 import { AuthService } from "./auth.service.js";
 import { LoginRateLimitService } from "./login-rate-limit.service.js";
 
+const password = "StrongPassword123!";
+const admin = {
+  id: "admin",
+  name: "Admin",
+  email: "admin@example.test",
+  role: "ADMIN",
+  status: "APPROVED",
+  createdAt: new Date(),
+};
+const student = {
+  id: "student",
+  name: "Student",
+  email: "student@example.test",
+  role: "STUDENT",
+  status: "APPROVED",
+  createdAt: new Date(),
+};
+
+function fixture(user: Record<string, unknown> | null) {
+  const tx = {
+    $executeRaw: vi.fn(),
+    $queryRaw: vi.fn(),
+    user: {
+      findUnique: vi.fn(async ({ where }: { where: { id?: string } }) =>
+        where.id === admin.id ? admin : user,
+      ),
+      count: vi.fn(async () => 2),
+      update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+        ...user,
+        ...data,
+      })),
+    },
+    session: { create: vi.fn(), deleteMany: vi.fn() },
+    auditLog: { create: vi.fn() },
+  };
+  const prisma = {
+    ...tx,
+    $transaction: async (fn: (client: typeof tx) => unknown) => fn(tx),
+  };
+  const notifications = {
+    createInTransaction: vi.fn(),
+    notifyAdmins: vi.fn(async () => []),
+    publishFor: vi.fn(),
+  };
+  const changes = { publish: vi.fn() };
+  const service = new AuthService(
+    prisma as never,
+    notifications as never,
+    new LoginRateLimitService(),
+    changes as never,
+  );
+  return { service, tx, notifications, changes };
+}
+
 describe("AuthService security", () => {
-  const password = "StrongPassword123!";
-
-  async function serviceFor(user: Record<string, unknown> | null) {
-    const prisma = {
-      user: {
-        findUnique: async () => user,
-      },
-      session: {
-        create: async () => undefined,
-      },
-    } as never;
-    return new AuthService(prisma, {} as never, new LoginRateLimitService());
-  }
-
-  it("rejects unknown users and wrong passwords without leaking which failed", async () => {
-    const unknownUser = await serviceFor(null);
+  it("returns the same error for unknown users and wrong passwords", async () => {
+    const unknown = fixture(null);
     await expect(
-      unknownUser.login({ email: "missing@example.com", password }),
-    ).rejects.toMatchObject({
-      status: 401,
-      code: "INVALID_CREDENTIALS",
-      message: "Invalid email or password",
-    });
-
-    const user = await serviceFor({
-      id: "user-id",
-      email: "user@example.com",
+      unknown.service.login({ email: student.email, password }),
+    ).rejects.toMatchObject({ status: 401, code: "INVALID_CREDENTIALS" });
+    const wrong = fixture({
+      ...student,
       passwordHash: await bcrypt.hash(password, 4),
-      role: "STUDENT",
-      status: "APPROVED",
-      createdAt: new Date(),
     });
     await expect(
-      user.login({ email: "user@example.com", password: "WrongPassword123!" }),
-    ).rejects.toMatchObject({
-      status: 401,
-      code: "INVALID_CREDENTIALS",
-      message: "Invalid email or password",
-    });
+      wrong.service.login({
+        email: student.email,
+        password: "WrongPassword123!",
+      }),
+    ).rejects.toMatchObject({ status: 401, code: "INVALID_CREDENTIALS" });
   });
 
   it.each([
     ["PENDING", "ACCOUNT_PENDING"],
     ["REJECTED", "ACCOUNT_REJECTED"],
     ["SUSPENDED", "ACCOUNT_SUSPENDED"],
-  ] as const)(
-    "rejects %s accounts before creating a session",
+  ])(
+    "rejects %s without creating or deleting sessions",
     async (status, code) => {
-      const service = await serviceFor({
-        id: "user-id",
-        email: "user@example.com",
-        passwordHash: await bcrypt.hash(password, 4),
-        role: "STUDENT",
+      const { service, tx } = fixture({
+        ...student,
         status,
-        createdAt: new Date(),
+        passwordHash: await bcrypt.hash(password, 4),
       });
-
       await expect(
-        service.login({ email: "user@example.com", password }),
-      ).rejects.toMatchObject({
+        service.login({ email: student.email, password }, "ip", "old-cookie"),
+      ).rejects.toMatchObject({ status: 403, code });
+      expect(tx.session.create).not.toHaveBeenCalled();
+      expect(tx.session.deleteMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it("replaces only the supplied browser session on successful login", async () => {
+    const { service, tx } = fixture({
+      ...student,
+      passwordHash: await bcrypt.hash(password, 4),
+    });
+    const result = await service.login(
+      { email: student.email, password },
+      "ip",
+      "old-cookie",
+    );
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({
+      where: { tokenHash: expect.any(String) },
+    });
+    expect(tx.session.deleteMany.mock.calls[0][0].where).not.toHaveProperty(
+      "userId",
+    );
+    expect(tx.session.create).toHaveBeenCalledOnce();
+    expect(result.user).not.toHaveProperty("passwordHash");
+    expect(result.token).toHaveLength(43);
+  });
+
+  it("updates the role and invalidates old sessions", async () => {
+    const { service, tx } = fixture(student);
+    await expect(
+      service.updateAdminUser(student.id, { role: "ADMIN" }, admin.id),
+    ).resolves.toMatchObject({ role: "ADMIN" });
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({
+      where: { userId: student.id },
+    });
+  });
+
+  it.each(["general edit", "role endpoint"])(
+    "blocks self-demotion through %s",
+    async (path) => {
+      const { service } = fixture(admin);
+      const request =
+        path === "general edit"
+          ? service.updateAdminUser(admin.id, { role: "STUDENT" }, admin.id)
+          : service.updateUserRole(admin.id, "STUDENT", admin.id);
+      await expect(request).rejects.toMatchObject({
         status: 403,
-        code,
+        code: "FORBIDDEN",
       });
     },
   );
 
-  it("applies the role from an admin user update", async () => {
-    const updatedUser = {
-      id: "user-id",
-      email: "user@example.com",
-      role: "ADMIN",
-      status: "APPROVED",
-      createdAt: new Date(),
-    };
-    const transaction = {
-      $executeRaw: async () => 1,
-      user: {
-        findUnique: async () => ({
-          id: "user-id",
-          role: "STUDENT",
-          status: "APPROVED",
-        }),
-        count: async () => 2,
-        update: async () => updatedUser,
-      },
-    };
-    const prisma = {
-      $transaction: async (callback: (tx: typeof transaction) => unknown) =>
-        callback(transaction),
-    };
-    const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
-
+  it("rejects an actor whose admin access changed after the guard", async () => {
+    const { service, tx } = fixture(student);
+    tx.user.findUnique.mockResolvedValue(student);
     await expect(
-      service.updateAdminUser("user-id", { role: "ADMIN" }),
-    ).resolves.toMatchObject({ id: "user-id", role: "ADMIN" });
+      service.updateAdminUser(student.id, { name: "Other" }, admin.id),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(tx.user.update).not.toHaveBeenCalled();
   });
 
-  it("blocks a sixth failed login attempt in the same email/IP window", async () => {
-    const service = await serviceFor(null);
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+  it("blocks a sixth failed login attempt for the same email and IP", async () => {
+    const { service } = fixture(null);
+    for (let n = 0; n < 5; n++)
       await expect(
-        service.login({ email: "missing@example.com", password }, "192.0.2.1"),
+        service.login({ email: student.email, password }, "ip"),
       ).rejects.toMatchObject({ status: 401 });
-    }
     await expect(
-      service.login({ email: "missing@example.com", password }, "192.0.2.1"),
-    ).rejects.toMatchObject({ status: 429, code: "RATE_LIMIT_EXCEEDED" });
+      service.login({ email: student.email, password }, "ip"),
+    ).rejects.toMatchObject({ status: 429 });
   });
 
-  it("invalidates all sessions atomically when an admin changes a password", async () => {
-    const deletedSessions: unknown[] = [];
-    const transaction = {
-      $executeRaw: async () => 1,
-      user: {
-        findUnique: async () => ({
-          id: "user-id",
-          role: "STUDENT",
-          status: "APPROVED",
-        }),
-        update: async () => ({
-          id: "user-id",
-          email: "user@example.com",
-          role: "STUDENT",
-          status: "APPROVED",
-          createdAt: new Date(),
-        }),
-      },
-      session: {
-        deleteMany: async (args: unknown) => {
-          deletedSessions.push(args);
-          return { count: 2 };
-        },
-      },
-    };
-    const prisma = {
-      $transaction: async (callback: (tx: typeof transaction) => unknown) =>
-        callback(transaction),
-    };
-    const service = new AuthService(prisma as never, {} as never, new LoginRateLimitService());
-
-    await service.updateAdminUser("user-id", { password });
-
-    expect(deletedSessions).toEqual([{ where: { userId: "user-id" } }]);
+  it("invalidates sessions on password change without including a hash in notifications or audit data", async () => {
+    const { service, tx, notifications } = fixture(student);
+    await service.updateAdminUser(student.id, { password }, admin.id);
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({
+      where: { userId: student.id },
+    });
+    const persistedHash = tx.user.update.mock.calls[0][0].data
+      .passwordHash as string;
+    expect(await bcrypt.compare(password, persistedHash)).toBe(true);
+    expect(JSON.stringify(tx.auditLog.create.mock.calls)).not.toContain(
+      persistedHash,
+    );
+    expect(
+      JSON.stringify(notifications.createInTransaction.mock.calls),
+    ).not.toContain(password);
   });
 });

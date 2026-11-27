@@ -21,9 +21,7 @@
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
 ## Project setup
 
@@ -33,33 +31,45 @@ $ npm install
 
 ## First administrator
 
-On a fresh installation, set `BOOTSTRAP_ADMIN_EMAIL` and
-`BOOTSTRAP_ADMIN_PASSWORD` in the untracked root `.env` file (or inject them
-through your secret manager). With the Compose backend and database running,
-run from the repository root:
+Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the untracked root
+`.env` file (or inject them through your secret manager). The backend creates the
+first `ADMIN` with `APPROVED` status automatically during startup and stores a
+bcrypt password hash. If an approved administrator already exists, startup leaves
+accounts unchanged. If only one bootstrap setting is supplied, startup fails so
+the missing credential is not silently ignored. Keep the password out of source
+control and remove the bootstrap credentials from the environment after the
+first admin has been created.
 
-```bash
-docker compose exec backend npm run admin:bootstrap
-```
-
-The script creates an `ADMIN` with `APPROVED` status and a bcrypt password hash.
-It serializes with other admin-access changes and refuses to create another
-approved administrator if one already exists. Remove the bootstrap credentials
-from the environment after it succeeds. Do not put the password in shell
-history or commit it.
+The backend does not create demo users, rooms, or bookings during startup.
+Analytics remains empty until real bookings are created.
 
 ## Reverse proxy and login limits
 
-Production behind Caddy should set `SWAGGER_SERVER_URL=/campus-api` and
-`TRUST_PROXY_HOPS=1` when Caddy is the only trusted proxy. Swagger then sends
-Execute requests through the `/campus-api` prefix. Keep the backend inaccessible
-to untrusted direct clients when trusting forwarded IP headers.
+Swagger defaults to `/campus-api`, matching the bundled Caddy proxy. Set
+`SWAGGER_SERVER_URL=/` when opening the backend directly without Caddy. Set
+`TRUST_PROXY_HOPS=1` when Caddy is the only trusted proxy. Keep the backend
+inaccessible to untrusted direct clients when trusting forwarded IP headers.
 
 Failed login attempts are counted per email and client IP. Five failures are
 allowed in a 15-minute window; the next attempt returns `429
 RATE_LIMIT_EXCEEDED`. Configure `LOGIN_FAILED_ATTEMPT_LIMIT` and
-`LOGIN_FAILED_ATTEMPT_WINDOW_MS` as needed. Counters are process-local, so a
-multi-instance deployment needs a shared store for a global limit.
+`LOGIN_FAILED_ATTEMPT_WINDOW_MS` as needed. Login and public API counters are
+stored in PostgreSQL, so backend instances share the same limits.
+
+`compose.yaml` is the development stack. It binds the backend and PostgreSQL
+ports to loopback and serves the frontend through Caddy. For domain-based
+deployment, use `compose.prod.yaml`, set `APP_DOMAIN`, use strong database
+credentials, and set `FRONTEND_ORIGIN` to `https://<APP_DOMAIN>`. That stack
+publishes only Caddy; the backend and database stay on Docker networks. Caddy
+needs ports 80 and 443 for certificate issuance and renewal. Back up PostgreSQL
+and the Caddy `/data` volume.
+
+Authenticated browser write requests in production require an `Origin` (or
+`Referer`) matching `FRONTEND_ORIGIN`. Security headers are set globally.
+Sensitive user, room, API-key, and booking changes are stored in `AuditLog`
+within the operation transaction and can be read by admins at
+`GET /admin/audit-logs`. Uploads are limited to 25 files and 100 MiB per room.
+Expired sessions and rate-limit rows are periodically cleaned up.
 
 ## Compile and run the project
 
@@ -93,7 +103,7 @@ Build the production bundle with `npm run build`, then run it with
 `npm run start:prod` using deployment-provided environment variables. The
 development Compose setup is started from the repository root with
 `docker compose up -d --build backend`.
-  
+
 ## Observability
 
 In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.

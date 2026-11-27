@@ -1,40 +1,64 @@
 {
   "name": "backend",
   "version": "0.0.1",
-  "description": "<p align=\"center\">   <a href=\"http://nestjs.com/\" target=\"blank\"><img src=\"https://nestjs.com/img/logo-small.svg\" width=\"120\" alt=\"Nest Logo\" /></a> </p>",
+  "description": "BookIt Campus API built with NestJS, Express, PostgreSQL and Prisma.",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "prebuild": "npm run db:generate",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start",
     "start:dev": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --watch",
     "start:debug": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --debug --watch",
     "start:prod": "node --env-file-if-exists=.env dist/main.js",
-    "admin:bootstrap": "node --env-file-if-exists=.env scripts/bootstrap-admin.js",
     "lint": "oxlint --type-aware src/ test/",
+    "pretest": "npm run db:generate",
     "test": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts"
+    "pretest:e2e": "npm run db:generate",
+    "test:e2e": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts",
+    "pretest:socket": "npm run db:generate",
+    "test:socket": "vitest run --config ./vitest.config.socket.ts",
+    "demo:sockets": "node scripts/two-clients-demo.mjs",
+    "db:generate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js generate",
+    "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
+    "db:status": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate status",
+    "db:seed": "node --env-file-if-exists=.env node_modules/prisma/build/index.js db seed",
+    "db:test:deploy": "node --env-file-if-exists=.env scripts/migrate-test-db.mjs",
+    "test:rooms": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts",
+    "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts",
+    "smoke:sockets": "npm run build && node scripts/socket-smoke.mjs",
+    "test:m5:e2e": "npm run test:e2e -- test/m5.e2e-spec.ts",
+    "test:m5": "npm run test:socket && npm run smoke:sockets",
+    "db:audit": "node --env-file-if-exists=.env scripts/audit-db.mjs",
+    "test:audit": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/database-audit.e2e-spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.3.2",
     "@nestjs/observe": "^0.3.0",
     "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/platform-socket.io": "^12.4.2",
     "@nestjs/swagger": "^12.0.5",
+    "@nestjs/websockets": "^12.4.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sharp": "^0.35.5",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.11",
@@ -42,6 +66,7 @@
     "@nestjs/testing": "^12.0.1",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
@@ -49,18 +74,28 @@
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
     "prisma": "^7.10.1",
+    "socket.io-client": "^4.8.4",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
     "vitest": "^4.1.2"
   },
+  "main": "index.js",
   "overrides": {
     "effect": "3.22.1"
   },
-  "main": "index.js",
   "directories": {
     "test": "tests"
   },
-  "keywords": []
+  "keywords": [],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "bcrypt@6.0.0": true,
+    "prisma@7.10.1": true,
+    "@scarf/scarf": false
+  }
 }

@@ -26,13 +26,14 @@ Missing, malformed, invalid, expired, or revoked keys return `401` with
 
 ## Scopes
 
-| Scope | Permission |
-|---|---|
-| `rooms:read` | Read active room summaries |
-| `bookings:read` | Read bookings created by the current API key |
-| `bookings:write` | Create bookings |
-| `analytics:read` | Reserved for authorized analytics endpoints |
-| `users:read` | Reserved for authorized user endpoints |
+| Scope                | Permission                                     |
+| -------------------- | ---------------------------------------------- |
+| `rooms:read`         | Read active room summaries                     |
+| `rooms:write`        | Create, update, or deactivate rooms            |
+| `bookings:read`      | Read bookings created by the current API key   |
+| `bookings:write`     | Create bookings                                |
+| `analytics:read`     | Reserved for authorized analytics endpoints    |
+| `users:read`         | Reserved for authorized user endpoints         |
 | `notifications:read` | Reserved for authorized notification endpoints |
 
 ## Create an API key
@@ -94,6 +95,19 @@ curl http://localhost:3000/api/public/rooms/550e8400-e29b-41d4-a716-446655440000
 ```
 
 Returns `200` with one room, or `404` if the room does not exist or is inactive.
+
+### Manage rooms
+
+These operations require `rooms:write`:
+
+- `POST /api/public/rooms` creates a room from the standard room fields.
+- `PATCH /api/public/rooms/:id` updates a subset of those fields.
+- `DELETE /api/public/rooms/:id` deactivates a room while preserving its
+  bookings and history.
+
+Room writes use the same validation and service rules as the
+session-authenticated admin endpoints. Invalid bodies return `400`; a missing
+room returns `404`.
 
 ### List bookings
 
@@ -181,15 +195,15 @@ Errors use the same JSON shape for all public endpoints:
 }
 ```
 
-| Status | Code/meaning |
-|---|---|
-| `400` | Invalid request body or booking interval |
-| `401` | Missing, invalid, expired, or revoked API key |
-| `403` | API key lacks the required scope |
-| `404` | Room/booking not found or not owned by the key |
-| `409` | The room is already booked for the requested interval |
-| `429` | The API key exceeded its request limit |
-| `500` | Unexpected server error |
+| Status | Code/meaning                                          |
+| ------ | ----------------------------------------------------- |
+| `400`  | Invalid request body or booking interval              |
+| `401`  | Missing, invalid, expired, or revoked API key         |
+| `403`  | API key lacks the required scope                      |
+| `404`  | Room/booking not found or not owned by the key        |
+| `409`  | The room is already booked for the requested interval |
+| `429`  | The API key exceeded its request limit                |
+| `500`  | Unexpected server error                               |
 
 ## Rate limits
 

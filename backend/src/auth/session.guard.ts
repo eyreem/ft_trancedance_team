@@ -32,7 +32,7 @@ export class SessionGuard implements CanActivate {
   }
 }
 
-export function readSessionToken(request: Request): string | undefined {
+export function readSessionToken(request: Pick<Request, "headers">): string | undefined {
   const cookieHeader = request.headers.cookie;
   if (!cookieHeader) {
     return undefined;

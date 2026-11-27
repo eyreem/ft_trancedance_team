@@ -5,26 +5,26 @@ import {
 } from './rate-limit.service.js';
 
 describe('ApiKeyRateLimitService', () => {
-  it('limits each API key independently', () => {
+  it('limits each API key independently', async () => {
     const service = new ApiKeyRateLimitService();
     const now = 1_000;
 
     for (let request = 0; request < DEFAULT_API_KEY_RATE_LIMIT; request += 1) {
-      expect(service.consume('key-a', now).exceeded).toBe(false);
+      expect((await service.consume('key-a', now)).exceeded).toBe(false);
     }
-    expect(service.consume('key-a', now).exceeded).toBe(true);
-    expect(service.consume('key-b', now).exceeded).toBe(false);
+    expect((await service.consume('key-a', now)).exceeded).toBe(true);
+    expect((await service.consume('key-b', now)).exceeded).toBe(false);
   });
 
-  it('allows requests again after the fixed window expires', () => {
+  it('allows requests again after the fixed window expires', async () => {
     const service = new ApiKeyRateLimitService();
     const now = 1_000;
 
     for (let request = 0; request < DEFAULT_API_KEY_RATE_LIMIT; request += 1) {
-      service.consume('key-a', now);
+      await service.consume('key-a', now);
     }
 
-    const reset = service.consume(
+    const reset = await service.consume(
       'key-a',
       now + DEFAULT_API_KEY_RATE_WINDOW_MS,
     );

@@ -19,15 +19,20 @@ enum UserStatus {
 }
 
 model User {
-  id           String     @id @default(uuid())
-  email        String     @unique
-  passwordHash String
-  role         UserRole   @default(STUDENT)
-  status       UserStatus @default(PENDING)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  sessions     Session[]
-  notifications Notification[]
+  uploads         RoomFile[]
+  id              String     @id @default(uuid())
+  name            String     @default("")
+  email           String     @unique
+  passwordHash    String
+  acceptedTermsAt DateTime? @db.Timestamptz(3)
+  role            UserRole   @default(STUDENT)
+  status          UserStatus @default(PENDING)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  sessions        Session[]
+  notifications   Notification[]
+  bookings        Booking[]
+  apiKeys         ApiKey[]
 }
 
 model Notification {
@@ -35,6 +40,10 @@ model Notification {
   userId    String
   title     String
   message   String
+  type      String?
+  targetType String?
+  targetId  String?
+  data      Json     @default("{}")
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -54,6 +63,31 @@ model Session {
   @@index([expiresAt])
 }
 
+model RateLimitBucket {
+  key       String   @id
+  startedAt DateTime @db.Timestamptz(3)
+  count     Int
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  requestId  String?
+  before     Json     @default("{}")
+  after      Json     @default("{}")
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([actorId, createdAt])
+}
+
 model ApiKey {
   id          String    @id @default(uuid())
   name        String
@@ -64,31 +98,69 @@ model ApiKey {
   revokedAt   DateTime?
   lastUsedAt  DateTime?
   bookings    Booking[]
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  @@index([userId])
   @@index([revokedAt, expiresAt])
 }
 
-model Room {
-  id        String    @id @default(uuid())
-  name      String
-  capacity  Int
-  isActive  Boolean   @default(true)
-  createdAt DateTime  @default(now())
-  bookings  Booking[]
+enum RoomType {
+  study
+  meeting
+}
 
-  @@index([isActive])
+model Room {
+  files RoomFile[]
+  id       String   @id @default(uuid())
+  name     String
+  type     RoomType
+  capacity Int
+  location String
+  active   Boolean  @default(true)
+  equipment String[] @default([])
+  bookings Booking[]
+}
+
+enum BookingStatus {
+  confirmed
+  cancelled
 }
 
 model Booking {
-  id        String   @id @default(uuid())
-  roomId    String
-  apiKeyId  String
-  startTime DateTime
-  endTime   DateTime
-  createdAt DateTime @default(now())
-  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  apiKey    ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  id          String        @id @default(uuid())
+  userId      String?
+  roomId      String
+  apiKeyId    String?
+  startsAt    DateTime      @db.Timestamptz(3)
+  endsAt      DateTime      @db.Timestamptz(3)
+  startTime   DateTime?
+  endTime     DateTime?
+  status      BookingStatus @default(confirmed)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt DateTime?     @db.Timestamptz(3)
+  cancellationReason String?
+  cancelledBy String?
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  apiKey      ApiKey?       @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  room        Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
 
-  @@index([roomId, startTime, endTime])
-  @@index([apiKeyId, startTime])
+  // The partial unique confirmed-slot index is defined in the SQL migration.
+  @@index([roomId, startsAt])
+  @@index([userId, status, startsAt])
+}
+
+model RoomFile {
+  id         String   @id @default(uuid())
+  roomId     String
+  uploadedBy String?
+  name       String
+  type       String
+  size       Int
+  content    Bytes
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  room       Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  uploader   User?    @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt])
 }
