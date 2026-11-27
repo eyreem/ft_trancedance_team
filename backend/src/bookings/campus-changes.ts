@@ -1,13 +1,15 @@
 import { Injectable, Module } from "@nestjs/common";
 import { Subject } from "rxjs";
 
-type CampusChange =
+export type CampusChange =
   | {
       kind: "booking.created" | "booking.cancelled";
       bookingId: string;
       roomId: string;
+      userId?: string | null;
     }
-  | { kind: "room.changed"; roomId: string };
+  | { kind: "room.changed"; roomId: string }
+  | { kind: "notifications.changed" | "account.changed"; userId: string };
 
 @Injectable()
 export class CampusChanges {

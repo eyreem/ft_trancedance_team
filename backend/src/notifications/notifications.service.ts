@@ -1,30 +1,47 @@
-import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
-import type { PageQueryDto } from '../rooms/room-query.dto.js';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
-import { PrismaService } from '../prisma.service.js';
+import { Injectable } from "@nestjs/common";
+import type { Notification, Prisma } from "@prisma/client";
+import type { PageQueryDto } from "../rooms/room-query.dto.js";
+import { AppException } from "../common/errors/app.exception.js";
+import { ErrorCode } from "../common/errors/error-codes.js";
+import { PrismaService } from "../prisma.service.js";
+import { CampusChanges } from "../bookings/campus-changes.js";
+
+export type NotificationDetails = {
+  type?: string;
+  targetType?: "user" | "booking" | "room" | "api-key";
+  targetId?: string;
+  data?: Prisma.InputJsonObject;
+};
 
 export type NotificationResponse = {
   id: string;
   title: string;
   message: string;
+  type: string | null;
+  targetType: string | null;
+  targetId: string | null;
+  data: Prisma.JsonValue;
   isRead: boolean;
   createdAt: string;
 };
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly changes: CampusChanges,
+  ) {}
 
   async create(
     userId: string,
     title: string,
     message: string,
-  ): Promise<NotificationResponse> {
+    details: NotificationDetails = {},
+  ) {
     const notification = await this.prisma.notification.create({
-      data: { userId, title, message },
+      data: { userId, title, message, ...details },
     });
+    this.publishFor([userId]);
     return this.toResponse(notification);
   }
 
@@ -33,83 +50,119 @@ export class NotificationsService {
     userId: string,
     title: string,
     message: string,
-  ): Promise<NotificationResponse> {
+    details: NotificationDetails = {},
+  ) {
     const notification = await transaction.notification.create({
-      data: { userId, title, message },
+      data: { userId, title, message, ...details },
     });
     return this.toResponse(notification);
   }
 
-  async listForUser(userId: string, query?: PageQueryDto): Promise<{ notifications: NotificationResponse[]; total?: number; page?: number; pageSize?: number }> {
-    if (!query) {
-      const notifications = await this.prisma.notification.findMany({
-        where: { userId },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  async notifyAdmins(
+    transaction: Prisma.TransactionClient,
+    title: string,
+    message: string,
+    details: NotificationDetails,
+    excludeUserId?: string,
+  ): Promise<string[]> {
+    const admins = await transaction.user.findMany({
+      where: { role: "ADMIN", status: "APPROVED", id: { not: excludeUserId } },
+      select: { id: true },
+    });
+    if (admins.length) {
+      await transaction.notification.createMany({
+        data: admins.map(({ id }) => ({
+          userId: id,
+          title,
+          message,
+          ...details,
+        })),
       });
-      return { notifications: notifications.map((notification) => this.toResponse(notification)) };
     }
+    return admins.map(({ id }) => id);
+  }
+
+  publishFor(userIds: string[]): void {
+    for (const userId of new Set(userIds)) {
+      this.changes.publish({ kind: "notifications.changed", userId });
+    }
+  }
+
+  async listForUser(userId: string, query?: PageQueryDto) {
     const where = { userId };
-    const [notifications, total] = await this.prisma.$transaction([
-      this.prisma.notification.findMany({
-        where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
-      }),
-      this.prisma.notification.count({ where }),
-    ]);
-    return { notifications: notifications.map((notification) => this.toResponse(notification)), total, page: query.page, pageSize: query.pageSize };
+    const [notifications, total] = await this.prisma.$transaction(
+      [
+        this.prisma.notification.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          ...(query
+            ? { skip: (query.page - 1) * query.pageSize, take: query.pageSize }
+            : {}),
+        }),
+        this.prisma.notification.count({ where }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    );
+    return {
+      notifications: notifications.map((notification) =>
+        this.toResponse(notification),
+      ),
+      ...(query ? { total, page: query.page, pageSize: query.pageSize } : {}),
+    };
   }
 
   async markRead(
     notificationId: string,
     userId: string,
   ): Promise<NotificationResponse> {
-    const result = await this.prisma.notification.updateMany({
-      where: { id: notificationId, userId },
-      data: { isRead: true },
+    const notification = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT "id" FROM "Notification"
+        WHERE "id" = ${notificationId} AND "userId" = ${userId} FOR UPDATE`;
+      const owned = await transaction.notification.findFirst({
+        where: { id: notificationId, userId },
+      });
+      if (!owned)
+        throw new AppException(
+          404,
+          ErrorCode.NOT_FOUND,
+          "Notification not found",
+        );
+      if (owned.isRead) return owned;
+      return transaction.notification.update({
+        where: { id: notificationId },
+        data: { isRead: true },
+      });
     });
-    if (result.count === 0) {
-      throw new AppException(404, ErrorCode.NOT_FOUND, 'Notification not found');
-    }
-
-    return this.getOwnedNotification(notificationId, userId);
-  }
-
-  async delete(notificationId: string, userId: string): Promise<{ message: string }> {
-    const result = await this.prisma.notification.deleteMany({
-      where: { id: notificationId, userId },
-    });
-    if (result.count === 0) {
-      throw new AppException(404, ErrorCode.NOT_FOUND, 'Notification not found');
-    }
-    return { message: 'Notification deleted successfully' };
-  }
-
-  private async getOwnedNotification(
-    notificationId: string,
-    userId: string,
-  ): Promise<NotificationResponse> {
-    const notification = await this.prisma.notification.findFirst({
-      where: { id: notificationId, userId },
-    });
-    if (!notification) {
-      throw new AppException(404, ErrorCode.NOT_FOUND, 'Notification not found');
-    }
+    this.publishFor([userId]);
     return this.toResponse(notification);
   }
 
-  private toResponse(notification: {
-    id: string;
-    title: string;
-    message: string;
-    isRead: boolean;
-    createdAt: Date;
-  }): NotificationResponse {
+  async delete(
+    notificationId: string,
+    userId: string,
+  ): Promise<{ message: string }> {
+    const result = await this.prisma.notification.deleteMany({
+      where: { id: notificationId, userId },
+    });
+    if (!result.count)
+      throw new AppException(
+        404,
+        ErrorCode.NOT_FOUND,
+        "Notification not found",
+      );
+    this.publishFor([userId]);
+    return { message: "Notification deleted successfully" };
+  }
+
+  private toResponse(notification: Notification): NotificationResponse {
     return {
       id: notification.id,
       title: notification.title,
       message: notification.message,
+      type: notification.type,
+      targetType: notification.targetType,
+      targetId: notification.targetId,
+      data: notification.data,
       isRead: notification.isRead,
       createdAt: notification.createdAt.toISOString(),
     };

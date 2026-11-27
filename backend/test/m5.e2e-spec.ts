@@ -130,6 +130,7 @@ describe("M5 campus features", () => {
         kind,
         roomId,
         bookingId: booking.body.id,
+        userId: expect.any(String),
       })),
     );
     expect(privateEvents).toEqual([]);

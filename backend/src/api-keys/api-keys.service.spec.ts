@@ -8,6 +8,7 @@ describe("ApiKeysService security", () => {
     name: "Test",
     keyHash: createHash("sha256").update(rawKey).digest("hex"),
     scopes: ["rooms:read"],
+    userId: null,
     createdAt: new Date(),
     expiresAt: null,
     revokedAt: null,
@@ -21,7 +22,7 @@ describe("ApiKeysService security", () => {
         update: async () => key,
       },
     } as never;
-    return new ApiKeysService(prisma);
+    return new ApiKeysService(prisma, {} as never);
   }
 
   it("rejects missing, malformed, revoked, and expired keys", async () => {

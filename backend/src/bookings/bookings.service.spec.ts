@@ -2,7 +2,18 @@ import { BookingsService } from "./bookings.service.js";
 
 describe("BookingsService", () => {
   it("rejects overlapping bookings before creating one", async () => {
+    const student = { id: "student", role: "STUDENT", status: "APPROVED" };
+    const key = {
+      id: "key-id",
+      userId: student.id,
+      user: student,
+      scopes: ["bookings:write"],
+      revokedAt: null,
+      expiresAt: null,
+    };
     const tx = {
+      user: { findUnique: async () => student },
+      apiKey: { findUnique: async () => key },
       $queryRaw: vi.fn(),
       room: {
         findUnique: async () => ({
@@ -20,12 +31,16 @@ describe("BookingsService", () => {
         },
       },
     };
-    const prisma = { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } as never;
+    const prisma = {
+      apiKey: { findUnique: async () => key },
+      $transaction: (run: (client: typeof tx) => unknown) => run(tx),
+    } as never;
     const service = new BookingsService(
       prisma,
       {} as never,
       { now: () => new Date("2026-11-24T09:00:00.000Z") } as never,
       { publish: vi.fn() } as never,
+      {} as never,
     );
 
     await expect(
@@ -34,7 +49,7 @@ describe("BookingsService", () => {
         startTime: "2026-11-24T10:00:00.000Z",
         endTime: "2026-11-24T11:00:00.000Z",
       }),
-    ).rejects.toMatchObject({ status: 409, code: "CONFLICT" });
+    ).rejects.toMatchObject({ status: 409, code: "SLOT_UNAVAILABLE" });
   });
 
   it("only returns bookings owned by the requesting API key", async () => {
@@ -59,6 +74,7 @@ describe("BookingsService", () => {
       {} as never,
       { now: () => new Date() } as never,
       { publish: vi.fn() } as never,
+      {} as never,
     );
 
     await expect(
@@ -71,5 +87,29 @@ describe("BookingsService", () => {
     ).resolves.toMatchObject({
       id: "booking-id",
     });
+  });
+  it("rechecks the student role before cancelling through a bound API key", async () => {
+    const user = { id: "student", role: "ADMIN", status: "APPROVED" };
+    const tx = {
+      $queryRaw: vi.fn(),
+      user: { findUnique: async () => user },
+      booking: { findUnique: async () => ({ id: "booking", userId: user.id }) },
+    };
+    const prisma = {
+      apiKey: {
+        findUnique: async () => ({ user, revokedAt: null, expiresAt: null }),
+      },
+      $transaction: (run: (client: typeof tx) => unknown) => run(tx),
+    };
+    const service = new BookingsService(
+      prisma as never,
+      {} as never,
+      { now: () => new Date() } as never,
+      {} as never,
+      {} as never,
+    );
+    await expect(
+      service.cancelForApiKey("booking", "key"),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
   });
 });

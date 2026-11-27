@@ -1,3 +1,4 @@
+import { NotificationsService } from "../notifications/notifications.service.js";
 import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Room, type UserRole } from "@prisma/client";
@@ -13,6 +14,7 @@ export class RoomsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: CampusChanges,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async listPublic() {
@@ -83,35 +85,96 @@ export class RoomsService {
   }
 
   async create(dto: CreateRoomDto, actorId?: string) {
-    const room = await this.prisma.$transaction(async (transaction) => {
+    const result = await this.prisma.$transaction(async (transaction) => {
       const created = await transaction.room.create({ data: dto });
-      if (actorId) await recordAudit(transaction, {
-        actorId, action: "room.created", targetType: "room", targetId: created.id,
-        after: { name: created.name, type: created.type, capacity: created.capacity, location: created.location, active: created.active },
-      });
-      return created;
+      if (actorId)
+        await recordAudit(transaction, {
+          actorId,
+          action: "room.created",
+          targetType: "room",
+          targetId: created.id,
+          after: {
+            name: created.name,
+            type: created.type,
+            capacity: created.capacity,
+            location: created.location,
+            active: created.active,
+          },
+        });
+      const recipients = await this.notifications.notifyAdmins(
+        transaction,
+        "Room created",
+        `${created.name} was added.`,
+        {
+          type: "room.created",
+          targetType: "room",
+          targetId: created.id,
+          data: { roomName: created.name },
+        },
+        actorId,
+      );
+      return { room: created, recipients };
     });
-    this.events.publish({ kind: "room.changed", roomId: room.id });
-    return room;
+    this.notifications.publishFor(result.recipients);
+    this.events.publish({ kind: "room.changed", roomId: result.room.id });
+    return result.room;
   }
 
   async update(id: string, dto: UpdateRoomDto, actorId?: string) {
     try {
       // UPDATE locks this room row, as booking creation does. Existing bookings
       // are preserved when a room is disabled; no new ones can be accepted.
-      const room = await this.prisma.$transaction(async (transaction) => {
+      const result = await this.prisma.$transaction(async (transaction) => {
+        await transaction.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${id} FOR UPDATE`;
         const before = await transaction.room.findUnique({ where: { id } });
-        if (!before) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
-        const updated = await transaction.room.update({ where: { id }, data: dto });
-        if (actorId) await recordAudit(transaction, {
-          actorId, action: "room.updated", targetType: "room", targetId: id,
-          before: { name: before.name, type: before.type, capacity: before.capacity, location: before.location, active: before.active, equipment: before.equipment },
-          after: { name: updated.name, type: updated.type, capacity: updated.capacity, location: updated.location, active: updated.active, equipment: updated.equipment },
+        if (!before)
+          throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
+        const updated = await transaction.room.update({
+          where: { id },
+          data: dto,
         });
-        return updated;
+        if (actorId)
+          await recordAudit(transaction, {
+            actorId,
+            action: "room.updated",
+            targetType: "room",
+            targetId: id,
+            before: {
+              name: before.name,
+              type: before.type,
+              capacity: before.capacity,
+              location: before.location,
+              active: before.active,
+              equipment: before.equipment,
+            },
+            after: {
+              name: updated.name,
+              type: updated.type,
+              capacity: updated.capacity,
+              location: updated.location,
+              active: updated.active,
+              equipment: updated.equipment,
+            },
+          });
+        const action =
+          before.active && !updated.active ? "disabled" : "updated";
+        const recipients = await this.notifications.notifyAdmins(
+          transaction,
+          `Room ${action}`,
+          `${updated.name} was ${action}.`,
+          {
+            type: `room.${action}`,
+            targetType: "room",
+            targetId: id,
+            data: { roomName: updated.name, active: updated.active },
+          },
+          actorId,
+        );
+        return { room: updated, recipients };
       });
-      this.events.publish({ kind: "room.changed", roomId: room.id });
-      return room;
+      this.notifications.publishFor(result.recipients);
+      this.events.publish({ kind: "room.changed", roomId: result.room.id });
+      return result.room;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

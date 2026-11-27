@@ -9,8 +9,6 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -72,7 +70,11 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponseDto> {
-    const result = await this.authService.login(dto, request.ip ?? "unknown");
+    const result = await this.authService.login(
+      dto,
+      request.ip ?? "unknown",
+      this.readOptionalSessionToken(request),
+    );
     this.setSessionCookie(response, result.token);
     return result.user;
   }
@@ -132,22 +134,14 @@ export class AuthController {
   private cookieOptions() {
     return {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure:
+        process.env.NODE_ENV === "production" ||
+        process.env.SESSION_COOKIE_SECURE === "true" ||
+        (process.env.SESSION_COOKIE_SECURE !== "false" &&
+          process.env.FRONTEND_ORIGIN?.startsWith("https://") === true),
       sameSite: "lax" as const,
       path: "/",
     };
-  }
-
-  private readSessionToken(request: Request): string {
-    const token = this.readOptionalSessionToken(request);
-    if (!token) {
-      throw new AppException(
-        401,
-        ErrorCode.UNAUTHENTICATED,
-        "Authentication required",
-      );
-    }
-    return token;
   }
 
   private readOptionalSessionToken(request: Request): string | undefined {

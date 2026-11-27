@@ -7,11 +7,14 @@ import {
   WebSocketServer,
 } from "@nestjs/websockets";
 import type { Server, Socket } from "socket.io";
-import { PrismaService } from "../prisma.service.js";
 import type { Subscription } from "rxjs";
+import { PrismaService } from "../prisma.service.js";
 import { AuthService } from "../auth/auth.service.js";
 import { readSessionToken } from "../auth/session.guard.js";
-import { CampusChanges } from "../bookings/campus-changes.js";
+import {
+  CampusChanges,
+  type CampusChange,
+} from "../bookings/campus-changes.js";
 
 const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
 
@@ -38,11 +41,11 @@ export class RealtimeGateway
         if (
           socket.handshake.headers.origin &&
           socket.handshake.headers.origin !== origin
-        ) {
+        )
           return next(new Error("ORIGIN_DENIED"));
-        }
         const user = await this.session(socket);
         socket.data.role = user.role;
+        socket.data.userId = user.id;
         next();
       } catch {
         next(new Error("UNAUTHENTICATED"));
@@ -50,10 +53,18 @@ export class RealtimeGateway
     });
     this.subscription = this.changes.changes.subscribe((change) => {
       const groups = server.sockets.adapter.rooms;
-      const recipients = new Set([
-        ...(groups.get("room:" + change.roomId) ?? []),
-        ...(groups.get("ADMIN") ?? []),
-      ]);
+      const recipients = new Set<string>();
+      if ("roomId" in change) {
+        for (const id of groups.get(`room:${change.roomId}`) ?? [])
+          recipients.add(id);
+      }
+      if ("userId" in change && change.userId) {
+        for (const id of groups.get(`user:${change.userId}`) ?? [])
+          recipients.add(id);
+      }
+      if (change.kind !== "notifications.changed") {
+        for (const id of groups.get("ADMIN") ?? []) recipients.add(id);
+      }
       for (const id of recipients) {
         const socket = server.sockets.sockets.get(id);
         if (socket) void this.notify(socket, change);
@@ -61,8 +72,8 @@ export class RealtimeGateway
     });
   }
 
-  handleConnection(socket: Socket) {
-    void socket.join(socket.data.role);
+  async handleConnection(socket: Socket) {
+    await socket.join([socket.data.role, `user:${socket.data.userId}`]);
     socket.emit("campus.sync");
   }
 
@@ -76,10 +87,9 @@ export class RealtimeGateway
         select: { id: true },
       });
       if (!room || !socket.connected) return { ok: false };
-      for (const group of socket.rooms) {
+      for (const group of socket.rooms)
         if (group.startsWith("room:")) await socket.leave(group);
-      }
-      await socket.join("room:" + room.id);
+      await socket.join(`room:${room.id}`);
       return { ok: true };
     } catch {
       return { ok: false };
@@ -94,15 +104,35 @@ export class RealtimeGateway
     return user;
   }
 
-  private async notify(
-    socket: Socket,
-    change: Parameters<CampusChanges["publish"]>[0],
-  ) {
+  private async notify(socket: Socket, change: CampusChange) {
+    if (
+      change.kind === "account.changed" &&
+      socket.data.userId === change.userId
+    ) {
+      socket.emit("account.changed");
+      socket.disconnect(true);
+      return;
+    }
     try {
       const user = await this.session(socket);
-      if (user.role !== socket.data.role) return socket.disconnect(true);
-      if (socket.rooms.has("room:" + change.roomId))
+      if (user.role !== socket.data.role || user.id !== socket.data.userId)
+        return socket.disconnect(true);
+      if ("roomId" in change && socket.rooms.has(`room:${change.roomId}`))
         socket.emit("availability.changed");
+      if (change.kind === "notifications.changed") {
+        if (user.id === change.userId) socket.emit("notifications.changed");
+        return;
+      }
+      if (
+        (change.kind === "booking.created" ||
+          change.kind === "booking.cancelled") &&
+        change.userId === user.id
+      ) {
+        socket.emit("booking.changed", {
+          bookingId: change.bookingId,
+          roomId: change.roomId,
+        });
+      }
       if (user.role === "ADMIN") socket.emit("admin.changed", change);
     } catch {
       socket.disconnect(true);

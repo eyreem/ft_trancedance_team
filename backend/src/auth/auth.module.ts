@@ -1,3 +1,4 @@
+import { CampusChangesModule } from "../bookings/campus-changes.js";
 import { Module } from "@nestjs/common";
 import { PrismaModule } from "../prisma.module.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
@@ -7,10 +8,14 @@ import { AdminBootstrapService } from "./admin-bootstrap.service.js";
 import { PrismaService } from "../prisma.service.js";
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, CampusChangesModule],
   providers: [
     AuthService,
-    { provide: LoginRateLimitService, inject: [PrismaService], useFactory: (prisma: PrismaService) => new LoginRateLimitService(prisma) },
+    {
+      provide: LoginRateLimitService,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => new LoginRateLimitService(prisma),
+    },
     NotificationsService,
     AdminBootstrapService,
   ],

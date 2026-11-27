@@ -21,6 +21,8 @@ const prisma = new PrismaClient({
 async function clearTestData() {
   // User deletion also removes sessions and notifications through foreign keys.
   await prisma.$transaction([
+    prisma.auditLog.deleteMany(),
+    prisma.rateLimitBucket.deleteMany(),
     prisma.booking.deleteMany(),
     prisma.apiKey.deleteMany(),
     prisma.user.deleteMany(),

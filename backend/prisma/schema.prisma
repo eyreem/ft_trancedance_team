@@ -32,6 +32,7 @@ model User {
   sessions        Session[]
   notifications   Notification[]
   bookings        Booking[]
+  apiKeys         ApiKey[]
 }
 
 model Notification {
@@ -39,6 +40,10 @@ model Notification {
   userId    String
   title     String
   message   String
+  type      String?
+  targetType String?
+  targetId  String?
+  data      Json     @default("{}")
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -93,7 +98,10 @@ model ApiKey {
   revokedAt   DateTime?
   lastUsedAt  DateTime?
   bookings    Booking[]
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  @@index([userId])
   @@index([revokedAt, expiresAt])
 }
 
@@ -131,7 +139,9 @@ model Booking {
   status      BookingStatus @default(confirmed)
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
   cancelledAt DateTime?     @db.Timestamptz(3)
-  user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cancellationReason String?
+  cancelledBy String?
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   apiKey      ApiKey?       @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
   room        Room          @relation(fields: [roomId], references: [id], onDelete: Restrict)
 

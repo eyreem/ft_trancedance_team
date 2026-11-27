@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsDefined,
   IsString,
   IsUUID,
   Max,
@@ -14,7 +15,12 @@ import {
   MinLength,
   ValidateIf,
 } from "class-validator";
-import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  PartialType,
+  PickType,
+} from "@nestjs/swagger";
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim() : value;
@@ -69,4 +75,29 @@ export class ImportRoomDto extends CreateRoomDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsUUID()
   id?: string;
+}
+
+export class ReplaceRoomDto extends PickType(CreateRoomDto, [
+  "name",
+  "type",
+  "capacity",
+  "location",
+] as const) {
+  @ApiProperty({ description: "Required when replacing a room." })
+  @IsDefined()
+  @IsBoolean()
+  active!: boolean;
+
+  @ApiProperty({
+    type: [String],
+    description: "Required; provide the complete equipment list.",
+  })
+  @IsDefined()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  @MaxLength(50, { each: true })
+  equipment!: string[];
 }

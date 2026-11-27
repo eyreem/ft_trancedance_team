@@ -18,52 +18,82 @@ export function configureApp(app: INestApplication): void {
 
   const express = app.getHttpAdapter().getInstance();
   express.disable("x-powered-by");
-  express.use((request: import("express").Request, response: import("express").Response, next: () => void) => {
-    const requestId = randomUUID();
-    response.setHeader("X-Request-Id", requestId);
-    response.setHeader("X-Content-Type-Options", "nosniff");
-    response.setHeader("X-Frame-Options", "DENY");
-    response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    response.setHeader("Cross-Origin-Resource-Policy", "same-site");
-    response.setHeader(
-      "Content-Security-Policy",
-      request.path.startsWith("/api/docs")
-        ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-        : "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-    );
-    if (process.env.NODE_ENV === "production") {
-      response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
-    }
+  express.use(
+    (
+      request: import("express").Request,
+      response: import("express").Response,
+      next: () => void,
+    ) => {
+      const requestId = randomUUID();
+      if (
+        ["/auth", "/admin/api-keys", "/notifications"].some(
+          (path) =>
+            request.path === path || request.path.startsWith(path + "/"),
+        )
+      ) {
+        response.setHeader("Cache-Control", "no-store");
+      }
+      response.setHeader("X-Request-Id", requestId);
+      response.setHeader("X-Content-Type-Options", "nosniff");
+      response.setHeader("X-Frame-Options", "DENY");
+      response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+      response.setHeader(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
+      );
+      response.setHeader("Cross-Origin-Resource-Policy", "same-site");
+      response.setHeader(
+        "Content-Security-Policy",
+        request.path.startsWith("/api/docs")
+          ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          : "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      );
+      if (process.env.NODE_ENV === "production") {
+        response.setHeader(
+          "Strict-Transport-Security",
+          "max-age=31536000; includeSubDomains",
+        );
+      }
 
-    const unsafe = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
-    const hasSession = request.headers.cookie?.split(";").some((part) => part.trim().startsWith("sid="));
-    if (unsafe && hasSession) {
-      const configuredOrigin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
-      const source = request.get("origin") ?? request.get("referer");
-      try {
-        if (
-          (!source && process.env.NODE_ENV === "production") ||
-          (source && new URL(source).origin !== new URL(configuredOrigin).origin)
-        ) {
+      const unsafe = !["GET", "HEAD", "OPTIONS"].includes(
+        request.method.toUpperCase(),
+      );
+      const hasSession = request.headers.cookie
+        ?.split(";")
+        .some((part) => part.trim().startsWith("sid="));
+      const browserAuth =
+        request.path === "/auth/login" || request.path === "/auth/register";
+      if (unsafe && (hasSession || browserAuth)) {
+        const configuredOrigin =
+          process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
+        const source = request.get("origin") ?? request.get("referer");
+        try {
+          if (
+            (!source && process.env.NODE_ENV === "production") ||
+            (source &&
+              new URL(source).origin !== new URL(configuredOrigin).origin)
+          ) {
+            response.status(403).json({
+              statusCode: 403,
+              code: "CSRF_ORIGIN_INVALID",
+              message: "Request origin is not allowed",
+              details: [],
+            });
+            return;
+          }
+        } catch {
           response.status(403).json({
             statusCode: 403,
             code: "CSRF_ORIGIN_INVALID",
             message: "Request origin is not allowed",
+            details: [],
           });
           return;
         }
-      } catch {
-        response.status(403).json({
-          statusCode: 403,
-          code: "CSRF_ORIGIN_INVALID",
-          message: "Request origin is not allowed",
-        });
-        return;
       }
-    }
-    withAuditRequestId(next, requestId);
-  });
+      withAuditRequestId(next, requestId);
+    },
+  );
 
   app.enableCors({
     origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5174",
