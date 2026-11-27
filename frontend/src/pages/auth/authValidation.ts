@@ -17,12 +17,12 @@ type ValidationMessages = {
 };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,72}$/;
+const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
 
 export function validateLogin(values: LoginValues, messages: ValidationMessages): LoginErrors {
   const errors: LoginErrors = {};
   if (!values.email.trim()) errors.email = messages.required;
-  else if (!emailPattern.test(values.email.trim())) errors.email = messages.email;
+  else if (values.email.trim().length > 254 || !emailPattern.test(values.email.trim())) errors.email = messages.email;
   if (!values.password) errors.password = messages.required;
   else if (new TextEncoder().encode(values.password).length > 72) errors.password = messages.tooLong;
   return errors;
@@ -33,12 +33,14 @@ export function validateRegistration(
   messages: ValidationMessages,
 ): RegistrationErrors {
   const errors: RegistrationErrors = {};
-  if (!values.fullName.trim()) errors.fullName = messages.required;
+  const fullName = values.fullName.trim().replace(/\s+/g, ' ');
+  if (!fullName) errors.fullName = messages.required;
+  else if ([...fullName].length > 120) errors.fullName = messages.tooLong;
   if (!values.email.trim()) errors.email = messages.required;
-  else if (!emailPattern.test(values.email.trim())) errors.email = messages.email;
+  else if (values.email.trim().length > 254 || !emailPattern.test(values.email.trim())) errors.email = messages.email;
   if (!values.password) errors.password = messages.required;
   else if (new TextEncoder().encode(values.password).length > 72) errors.password = messages.tooLong;
-  else if (!passwordPattern.test(values.password)) errors.password = messages.passwordRule;
+  else if ([...values.password].length < 8 || !passwordPattern.test(values.password)) errors.password = messages.passwordRule;
   if (!values.confirmPassword) errors.confirmPassword = messages.required;
   else if (values.confirmPassword !== values.password) errors.confirmPassword = messages.passwordMismatch;
   if (!values.acceptedTerms) errors.acceptedTerms = messages.terms;

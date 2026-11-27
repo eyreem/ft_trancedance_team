@@ -1,82 +1,46 @@
 import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { bookingText } from '../../i18n/bookings';
+import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
-import {
-  bookingHour,
-  endsNextDay,
-  formatBookingDate,
-  maxUpcomingReservations,
-} from './bookingHelpers';
+import { QuotaSummary } from './RoomDetails';
+import { bookingDuration, canCancelReservation, formatInterval } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
 type BookingSuccessProps = StudentPageProps & {
-  reservation?: StudentReservation | null;
-  upcomingCount?: number;
-  onViewBookings?: () => void;
-  onReturnToRooms?: () => void;
+  clock: string;
+  reservation?: StudentReservation;
+  onViewBookings: () => void;
 };
 
-export default function BookingSuccess(properties: BookingSuccessProps) {
-  const {
-    reservation,
-    upcomingCount,
-    language: providedLanguage,
-    onLanguageChange,
-    onNavigate,
-    onViewBookings,
-    onReturnToRooms,
-  } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function BookingSuccess({ reservation, clock, onViewBookings, ...props }: BookingSuccessProps) {
+  const { language, setLanguage } = useLanguage(props.language, props.onLanguageChange);
   const text = bookingText[language];
+  const student = studentText[language];
 
   return (
-    <StudentLayout
-      activePage="bookings"
-      language={language}
-      onLanguageChange={setLanguage}
-      onNavigate={onNavigate}
-      unreadNotifications={properties.unreadNotifications}
-      preview={properties.preview}
-    >
+    <StudentLayout activePage="bookings" language={language} onLanguageChange={setLanguage}
+      onNavigate={props.onNavigate} unreadNotifications={props.unreadNotifications}>
       <section className="student-booking-success" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-        {properties.loading ? (
+        {props.error ? (
+          <Alert variant="danger" role="alert">{props.error} <Button onClick={props.onRetry}>{text.retry}</Button></Alert>
+        ) : props.loading ? (
           <Card><Spinner label={text.liveLoading} /></Card>
-        ) : properties.error ? (
-          <Alert variant="danger" role="alert">{properties.error}{properties.onRetry && <Button onClick={properties.onRetry}>{text.retry}</Button>}</Alert>
         ) : !reservation ? (
-          <Card>
-            <EmptyState
-              title={text.missingSelection}
-              description={text.missingHint}
-              action={<Button onClick={onReturnToRooms} disabled={!onReturnToRooms}>{text.backToRoom}</Button>}
-            />
-          </Card>
+          <Card><EmptyState title={text.receiptMissing} action={<Button onClick={onViewBookings}>{text.viewBookings}</Button>} /></Card>
         ) : (
           <Card className="student-success-card">
-            <div className="student-success-icon"><i className="bi bi-check-lg" style={{ fontSize: 34 }} aria-hidden="true" /></div>
-            <p className="eyebrow">{properties.preview ? text.successEyebrow : text.liveSuccessEyebrow}</p>
-            <h1>{properties.preview ? text.successTitle : text.liveSuccessTitle}</h1>
-            <p>{(properties.preview ? text.referenceConfirmed : text.liveReferenceConfirmed).replace('{reference}', reservation.reference)}</p>
-            <div className="student-success-reservation">
-              {reservation.room.image && <img src={reservation.room.image} alt="" />}
-              <div>
-                <h2>{reservation.room.name[language]}</h2>
-                <span>{formatBookingDate(reservation.startsAt, language, false)} · {bookingHour(reservation.startsAt)}</span>
-                <span>
-                  {formatBookingDate(reservation.endsAt, language, false)} · {bookingHour(reservation.endsAt)}
-                  {endsNextDay(reservation) ? ` (${text.nextDay})` : ''}
-                </span>
-                <span>{reservation.timezone}</span>
-              </div>
-            </div>
-            <Button onClick={onViewBookings} disabled={!onViewBookings}>{text.viewBookings}</Button>
-            {upcomingCount !== undefined && <small>
-              {(properties.preview ? text.upcomingSummary : text.liveUpcomingSummary)
-                .replace('{count}', String(upcomingCount))
-                .replace('{limit}', String(maxUpcomingReservations))}
-            </small>}
-            {properties.preview && <p className="student-preview-reset">{text.noRealBooking}</p>}
+            <h1>{reservation.room.name[language]}</h1>
+            <p><span className={`badge text-bg-${reservation.status === 'cancelled' ? 'secondary' : 'success'}`}>
+              {text[reservation.status]}
+            </span></p>
+            <p>{reservation.room.location[language]} · {reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom}</p>
+            <p><bdi>{formatInterval(reservation, language, true)}</bdi> · {bookingDuration(reservation, language)}</p>
+            <p>{text.timezoneSession}</p>
+            {reservation.quotaAfterBooking && <QuotaSummary quota={reservation.quotaAfterBooking} language={language} />}
+            <small className="text-break">{text.reference} <bdi>{reservation.reference}</bdi></small>
+            {canCancelReservation(reservation, clock) && <small>{text.liveFreeToCancel}</small>}
+            <Button onClick={onViewBookings}>{text.viewBookings}</Button>
           </Card>
         )}
       </section>

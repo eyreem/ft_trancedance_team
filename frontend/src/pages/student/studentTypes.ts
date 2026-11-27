@@ -1,6 +1,11 @@
 import type { StudentLanguage } from '../../i18n/student';
 
 export type StudentSection = 'rooms' | 'bookings' | 'notifications' | 'activity';
+export type StudentPage =
+  | { area: 'student'; section: StudentSection; roomId?: string }
+  | { area: 'booking'; page: 'review' }
+  | { area: 'booking'; page: 'success'; bookingId?: string };
+
 export type RoomType = 'study' | 'meeting';
 export type RoomEquipment =
   | 'wifi'
@@ -8,7 +13,10 @@ export type RoomEquipment =
   | 'display'
   | 'quiet'
   | 'power'
-  | 'conferenceScreen';
+  | 'conferenceScreen'
+  | 'projector'
+  | 'tables'
+  | 'chairs';
 
 export type LocalizedText = Record<StudentLanguage, string>;
 
@@ -26,26 +34,56 @@ export type StudentRoom = {
   type: RoomType;
   active: boolean;
   equipment: string[];
-  availableSlotsToday?: number;
   image?: string;
   description?: LocalizedText;
   files?: StudentRoomFile[];
 };
 
-export type RoomAvailabilityDay = {
-  bookedHours: number[];
-  noAvailability?: boolean;
+export type BookingAvailabilityReason =
+  | 'occupied'
+  | 'overlappingBooking'
+  | 'dailyLimit'
+  | 'weeklyLimit'
+  | 'pastTime'
+  | 'roomUnavailable';
+
+export type BookingQuota = Record<RoomType, {
+  weeklyUsed: number;
+  weeklyLimit: number;
+  dailyRemaining: number;
+}>;
+
+// Presentation data. API field names and validation are pending agreement.
+export type WeeklyAvailability = {
+  // Campus local ISO timestamps with explicit UTC offsets at the two Mondays.
+  weekStartsAt: string;
+  weekEndsAt: string;
+  campusToday: string;
+  date: string;
+  quota: BookingQuota;
+  slots: BookingInterval[];
+  cancellationGuidance?: 'beforeStart';
 };
 
-export type RoomAvailabilityByDate = Record<string, RoomAvailabilityDay>;
+export type BookingInterval = {
+  startsAt: string;
+  endsAt: string;
+  localStart: string;
+  localEnd: string;
+  eligible: boolean;
+  reason?: BookingAvailabilityReason;
+};
 
 export type ReservationSelection = {
   room: StudentRoom;
   date: string;
-  startHour: number;
   startsAt: string;
   endsAt: string;
-  timezone: 'Africa/Casablanca';
+  localStart: string;
+  localEnd: string;
+  weekEndsAt: string;
+  quota: BookingQuota;
+  cancellationGuidance?: WeeklyAvailability['cancellationGuidance'];
 };
 
 export type StudentReservationStatus = 'confirmed' | 'completed' | 'cancelled';
@@ -58,18 +96,21 @@ export type StudentReservation = {
   endsAt: string;
   timezone: 'Africa/Casablanca';
   status: StudentReservationStatus;
-  sourceKey?: string;
+  quotaAfterBooking?: BookingQuota;
 };
 
 export type StudentNotificationKind =
   | 'generic'
   | 'bookingConfirmed'
-  | 'roomUpdated'
-  | 'bookingCancelled'
-  | 'accountApproved';
+  | 'bookingCancelledByStudent'
+  | 'bookingCancelledByAdmin'
+  | 'bookingCancelledByRoomClosure'
+  | 'accountApproved'
+  | 'accountAccessChanged';
 
 export type StudentNotificationDestination =
   | { type: 'room'; roomId: string }
+  | { type: 'booking'; bookingId: string }
   | { type: 'bookings' }
   | { type: 'rooms' };
 
@@ -80,10 +121,12 @@ export type StudentNotification = {
   message?: string;
   createdAt: string;
   read: boolean;
-  room?: StudentRoom;
-  reference?: string;
+  room?: Pick<StudentRoom, 'name'>;
+  reason?: string;
   startsAt?: string;
   endsAt?: string;
+  localStart?: string;
+  localEnd?: string;
   destination?: StudentNotificationDestination;
 };
 
@@ -97,8 +140,11 @@ export type StudentActivityEvent = {
 export type StudentActivityData = {
   completedSessions: number;
   reservedHours: number;
-  pastBookings: number;
-  cancelledPastBookings: number;
+  from: string;
+  to: string;
+  bookings: number;
+  cancelled: number;
+  cancellationRate: number;
   sessionsOverTime: { label: LocalizedText; value: number }[];
   preferredRoomTypes: { type: RoomType; count: number }[];
   recentActivity: StudentActivityEvent[];
@@ -107,8 +153,7 @@ export type StudentActivityData = {
 export type StudentPageProps = {
   language?: StudentLanguage;
   onLanguageChange?: (language: StudentLanguage) => void;
-  onNavigate?: (page: StudentSection | 'admin') => void;
-  preview?: boolean;
+  onNavigate?: (page: StudentSection) => void;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;

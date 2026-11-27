@@ -940,3 +940,18 @@
     width: 100%;
   }
 }
+
+.student-week-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.student-week-days > button {
+  flex: 1 0 auto;
+  min-height: 2.75rem;
+}
+
+.student-slot strong {
+  overflow-wrap: anywhere;
+}

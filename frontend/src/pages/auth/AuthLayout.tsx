@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { languageLabels } from '../../i18n/languages';
 import { Brand, Button, ThemeToggle } from '../../components';
 import meetingRoomImage from '../../assets/rooms/meeting-room.jpg';
 import { authText, type AuthLanguage } from '../../i18n/auth';
@@ -33,7 +34,7 @@ export default function AuthLayout(properties: AuthLayoutProps) {
         </div>
         <div className="auth-language-switch d-flex align-items-center gap-2">
           <ThemeToggle language={language} />
-          <div className="language-switch" role="group" aria-label="Language">
+          <div className="language-switch" role="group" aria-label={languageLabels[language]}>
             {(['en', 'fr', 'ar'] as const).map((value) => (
               <Button
                 key={value}

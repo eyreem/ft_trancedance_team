@@ -11,13 +11,12 @@ import {
   type RegistrationFormValues,
 } from './authValidation';
 
-type RegisterProps = Omit<AuthPageProps, 'preview'> & (
-  | { preview: true; onSubmit?: never }
-  | { preview?: false; onSubmit: (values: RegistrationValues) => Promise<void> }
-);
+type RegisterProps = AuthPageProps & {
+  onSubmit: (values: RegistrationValues) => Promise<void>;
+};
 
 export default function Register(properties: RegisterProps) {
-  const { language: providedLanguage, onLanguageChange, loading = false, error, preview } = properties;
+  const { language: providedLanguage, onLanguageChange, loading = false, error } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = authText[language];
   const [values, setValues] = useState<RegistrationFormValues>({
@@ -30,7 +29,6 @@ export default function Register(properties: RegisterProps) {
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<unknown>();
-  const [previewSubmitted, setPreviewSubmitted] = useState(false);
   const busy = loading || submitting;
 
   function validate() {
@@ -51,18 +49,13 @@ export default function Register(properties: RegisterProps) {
     if (busy || !validate()) return;
     setSubmitting(true);
     setSubmissionError(undefined);
-    setPreviewSubmitted(false);
     try {
-      if (properties.preview) {
-        setPreviewSubmitted(true);
-      } else {
-        await properties.onSubmit({
-          fullName: values.fullName.trim(),
-          email: values.email.trim(),
-          password: values.password,
-          acceptedTerms: true,
-        });
-      }
+      await properties.onSubmit({
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        acceptedTerms: true,
+      });
     } catch (error) {
       setSubmissionError(error);
     } finally {
@@ -81,18 +74,17 @@ export default function Register(properties: RegisterProps) {
   return (
     <AuthLayout language={language} onLanguageChange={setLanguage}>
       <div className="auth-heading">
-        <p className="eyebrow">{preview ? text.authPreview : text.accountAccess}</p>
+        <p className="eyebrow">{text.accountAccess}</p>
         <h1>{text.getAccess}</h1>
         <p>{text.getAccessHint}</p>
       </div>
 
       {(error || Boolean(submissionError)) && (
         <Alert variant="danger" role="alert">
-          <strong>{preview ? text.submissionErrorTitle : text.liveErrorTitle}</strong>
+          <strong>{text.liveErrorTitle}</strong>
           <p>{error || apiErrorText(submissionError, language)}</p>
         </Alert>
       )}
-      {preview && previewSubmitted && <Alert variant="info" role="status">{text.previewRequestResult}</Alert>}
 
       <form className="auth-form auth-register-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
@@ -175,7 +167,7 @@ export default function Register(properties: RegisterProps) {
             )}
           </div>
           <Button className="auth-submit" type="submit" loading={busy}>
-            {busy ? (preview ? text.loadingRegister : text.liveLoadingRegister) : text.requestAccess}
+            {busy ? text.liveLoadingRegister : text.requestAccess}
           </Button>
         </fieldset>
       </form>
@@ -183,7 +175,7 @@ export default function Register(properties: RegisterProps) {
       <p className="auth-switch">
         {text.alreadyRegistered} <a href="#auth/login">{text.goToLogin}</a>
       </p>
-      {loading && <Spinner label={preview ? text.loadingRegister : text.liveLoadingRegister} />}
+      {loading && <Spinner label={text.liveLoadingRegister} />}
     </AuthLayout>
   );
 }

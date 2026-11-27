@@ -8,10 +8,10 @@ import type { AuthPageProps, LoginValues } from './authTypes';
 import { validateLogin, type LoginErrors } from './authValidation';
 
 type LoginProps = AuthPageProps & {
-  onSubmit?: (values: LoginValues) => void | Promise<void>;
+  onSubmit: (values: LoginValues) => void | Promise<void>;
 };
 
-export default function Login(properties: LoginProps = {}) {
+export default function Login(properties: LoginProps) {
   const { language: providedLanguage, onLanguageChange, onSubmit, loading = false, error } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = authText[language];
@@ -19,7 +19,6 @@ export default function Login(properties: LoginProps = {}) {
   const [errors, setErrors] = useState<LoginErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<unknown>();
-  const [previewSubmitted, setPreviewSubmitted] = useState(false);
   const busy = loading || submitting;
 
   function validate() {
@@ -42,13 +41,8 @@ export default function Login(properties: LoginProps = {}) {
     }
     setSubmitting(true);
     setSubmissionError(undefined);
-    setPreviewSubmitted(false);
     try {
-      if (onSubmit) {
-        await onSubmit({ email: values.email.trim(), password: values.password });
-      } else {
-        setPreviewSubmitted(true);
-      }
+      await onSubmit({ email: values.email.trim(), password: values.password });
     } catch (error) {
       setSubmissionError(error);
     } finally {
@@ -64,14 +58,12 @@ export default function Login(properties: LoginProps = {}) {
         <p>{text.loginHint}</p>
       </div>
 
-      {!onSubmit && <div className="auth-preview-label">{text.authPreview}</div>}
       {(error || Boolean(submissionError)) && (
         <Alert variant="danger" role="alert">
-          <strong>{onSubmit ? text.liveErrorTitle : text.submissionErrorTitle}</strong>
+          <strong>{text.liveErrorTitle}</strong>
           <p>{error || apiErrorText(submissionError, language)}</p>
         </Alert>
       )}
-      {previewSubmitted && <Alert variant="info" role="status">{text.loginPreviewResult}</Alert>}
 
       <form className="auth-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
@@ -104,7 +96,7 @@ export default function Login(properties: LoginProps = {}) {
             }}
           />
           <Button className="auth-submit" type="submit" loading={busy}>
-            {busy ? (onSubmit ? text.liveLoadingLogin : text.loadingLogin) : text.goToLogin}
+            {busy ? text.liveLoadingLogin : text.goToLogin}
           </Button>
         </fieldset>
       </form>
@@ -112,7 +104,7 @@ export default function Login(properties: LoginProps = {}) {
       <p className="auth-switch">
         {text.newToBookIt} <a href="#auth/register">{text.goToRegister}</a>
       </p>
-      {loading && <Spinner label={(onSubmit ? text.liveLoadingLogin : text.loadingLogin)} />}
+      {loading && <Spinner label={text.liveLoadingLogin} />}
     </AuthLayout>
   );
 }
