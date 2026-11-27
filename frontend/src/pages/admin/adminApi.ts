@@ -33,14 +33,12 @@ export async function apiRequest(path: string, options: RequestInit = {}) {
   });
   if (!response.ok) {
     let message = String(response.status);
-    if (
-      response.status === 400 &&
-      response.headers.get('content-type')?.includes('json')
-    ) {
+    if (response.headers.get('content-type')?.includes('json')) {
       const error = await response.json();
-      message =
-        error.details?.map((item: { message: string }) => item.message).join(' · ') ||
-        error.message;
+      message = error.code || error.message || message;
+      if (response.status === 400 && error.details?.length) {
+        message = error.details.map((item: { message: string }) => item.message).join(' · ');
+      }
     }
     throw new Error(message);
   }
@@ -56,8 +54,7 @@ export function useAdminData<T>(path: string, load = apiRequest) {
     data?: T;
     error?: string;
   }>();
-  const current =
-    result?.path === path && result.version === version ? result : undefined;
+  const current = result?.path === path && result.version === version ? result : undefined;
 
   useEffect(() => {
     if (!path) return;
@@ -67,8 +64,7 @@ export function useAdminData<T>(path: string, load = apiRequest) {
         if (!controller.signal.aborted) setResult({ path, version, data: result });
       })
       .catch((error: Error) => {
-        if (!controller.signal.aborted)
-          setResult({ path, version, error: error.message });
+        if (!controller.signal.aborted) setResult({ path, version, error: error.message });
       });
     return () => controller.abort();
   }, [path, version, load]);
@@ -118,8 +114,7 @@ export async function getAllBookings(
 }
 
 export function toReservation(booking: ApiBooking, student = ''): Reservation {
-  const completed =
-    booking.status === 'confirmed' && Date.parse(booking.endsAt) <= Date.now();
+  const completed = booking.status === 'confirmed' && Date.parse(booking.endsAt) <= Date.now();
   return {
     ...booking,
     userId: booking.userId ?? '',

@@ -5,18 +5,16 @@ import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useNow, formatDate } from './adminHelpers';
 import { apiRequest, useAdminData, getAllBookings, type ApiBooking } from './adminApi';
-import type { AdminRoom, DisableRoomDecision } from './adminData';
+import type { AdminRoom } from './adminData';
 
 type DisableRoomProps = PageProps & {
   room: AdminRoom;
   onBack?: () => void;
-  onConfirm?: (decision: DisableRoomDecision) => void | Promise<void>;
 };
 
 export default function DisableRoom({
   room,
   onBack,
-  onConfirm,
   language: providedLanguage,
   onLanguageChange,
   ...page
@@ -38,12 +36,10 @@ export default function DisableRoom({
     setBusy(true);
     setActionError('');
     try {
-      if (onConfirm) await onConfirm({ active: !room.active });
-      else
-        await apiRequest(`rooms/${room.id}`, {
-          method: room.active ? 'DELETE' : 'PATCH',
-          ...(room.active ? {} : { body: JSON.stringify({ active: true }) }),
-        });
+      await apiRequest(`rooms/${room.id}`, {
+        method: room.active ? 'DELETE' : 'PATCH',
+        ...(room.active ? {} : { body: JSON.stringify({ active: true }) }),
+      });
       onBack?.();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
@@ -56,7 +52,6 @@ export default function DisableRoom({
     <AdminLayout
       {...page}
       activePage="rooms"
-      preview={false}
       language={language}
       onLanguageChange={setLanguage}
       title={`${title}: ${room.name}`}
@@ -76,28 +71,18 @@ export default function DisableRoom({
             <ul className="list-unstyled p-0">
               {affected.map((booking) => (
                 <li className="py-2 border-bottom" key={booking.id}>
-                  <strong>{booking.id}</strong>
+                  <strong title={booking.id}>{booking.id.slice(0, 8)}</strong>
                   <br />
-                  <small className="text-secondary">
-                    {formatDate(booking.startsAt, language)}
-                  </small>
+                  <small className="text-secondary">{formatDate(booking.startsAt, language)}</small>
                 </li>
               ))}
             </ul>
           )}
           <div className="d-flex flex-wrap gap-2 mt-3">
-            <Button
-              variant={room.active ? 'danger' : 'primary'}
-              loading={busy}
-              onClick={confirm}
-            >
+            <Button variant={room.active ? 'danger' : 'primary'} loading={busy} onClick={confirm}>
               {text.confirm} · {title}
             </Button>
-            <Button
-              variant="outline-secondary"
-              disabled={!onBack || busy}
-              onClick={onBack}
-            >
+            <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
               {text.cancel}
             </Button>
           </div>

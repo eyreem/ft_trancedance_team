@@ -1,13 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  Alert,
-  Avatar,
-  Button,
-  Card,
-  Checkbox,
-  ConfirmDialog,
-  EmptyState,
-} from '../../components';
+import { Alert, Avatar, Button, Card, Checkbox, ConfirmDialog, EmptyState } from '../../components';
 import { applicationsText } from '../../i18n/admin/applications';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -15,10 +7,6 @@ import { formatDate } from './adminHelpers';
 import type { AdminUser } from './adminData';
 import { apiRequest, useAdminData, toAdminUser, type ApiUser } from './adminApi';
 
-type ApplicationsProps = PageProps & {
-  users?: AdminUser[];
-  onReview?: (id: string, decision: 'approved' | 'rejected') => void | Promise<void>;
-};
 const statuses = ['pending', 'approved', 'rejected'] as const;
 const statusColors = {
   pending: 'warning',
@@ -27,14 +15,13 @@ const statusColors = {
   suspended: 'danger',
 } as const;
 
-export default function Applications(properties: ApplicationsProps = {})
-{
-  const { language: providedLanguage, onLanguageChange, users, onReview, ...page } = properties;
+export default function Applications(properties: PageProps = {}) {
+  const { language: providedLanguage, onLanguageChange, ...page } = properties;
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = applicationsText[language];
-  const api = useAdminData<{ users: ApiUser[] }>(users === undefined ? 'admin/users' : '');
-  const userList = users ?? api.data?.users.map(toAdminUser) ?? [];
+  const api = useAdminData<{ users: ApiUser[] }>('admin/users');
+  const userList = api.data?.users.map(toAdminUser) ?? [];
   const source = userList.filter((user) => user.role === 'student');
   const reviewPanel = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<(typeof statuses)[number]>('pending');
@@ -46,8 +33,7 @@ export default function Applications(properties: ApplicationsProps = {})
   const rows = source.filter((user) => user.status === status);
   const selected = rows.find((user) => user.id === selectedId);
 
-  function selectUser(user: AdminUser)
-  {
+  function selectUser(user: AdminUser) {
     setSelectedId(user.id);
     setVerified(false);
     if (window.matchMedia('(max-width: 991px)').matches) {
@@ -55,20 +41,16 @@ export default function Applications(properties: ApplicationsProps = {})
     }
   }
 
-  async function review(decision: 'approved' | 'rejected')
-  {
+  async function review(decision: 'approved' | 'rejected') {
     if (busy || !selected) return;
     if (decision === 'approved' && !verified) return;
 
     setBusy(true);
     setActionError('');
     try {
-      if (onReview) await onReview(selected.id, decision);
-      else {
-        const action = decision === 'approved' ? 'approve' : 'reject';
-        await apiRequest(`admin/users/${selected.id}/${action}`, { method: 'PATCH' });
-        api.reload();
-      }
+      const action = decision === 'approved' ? 'approve' : 'reject';
+      await apiRequest(`admin/users/${selected.id}/${action}`, { method: 'PATCH' });
+      api.reload();
       setRejecting(false);
       setSelectedId('');
       setVerified(false);
@@ -87,7 +69,6 @@ export default function Applications(properties: ApplicationsProps = {})
       onLanguageChange={setLanguage}
       title={text.applications}
       description={text.applicationDescription}
-      preview={false}
       loading={page.loading || api.loading}
       error={page.error || api.error}
       onRetry={api.reload}
@@ -101,8 +82,7 @@ export default function Applications(properties: ApplicationsProps = {})
             className={status === value ? 'active' : ''}
             aria-pressed={status === value}
             disabled={busy}
-            onClick={() =>
-            {
+            onClick={() => {
               setStatus(value);
               setSelectedId('');
             }}

@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Checkbox,
-  ConfirmDialog,
-  Input,
-  Select,
-} from '../../components';
+import { Button, Card, Checkbox, Input, Select } from '../../components';
 import { roomFormText } from '../../i18n/admin/roomForm';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -17,10 +9,8 @@ import { apiRequest } from './adminApi';
 type RoomFormProps = PageProps & {
   room?: AdminRoom;
   onBack?: () => void;
-  onSave?: (values: RoomInput) => void | Promise<void>;
   onFiles?: () => void;
   onAvailability?: () => void;
-  onDelete?: (room: AdminRoom) => void | Promise<void>;
 };
 const equipmentLabels = {
   Whiteboard: 'whiteboard',
@@ -30,17 +20,14 @@ const equipmentLabels = {
   Projector: 'projector',
 } as const;
 
-export default function RoomForm(properties: RoomFormProps = {})
-{
+export default function RoomForm(properties: RoomFormProps = {}) {
   const {
     language: providedLanguage,
     onLanguageChange,
     room,
     onBack,
-    onSave,
     onFiles,
     onAvailability,
-    onDelete,
     ...page
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
@@ -50,18 +37,17 @@ export default function RoomForm(properties: RoomFormProps = {})
   const [capacity, setCapacity] = useState(String(room?.capacity ?? 4));
   const [type, setType] = useState<AdminRoom['type']>(room?.type ?? 'study');
   const [equipment, setEquipment] = useState<string[]>(room?.equipment ?? []);
-  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const valid =
     name.trim() &&
     location.trim() &&
     Number.isSafeInteger(Number(capacity)) &&
-    Number(capacity) > 0;
+    Number(capacity) > 0 &&
+    Number(capacity) <= 1000;
   const options = [...new Set([...Object.keys(equipmentLabels), ...equipment])];
 
-  async function save()
-  {
+  async function save() {
     if (busy || !valid) return;
     const values: RoomInput = {
       name: name.trim(),
@@ -74,27 +60,10 @@ export default function RoomForm(properties: RoomFormProps = {})
     setBusy(true);
     setActionError('');
     try {
-      if (onSave) await onSave(values);
-      else await apiRequest(room ? `rooms/${room.id}` : 'rooms', {
-        method: room ? 'PATCH' : 'POST', body: JSON.stringify(values),
+      await apiRequest(room ? `rooms/${room.id}` : 'rooms', {
+        method: room ? 'PATCH' : 'POST',
+        body: JSON.stringify(values),
       });
-      onBack?.();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : text.actionError);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function remove()
-  {
-    if (busy || !room) return;
-    setBusy(true);
-    setActionError('');
-    try {
-      if (onDelete) await onDelete(room);
-      else await apiRequest(`rooms/${room.id}`, { method: 'DELETE' });
-      setDeleting(false);
       onBack?.();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
@@ -118,8 +87,7 @@ export default function RoomForm(properties: RoomFormProps = {})
           <Card>
             <h2 className="h5 mb-4">{text.roomInformation}</h2>
             <form
-              onSubmit={(event) =>
-              {
+              onSubmit={(event) => {
                 event.preventDefault();
                 void save();
               }}
@@ -163,6 +131,7 @@ export default function RoomForm(properties: RoomFormProps = {})
                       label={text.capacity}
                       type="number"
                       min={1}
+                      max={1000}
                       step={1}
                       required
                       value={capacity}
@@ -235,40 +204,9 @@ export default function RoomForm(properties: RoomFormProps = {})
             >
               {text.manageFiles}
             </Button>
-            {room && (
-              <Button
-                className="w-100 mt-3"
-                variant="danger"
-                disabled={busy}
-                onClick={() =>
-                {
-                  setDeleting(true);
-                }}
-              >
-                {text.deleteRoom}
-              </Button>
-            )}
           </Card>
         </div>
       </div>
-      <ConfirmDialog
-        open={deleting}
-        title={text.deleteRoom}
-        onCancel={() => setDeleting(false)}
-        onConfirm={remove}
-        busy={busy}
-        confirmLabel={text.delete}
-        cancelLabel={text.cancel}
-        closeLabel={text.close}
-      >
-        <p>{room?.name}</p>
-        <Alert variant="warning">{text.deleteRoomHint}</Alert>
-        {actionError && (
-          <Alert variant="danger" role="alert">
-            {actionError}
-          </Alert>
-        )}
-      </ConfirmDialog>
     </AdminLayout>
   );
 }

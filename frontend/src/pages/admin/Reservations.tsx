@@ -1,21 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { useState } from 'react';
 import { Alert, Button, Card, Input, Select, Table } from '../../components';
 import { reservationsText } from '../../i18n/admin/reservations';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { downloadCsv, formatDate, useNow, withinDates } from './adminHelpers';
 
-type Booking = {
-  id: string;
-  userId: string | null;
-  roomId: string;
-  startsAt: string;
-  endsAt: string;
-  status: 'confirmed' | 'cancelled';
-};
-
-type Room = { id: string; name: string };
-type User = { id: string; email: string };
+import {
+  apiRequest,
+  useAdminData,
+  getAllBookings,
+  type ApiBooking as Booking,
+  type ApiUser,
+} from './adminApi';
+import type { AdminRoom } from './adminData';
 
 const statusColors = {
   confirmed: 'success',
@@ -23,85 +21,40 @@ const statusColors = {
   completed: 'success',
 } as const;
 
-async function getJson(url: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(String(response.status));
-  return response.json();
-}
-
-async function loadAllBookings() {
-  const bookings: Booking[] = [];
-  let pageNumber = 1;
-  let result: { items: Booking[]; total: number };
-
-  do {
-    result = await getJson(`/campus-api/bookings?page=${pageNumber}&pageSize=100`);
-    bookings.push(...result.items);
-    pageNumber++;
-  } while (result.items.length > 0 && bookings.length < result.total);
-
-  return bookings;
-}
-
 function errorCode(error: unknown) {
   if (error instanceof Error) return error.message;
   return 'network';
 }
 
 export default function Reservations(properties: PageProps = {}) {
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    ...page
-  } = properties;
+  const { language: providedLanguage, onLanguageChange, ...page } = properties;
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = reservationsText[language];
   const now = useNow();
+  const [params] = useSearchParams();
 
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [reload, setReload] = useState(0);
+  const bookingsApi = useAdminData<Booking[]>('bookings', getAllBookings);
+  const roomsApi = useAdminData<AdminRoom[]>('rooms');
+  const usersApi = useAdminData<{ users: ApiUser[] }>('admin/users');
+  const bookings = bookingsApi.data ?? [];
+  const rooms = roomsApi.data ?? [];
+  const users = usersApi.data?.users ?? [];
+  const loading = bookingsApi.loading || roomsApi.loading || usersApi.loading;
+  const loadError = bookingsApi.error || roomsApi.error || usersApi.error;
+  function reload() {
+    bookingsApi.reload();
+    roomsApi.reload();
+    usersApi.reload();
+  }
   const [range, setRange] = useState({ start: '', end: '' });
   const [roomId, setRoomId] = useState('');
   const [status, setStatus] = useState('');
-  const [selected, setSelected] = useState<Booking | null>(null);
+  const [selectedId, setSelectedId] = useState(params.get('bookingId') ?? '');
+  const selected = bookings.find((booking) => booking.id === selectedId) ?? null;
   const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadReservations() {
-      setLoading(true);
-      setLoadError('');
-
-      try {
-        const [bookingData, roomData, userData] = await Promise.all([
-          loadAllBookings(),
-          getJson('/campus-api/rooms'),
-          getJson('/campus-api/admin/users'),
-        ]);
-
-        if (active) {
-          setBookings(bookingData);
-          setRooms(roomData);
-          setUsers(userData.users);
-        }
-      } catch (error) {
-        if (active) setLoadError(errorCode(error));
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    loadReservations();
-    return () => { active = false; };
-  }, [reload]);
 
   function errorMessage(code: string) {
     if (code === '401') return text.loginRequired;
@@ -146,7 +99,7 @@ export default function Reservations(properties: PageProps = {}) {
     );
 
   function openBooking(booking: Booking, cancel = false) {
-    setSelected(booking);
+    setSelectedId(booking.id);
     setCancelling(cancel);
     setActionError('');
   }
@@ -172,12 +125,9 @@ export default function Reservations(properties: PageProps = {}) {
     setActionError('');
 
     try {
-      const response = await fetch(`/campus-api/bookings/${selected.id}/cancel`, {
-        method: 'PATCH',
-      });
-      if (!response.ok) throw new Error(String(response.status));
-      setSelected(null);
-      setReload((value) => value + 1);
+      await apiRequest(`bookings/${selected.id}/cancel`, { method: 'PATCH' });
+      setSelectedId('');
+      reload();
     } catch (error) {
       setActionError(errorCode(error));
     } finally {
@@ -192,12 +142,11 @@ export default function Reservations(properties: PageProps = {}) {
         {...page}
         language={language}
         onLanguageChange={setLanguage}
-        title={`${cancelling ? text.cancelReservation : text.viewDetails} #${selected.id}`}
+        title={`${cancelling ? text.cancelReservation : text.viewDetails} #${selected.id.slice(0, 8)}`}
         description={text.reservationsDescription}
-        preview={false}
         loading={loading}
         error={loadError ? errorMessage(loadError) : undefined}
-        onRetry={() => setReload((value) => value + 1)}
+        onRetry={() => reload()}
         actionError={actionError ? errorMessage(actionError) : undefined}
       >
         <Card>
@@ -217,10 +166,19 @@ export default function Reservations(properties: PageProps = {}) {
             <div className="mt-4">
               <Alert variant="warning">{text.cancellationHint}</Alert>
               <div className="d-flex flex-wrap gap-2">
-                <Button variant="danger" loading={busy} onClick={cancel} disabled={!canCancel(selected)}>
+                <Button
+                  variant="danger"
+                  loading={busy}
+                  onClick={cancel}
+                  disabled={!canCancel(selected)}
+                >
                   {text.cancelReservation}
                 </Button>
-                <Button variant="outline-secondary" disabled={busy} onClick={() => setCancelling(false)}>
+                <Button
+                  variant="outline-secondary"
+                  disabled={busy}
+                  onClick={() => setCancelling(false)}
+                >
                   {text.cancel}
                 </Button>
               </div>
@@ -228,18 +186,12 @@ export default function Reservations(properties: PageProps = {}) {
           ) : (
             <div className="d-flex flex-wrap gap-2 mt-4">
               {canCancel(selected) && (
-                <Button
-                  variant="danger"
-                  onClick={() => setCancelling(true)}
-                >
+                <Button variant="danger" onClick={() => setCancelling(true)}>
                   {text.cancelReservation}
                 </Button>
               )}
 
-              <Button
-                variant="outline-secondary"
-                onClick={() => setSelected(null)}
-              >
+              <Button variant="outline-secondary" onClick={() => setSelectedId('')}>
                 {text.cancel}
               </Button>
             </div>
@@ -257,10 +209,9 @@ export default function Reservations(properties: PageProps = {}) {
       onLanguageChange={setLanguage}
       title={text.reservations}
       description={text.reservationsDescription}
-      preview={false}
       loading={loading}
       error={loadError ? errorMessage(loadError) : undefined}
-      onRetry={() => setReload((value) => value + 1)}
+      onRetry={() => reload()}
       actionError={actionError ? errorMessage(actionError) : undefined}
       actions={
         <Button
@@ -272,11 +223,8 @@ export default function Reservations(properties: PageProps = {}) {
         </Button>
       }
     >
-      {/* Filters */}
       <Card className="filters-card">
         <div className="row g-3">
-
-          {/* Date du */}
           <div className="col-12 col-md-6 col-lg-3">
             <Input
               id="reservation-start"
@@ -292,8 +240,6 @@ export default function Reservations(properties: PageProps = {}) {
               }}
             />
           </div>
-
-          {/* Date au */}
           <div className="col-12 col-md-6 col-lg-3">
             <Input
               id="reservation-end"
@@ -310,8 +256,6 @@ export default function Reservations(properties: PageProps = {}) {
               }}
             />
           </div>
-
-          {/* Salle */}
           <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="reservation-room"
@@ -328,8 +272,6 @@ export default function Reservations(properties: PageProps = {}) {
               ))}
             </Select>
           </div>
-
-          {/* Statut */}
           <div className="col-12 col-md-6 col-lg-3">
             <Select
               id="reservation-status"
@@ -349,11 +291,7 @@ export default function Reservations(properties: PageProps = {}) {
         </div>
       </Card>
 
-      {invalidRange && (
-        <Alert variant="warning">{text.dateError}</Alert>
-      )}
-
-      {/* Reservations table */}
+      {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
       <Card>
         <Table
           caption={text.reservations}
@@ -366,10 +304,8 @@ export default function Reservations(properties: PageProps = {}) {
               header: text.reservations,
               render: (booking) => (
                 <>
-                  <strong>{booking.id}</strong>
-                  <p className="small text-secondary mb-0">
-                    {roomName(booking.roomId)}
-                  </p>
+                  <strong title={booking.id}>{booking.id.slice(0, 8)}</strong>
+                  <p className="small text-secondary mb-0">{roomName(booking.roomId)}</p>
                 </>
               ),
             },
@@ -383,14 +319,9 @@ export default function Reservations(properties: PageProps = {}) {
               header: `${text.date} · Africa/Casablanca`,
               render: (booking) => (
                 <>
-                  <time dateTime={booking.startsAt}>
-                    {formatDate(booking.startsAt, language)}
-                  </time>
+                  <time dateTime={booking.startsAt}>{formatDate(booking.startsAt, language)}</time>
                   <br />
-                  <time
-                    className="small text-secondary"
-                    dateTime={booking.endsAt}
-                  >
+                  <time className="small text-secondary" dateTime={booking.endsAt}>
                     {formatDate(booking.endsAt, language)}
                   </time>
                 </>
@@ -410,10 +341,7 @@ export default function Reservations(properties: PageProps = {}) {
               header: text.actions,
               render: (booking) => (
                 <div className="d-flex gap-2 flex-wrap">
-                  <Button
-                    variant="link"
-                    onClick={() => openBooking(booking)}
-                  >
+                  <Button variant="link" onClick={() => openBooking(booking)}>
                     {text.viewDetails}
                   </Button>
 

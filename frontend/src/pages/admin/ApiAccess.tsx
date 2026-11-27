@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Checkbox, ConfirmDialog, Input, Table } from '../../components';
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  ConfirmDialog,
+  Input,
+  Select,
+  Table,
+} from '../../components';
 import { apiAccessText } from '../../i18n/admin/apiAccess';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useNow, dateKey, formatDate, campusMidnight } from './adminHelpers';
-import { apiRequest, useAdminData } from './adminApi';
-import type { ApiKey, ApiKeyInput, ApiScope, CreatedApiKey } from './adminData';
+import { apiRequest, useAdminData, type ApiUser } from './adminApi';
+import type { ApiKey, ApiScope } from './adminData';
 
-type ApiAccessProps = PageProps & {
-  keys?: ApiKey[];
-  onCreate?: (values: ApiKeyInput) => CreatedApiKey | Promise<CreatedApiKey>;
-  onRevoke?: (key: ApiKey) => void | Promise<void>;
-};
 const scopeLabels = {
   'rooms:read': 'roomRead',
   'rooms:write': 'roomWrite',
@@ -21,18 +25,10 @@ const scopeLabels = {
   'users:read': 'usersRead',
   'notifications:read': 'notificationsRead',
 } as const;
-const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write', 'analytics:read', 'users:read', 'notifications:read'];
+const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
 
-export default function ApiAccess(properties: ApiAccessProps = {})
-{
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    keys,
-    onCreate,
-    onRevoke,
-    ...page
-  } = properties;
+export default function ApiAccess(properties: PageProps = {}) {
+  const { language: providedLanguage, onLanguageChange, ...page } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = apiAccessText[language];
   const now = useNow();
@@ -40,41 +36,50 @@ export default function ApiAccess(properties: ApiAccessProps = {})
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [permissions, setPermissions] = useState<ApiScope[]>(['rooms:read']);
+  const [studentId, setStudentId] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [secret, setSecret] = useState('');
   const [copyStatus, setCopyStatus] = useState<'' | 'copied' | 'copyFailed'>('');
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const api = useAdminData<{ keys: ApiKey[] }>(keys === undefined ? 'admin/api-keys' : '');
-  const preview = false;
-  const keyList = keys ?? api.data?.keys ?? [];
-  const canCreate = Boolean(name.trim() && permissions.length && expiresAt && expiresAt >= today);
+  const api = useAdminData<{ keys: ApiKey[] }>('admin/api-keys');
+  const keyList = api.data?.keys ?? [];
+  const needsStudent = permissions.some((scope) => scope.startsWith('bookings:'));
+  const studentsApi = useAdminData<{ users: ApiUser[] }>(
+    creating && needsStudent ? 'admin/users' : '',
+  );
+  const students = (studentsApi.data?.users ?? []).filter(
+    (user) => user.role === 'STUDENT' && user.status === 'APPROVED',
+  );
+  const canCreate = Boolean(
+    name.trim() &&
+    permissions.length &&
+    expiresAt &&
+    expiresAt >= today &&
+    (!needsStudent || students.some((user) => user.id === studentId)),
+  );
 
-  async function create()
-  {
+  async function create() {
     if (busy || !canCreate) return;
     setBusy(true);
     setActionError('');
     try {
-      let result: CreatedApiKey;
-      if (onCreate) result = await onCreate({ name: name.trim(), scopes: permissions, expiresAt });
-      else {
-        const { key, ...record } = await apiRequest('admin/api-keys', {
-          method: 'POST', body: JSON.stringify({
-            name: name.trim(), scopes: permissions, expiresAt: campusMidnight(expiresAt, 1),
-          }),
-        });
-        result = { secret: key, record };
-        api.reload();
-      }
-      if (!result.secret) {
-        throw new Error('Missing API key');
-      }
+      const result: { key: string } = await apiRequest('admin/api-keys', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: name.trim(),
+          scopes: permissions,
+          expiresAt: campusMidnight(expiresAt, 1),
+          ...(needsStudent ? { userId: studentId } : {}),
+        }),
+      });
+      api.reload();
       setCreating(false);
-      setSecret(result.secret);
+      setSecret(result.key);
       setCopyStatus('');
       setName('');
+      setStudentId('');
       setExpiresAt('');
       setPermissions(['rooms:read']);
     } catch (error) {
@@ -84,14 +89,12 @@ export default function ApiAccess(properties: ApiAccessProps = {})
     }
   }
 
-  async function revoke()
-  {
+  async function revoke() {
     if (busy || !revoking) return;
     setBusy(true);
     setActionError('');
     try {
-      if (onRevoke) await onRevoke(revoking);
-      else await apiRequest(`admin/api-keys/${revoking.id}`, { method: 'DELETE' });
+      await apiRequest(`admin/api-keys/${revoking.id}`, { method: 'DELETE' });
       api.reload();
       setRevoking(null);
     } catch (error) {
@@ -101,8 +104,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
     }
   }
 
-  async function copy()
-  {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(secret);
       setCopyStatus('copied');
@@ -119,7 +121,6 @@ export default function ApiAccess(properties: ApiAccessProps = {})
         language={language}
         onLanguageChange={setLanguage}
         title={text.keyCreated}
-        preview={preview}
       >
         <div style={{ maxWidth: 700 }}>
           <Card>
@@ -127,7 +128,6 @@ export default function ApiAccess(properties: ApiAccessProps = {})
             <div className="mt-3">
               <Alert variant="warning">{text.secretWarning}</Alert>
             </div>
-            {preview && <Alert variant="info">{text.demoKeyWarning}</Alert>}
             <Input
               id="key-secret"
               label={text.secret}
@@ -141,8 +141,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                 {text.copy}
               </Button>
               <Button
-                onClick={() =>
-                {
+                onClick={() => {
                   setSecret('');
                   setCopyStatus('');
                 }}
@@ -168,15 +167,16 @@ export default function ApiAccess(properties: ApiAccessProps = {})
         onLanguageChange={setLanguage}
         title={text.createKey}
         description={text.apiDescription}
-        preview={preview}
+        loading={studentsApi.loading}
+        error={studentsApi.error}
+        onRetry={studentsApi.reload}
         actionError={actionError}
       >
         <div className="row g-3">
           <div className="col-12 col-lg-8">
             <Card>
               <form
-                onSubmit={(event) =>
-                {
+                onSubmit={(event) => {
                   event.preventDefault();
                   void create();
                 }}
@@ -210,6 +210,26 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                       ))}
                     </div>
                   </fieldset>
+                  {needsStudent && (
+                    <>
+                      <Select
+                        id="key-student"
+                        label={text.student}
+                        value={studentId}
+                        onChange={(event) => setStudentId(event.target.value)}
+                      >
+                        <option value="">{text.chooseStudent}</option>
+                        {students.map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.name || user.email} · {user.email}
+                          </option>
+                        ))}
+                      </Select>
+                      <p className="small text-secondary mb-0">
+                        {students.length ? text.studentHint : text.noStudents}
+                      </p>
+                    </>
+                  )}
                   <Input
                     id="key-expiry"
                     label={text.expires}
@@ -251,7 +271,6 @@ export default function ApiAccess(properties: ApiAccessProps = {})
       onLanguageChange={setLanguage}
       title={text.apiAccess}
       description={text.apiDescription}
-      preview={preview}
       loading={api.loading}
       error={api.error}
       onRetry={api.reload}
@@ -277,27 +296,25 @@ export default function ApiAccess(properties: ApiAccessProps = {})
               render: (key) => (
                 <>
                   <strong>{key.name}</strong>
-                  <p className="small mb-0">
-                    <code dir="ltr">{key.id}</code>
-                  </p>
                 </>
               ),
             },
             {
               key: 'scopes',
               header: text.permissions,
-              render: (key) => key.scopes.map((scope) => text[scopeLabels[scope]]).join(' · '),
+              render: (key) =>
+                key.scopes.map((scope) => text[scopeLabels[scope]] || scope).join(' · '),
             },
             {
               key: 'expiry',
               header: text.expires,
-              render: (key) => key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry,
+              render: (key) =>
+                key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry,
             },
             {
               key: 'lastUsed',
               header: text.lastUsed,
-              render: (key) =>
-              {
+              render: (key) => {
                 if (!key.lastUsedAt) return text.never;
                 return formatDate(key.lastUsedAt, language);
               },
@@ -305,8 +322,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
             {
               key: 'status',
               header: text.status,
-              render: (key) =>
-              {
+              render: (key) => {
                 const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= now;
                 let status = text.active;
                 if (key.revokedAt) status = text.revoked;
@@ -327,8 +343,7 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                 <Button
                   variant="link"
                   disabled={Boolean(key.revokedAt) || busy}
-                  onClick={() =>
-                  {
+                  onClick={() => {
                     setRevoking(key);
                   }}
                 >
@@ -354,7 +369,13 @@ export default function ApiAccess(properties: ApiAccessProps = {})
                 <code>POST /campus-api/api/public/rooms</code>
               </li>
               <li>
+                <code>PUT /campus-api/api/public/rooms/:id</code>
+              </li>
+              <li>
                 <code>GET /campus-api/api/public/bookings</code>
+              </li>
+              <li>
+                <code>DELETE /campus-api/api/public/bookings/:id</code>
               </li>
               <li>
                 <code>DELETE /campus-api/api/public/rooms/:id</code>
