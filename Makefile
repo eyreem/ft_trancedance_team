@@ -1,16 +1,14 @@
 COMPOSE = docker compose -f compose.yaml
 
-all:
+all: .env
 	$(COMPOSE) up -d --build
-	rm -rf frontend/node_modules
-	$(COMPOSE) cp frontend:/app/node_modules ./frontend/
 
 walkin: all
 
-backend:
+backend: .env
 	$(COMPOSE) up -d --build backend
 
-db:
+db: .env
 	$(COMPOSE) up -d db
 
 clean:
@@ -18,7 +16,6 @@ clean:
 
 fclean:
 	$(COMPOSE) down --volumes --rmi all --remove-orphans
-	rm -rf frontend/node_modules
 
 logs:
 	$(COMPOSE) logs -f backend
@@ -29,4 +26,10 @@ ps:
 re: fclean
 	$(MAKE) all
 
-.PHONY: all walkin backend db clean fclean logs ps re
+.PHONY: all walkin backend db clean fclean logs ps re seed
+
+.env:
+	cp .env.example .env
+
+seed:
+	$(COMPOSE) exec backend npm run db:seed
