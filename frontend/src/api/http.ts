@@ -14,6 +14,19 @@ export class ApiError extends Error {
   }
 }
 
+export const sessionChangedEvent = 'bookit:session-changed';
+
+export function signalSessionChange(acrossTabs = false) {
+  window.dispatchEvent(new Event(sessionChangedEvent));
+  if (acrossTabs) {
+    try {
+      localStorage.setItem(sessionChangedEvent, String(performance.timeOrigin + performance.now()));
+    } catch {
+      // Focus revalidates the session if browser storage is disabled.
+    }
+  }
+}
+
 export function apiUrl(path: string) {
   return '/campus-api/' + path.replace(/^\//, '');
 }
@@ -27,7 +40,13 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     credentials: 'same-origin',
     cache: 'no-store',
   });
+  const endpoint = path.replace(/^\//, '');
+  const changesSession = options.method === 'POST' && (endpoint === 'auth/login' || endpoint === 'auth/logout');
+  if (response.ok && changesSession) signalSessionChange(true);
   if (!response.ok) {
+    if (response.status === 401 && endpoint !== 'auth/me' && endpoint !== 'auth/login' && !options.signal?.aborted) {
+      signalSessionChange();
+    }
     const body = response.headers.get('content-type')?.includes('json')
       ? await response.json().catch(() => undefined)
       : undefined;
@@ -38,6 +57,6 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   return response.json();
 }
 
-export function isSessionError(error: unknown) {
-  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+export function needsSessionRevalidation(error: unknown) {
+  return error instanceof ApiError && error.status === 403;
 }

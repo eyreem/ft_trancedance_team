@@ -1,46 +1,33 @@
-import type { ReactNode } from 'react';
-import { Navigate, useNavigate } from 'react-router';
-import { logout, type ApiUser } from '../../api/auth';
-import { ApiError } from '../../api/http';
+import { useContext, type ReactNode } from 'react';
+import { Navigate } from 'react-router';
 import { Alert, Button, Spinner } from '../../components';
-import { useApiQuery } from '../../hooks/useApiQuery';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
-import AccountStatus, { type AccountStatusKind } from '../auth/AccountStatus';
-import { StudentSession } from './StudentSession';
-
-const blocked: Partial<Record<ApiUser['status'], AccountStatusKind>> = {
-  PENDING: 'pending', SUSPENDED: 'suspended', REJECTED: 'rejected',
-};
+import AccountStatus from '../auth/AccountStatus';
+import { accountError, accountStatus, StudentSession } from './StudentSession';
 
 export default function RequireStudent({ children }: { children: ReactNode }) {
-  const session = useApiQuery<ApiUser>('auth/me');
-  const navigate = useNavigate();
+  const session = useContext(StudentSession)!;
   const { language } = useLanguage();
   const text = studentText[language];
-  const user = session.data;
+  const user = session.user;
+  const kind = accountStatus(user) ?? accountError(session.error);
 
-  if (session.error instanceof ApiError && session.error.status === 401) {
-    return <Navigate to="/#auth/login" replace />;
-  }
+  if (session.checking && !user) return <Spinner label={text.loading} />;
+  if (kind) return <AccountStatus kind={kind} />;
   if (session.error) {
     return <Alert variant="danger" role="alert">
       {apiErrorText(session.error, language)}
-      <Button onClick={session.reload}>{text.retry}</Button>
+      <Button onClick={session.refresh}>{text.retry}</Button>
     </Alert>;
   }
-  if (!user) return <Spinner label={text.loading} />;
-  const kind = blocked[user.status];
-  if (kind) return <AccountStatus kind={kind} loading={session.loading} onCheckStatus={session.reload} />;
+  if (!user) return <Navigate to="/#auth/login" replace />;
+  if (user.status !== 'APPROVED') return <AccountStatus kind="forbidden" />;
   if (user.role === 'ADMIN') return <Navigate to="/admin/overview" replace />;
 
-  async function signOut() {
-    await logout();
-    navigate('/#auth/login', { replace: true });
-  }
-
-  return <StudentSession.Provider key={user.id} value={{ user, signOut, refresh: session.reload }}>
-    {children}
-  </StudentSession.Provider>;
+  return <>
+    {session.checking && <Spinner label={text.loading} />}
+    <div key={user.id} hidden={session.checking} inert={session.checking}>{children}</div>
+  </>;
 }

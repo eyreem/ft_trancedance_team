@@ -12,9 +12,8 @@ type StudentLayoutProps = {
   activePage: StudentSection;
   language: StudentLanguage;
   onLanguageChange?: (language: StudentLanguage) => void;
-  onNavigate?: (page: StudentSection | 'admin') => void;
+  onNavigate?: (page: StudentSection) => void;
   unreadNotifications?: number;
-  preview?: boolean;
   children: ReactNode;
 };
 
@@ -32,7 +31,6 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     onLanguageChange,
     onNavigate,
     unreadNotifications = 0,
-    preview = false,
     children,
   } = properties;
   const session = useContext(StudentSession);
@@ -61,7 +59,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     activity: text.activity,
   };
 
-  function select(event: MouseEvent<HTMLAnchorElement>, page: StudentSection | 'admin') {
+  function select(event: MouseEvent<HTMLAnchorElement>, page: StudentSection) {
     if (
       event.button === 0 &&
       !event.ctrlKey &&
@@ -91,7 +89,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             {navigation.map((item) => (
               <a
                 key={item.id}
-                href={`#${preview ? 'preview/' : ''}${item.id}`}
+                href={`#${item.id}`}
                 className={activePage === item.id ? 'active' : ''}
                 aria-current={activePage === item.id ? 'page' : undefined}
                 onClick={(event) => select(event, item.id)}
@@ -119,7 +117,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             </div>
             <a
               className="student-notification-link"
-              href={preview ? "#preview/notifications" : "#notifications"}
+              href="#notifications"
               aria-label={`${text.notifications} (${unreadNotifications})`}
               onClick={(event) => select(event, 'notifications')}
             >
@@ -130,20 +128,13 @@ export default function StudentLayout(properties: StudentLayoutProps) {
                 </span>
               )}
             </a>
-            {preview ? (
-              <div className="student-auth-links">
-                <a href="#auth/login">{accountText.goToLogin}</a>
-                <a className="student-auth-primary" href="#auth/register">
-                  {accountText.goToRegister}
-                </a>
-              </div>
-            ) : (
+            {session?.user && (
               <div className="student-account">
-                <Avatar name={session?.user.name || session?.user.email || text.accountName} size={32} />
-                <span>{session?.user.name || session?.user.email || text.accountName}</span>
+                <Avatar name={session.user.name || session.user.email} size={32} />
+                <span>{session.user.name || session.user.email}</span>
               </div>
             )}
-            {!preview && session && (
+            {session?.user && (
               <Button variant="link" loading={loggingOut} onClick={() => void signOut()}
                 title={accountText.logout} aria-label={accountText.logout}>
                 <i className="bi bi-box-arrow-right" aria-hidden="true" />
@@ -160,12 +151,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
 
       <footer className="student-footer">
         <span>BookIt · {text.studentWorkspace}</span>
-        <span>{preview ? text.preview : 'Africa/Casablanca'}</span>
-        {preview && <a href="#admin" onClick={(event) => select(event, 'admin')}>
-          {text.adminPreview}
-        </a>}
-        {preview && <a href="#auth/login">{accountText.goToLogin}</a>}
-        {preview && <a href="#auth/register">{accountText.goToRegister}</a>}
+        <span>Africa/Casablanca</span>
         <a href="#privacy">{accountText.privacy}</a>
         <a href="#terms">{accountText.terms}</a>
       </footer>
@@ -174,7 +160,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
         {navigation.map((item) => (
           <a
             key={item.id}
-            href={`#${preview ? 'preview/' : ''}${item.id}`}
+            href={`#${item.id}`}
             aria-current={activePage === item.id ? 'page' : undefined}
             onClick={(event) => select(event, item.id)}
           >

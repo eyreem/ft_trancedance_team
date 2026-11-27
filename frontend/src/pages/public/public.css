@@ -13,7 +13,7 @@
 
 .public-header-inner {
   display: grid;
-  grid-template-columns: minmax(250px, 1fr) auto minmax(430px, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 28px;
   width: min(100% - 48px, 1440px);
@@ -23,7 +23,6 @@
 
 .public-brand-group,
 .public-header-actions,
-.public-primary-nav,
 .public-hero-actions,
 .public-footer,
 .public-footer nav {
@@ -46,23 +45,9 @@
   white-space: nowrap;
 }
 
-.public-primary-nav {
-  align-self: stretch;
-}
-
-.public-primary-nav a {
-  display: grid;
-  height: 100%;
-  align-items: center;
-  border-bottom: 3px solid var(--color-primary);
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
 .public-header-actions {
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -308,9 +293,6 @@
     grid-template-columns: 1fr auto;
   }
 
-  .public-primary-nav {
-    display: none;
-  }
 
   .public-hero {
     min-height: 460px;
@@ -345,7 +327,7 @@
 
   .public-header-actions {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 6px;
   }
 
@@ -355,7 +337,7 @@
 
   .public-header-actions .btn {
     padding: 7px 9px;
-    font-size: 10px;
+    font-size: 0.75rem;
   }
 
   .public-main {
@@ -405,10 +387,6 @@
 }
 
 @media (max-width: 390px) {
-  .public-header-actions > a.btn:first-of-type {
-    display: none;
-  }
-
   .public-hero-actions {
     align-items: stretch;
     flex-direction: column;

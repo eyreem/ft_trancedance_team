@@ -5,7 +5,6 @@ export type AuthPageProps = {
   onLanguageChange?: (language: AuthLanguage) => void;
   loading?: boolean;
   error?: string;
-  preview?: boolean;
 };
 
 export type LoginValues = {

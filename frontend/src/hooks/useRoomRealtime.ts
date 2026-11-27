@@ -16,9 +16,10 @@ export function useRoomRealtime(roomId: string, onChange: () => void, onDenied?:
       });
     });
     socket.on('availability.changed', onChange);
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason) => {
       setConnectedRoom(undefined);
-      if (socket.disconnected) onChange();
+      if (reason === 'io server disconnect') onDenied?.();
+      onChange();
     });
     socket.on('connect_error', (error) => {
       setConnectedRoom(undefined);

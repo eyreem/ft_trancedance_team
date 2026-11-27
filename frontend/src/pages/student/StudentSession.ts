@@ -1,8 +1,75 @@
-import { createContext } from 'react';
-import type { ApiUser } from '../../api/auth';
+import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { logout, type ApiUser } from '../../api/auth';
+import { ApiError, request, sessionChangedEvent } from '../../api/http';
 
-export const StudentSession = createContext<{
-  user: ApiUser;
-  signOut: () => Promise<void>;
-  refresh: () => void;
-} | null>(null);
+const accountErrors = {
+  ACCOUNT_PENDING: 'pending',
+  ACCOUNT_REJECTED: 'rejected',
+  ACCOUNT_SUSPENDED: 'suspended',
+} as const;
+
+export function accountError(error: unknown) {
+  return error instanceof ApiError && error.code && Object.hasOwn(accountErrors, error.code)
+    ? accountErrors[error.code as keyof typeof accountErrors] : undefined;
+}
+
+export function accountStatus(user?: ApiUser) {
+  if (user?.status === 'PENDING') return 'pending';
+  if (user?.status === 'REJECTED') return 'rejected';
+  if (user?.status === 'SUSPENDED') return 'suspended';
+}
+
+export const StudentSession = createContext<ReturnType<typeof useStudentSession> | null>(null);
+
+export function useStudentSession() {
+  const [state, setState] = useState<{ checking: boolean; user?: ApiUser; error?: unknown }>({ checking: true });
+  const [revision, setRevision] = useState(0);
+  const pending = useRef<AbortController>(null);
+
+  const loadSession = useCallback((refreshData = false) => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    request<ApiUser>('auth/me', { signal: controller.signal }).then(
+      (user) => {
+        if (controller.signal.aborted) return;
+        setState({ checking: false, user });
+        if (refreshData) setRevision((value) => value + 1);
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({ checking: false, error: error instanceof ApiError && error.status === 401 ? undefined : error });
+      },
+    );
+  }, []);
+
+  const check = useCallback((clear = false, refreshData = false) => {
+    setState((previous) => clear ? { checking: true } : { ...previous, checking: true, error: undefined });
+    loadSession(refreshData);
+  }, [loadSession]);
+
+  const refresh = useCallback(() => check(), [check]);
+  useEffect(() => {
+    const sessionChanged = () => check(true);
+    const focus = () => check(false, true);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === sessionChangedEvent) sessionChanged();
+    };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) focus(); };
+    loadSession();
+    window.addEventListener(sessionChangedEvent, sessionChanged);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', focus);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      pending.current?.abort();
+      window.removeEventListener(sessionChangedEvent, sessionChanged);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', focus);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [check, loadSession]);
+
+  const signOut = useCallback(async () => { await logout(); }, []);
+  return { ...state, revision, refresh, signOut };
+}

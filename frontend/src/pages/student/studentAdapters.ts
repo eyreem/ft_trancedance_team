@@ -1,6 +1,6 @@
 import { fileUrl, type ApiNotification, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics, type RoomFile } from '../../api/student';
 import { locales } from '../../i18n/languages';
-import { addDays, campusDate, campusTimezone } from './studentAvailability';
+import { campusTimezone } from './studentAvailability';
 import type { StudentActivityData, StudentActivityEvent, StudentNotification, StudentReservation, StudentRoom } from './studentTypes';
 
 export function sameText(value: string) {
@@ -18,7 +18,7 @@ const equipmentAliases: Record<string, string> = {
 export function equipmentKey(value: string) {
   const key = value.trim().toLowerCase();
   if (Object.hasOwn(equipmentAliases, key)) return equipmentAliases[key];
-  return ['wifi', 'whiteboard', 'display', 'quiet', 'power', 'projector'].includes(key) ? key : value;
+  return ['wifi', 'whiteboard', 'display', 'quiet', 'power', 'projector', 'tables', 'chairs'].includes(key) ? key : value;
 }
 
 export function toStudentRoom(room: ApiRoom, files?: RoomFile[]): StudentRoom {
@@ -43,20 +43,21 @@ export function toStudentActivity(
   report: PersonalAnalytics, bookings: BookingWithRoom[], clock: string,
 ): StudentActivityData {
   const now = Date.parse(clock);
-  const ended = bookings.filter((booking) => Date.parse(booking.endsAt) <= now && booking.startsAt < report.to);
-  const completed = ended.filter((booking) => booking.status === 'confirmed');
-  const today = campusDate(now);
+  const from = Date.parse(report.from);
+  const to = Date.parse(report.to);
+  const completed = bookings.filter((booking) => booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now);
   const sessionsOverTime = Array.from({ length: 4 }, (_, index) => {
-    const start = addDays(today, -27 + index * 7);
-    const end = addDays(start, 7);
+    const length = (to - from) / 4;
+    const start = from + index * length;
+    const end = start + length;
     const label = (locale: string) => new Intl.DateTimeFormat(locale, {
       timeZone: campusTimezone, month: 'short', day: 'numeric',
-    }).format(new Date(start + 'T12:00:00Z'));
+    }).format(start);
     return {
       label: { en: label(locales.en), fr: label(locales.fr), ar: label(locales.ar) },
       value: completed.filter((booking) => {
-        const day = campusDate(booking.endsAt);
-        return day >= start && day < end;
+        const instant = Date.parse(booking.startsAt);
+        return instant >= start && instant < end;
       }).length,
     };
   });
@@ -72,14 +73,17 @@ export function toStudentActivity(
       events.push({ id: booking.id + ':completed', kind: 'completed', occurredAt: booking.endsAt, room });
     }
     return events;
-  }).filter((event) => event.occurredAt >= report.from)
+  }).filter((event) => Date.parse(event.occurredAt) >= from && Date.parse(event.occurredAt) < to)
     .sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)).slice(0, 10);
 
   return {
     completedSessions: report.patterns.reduce((sum, pattern) => sum + pattern.completed, 0),
     reservedHours: report.patterns.reduce((sum, pattern) => sum + pattern.reservedHours, 0),
-    pastBookings: ended.length,
-    cancelledPastBookings: ended.filter((booking) => booking.status === 'cancelled').length,
+    from: report.from,
+    to: report.to,
+    bookings: report.bookings,
+    cancelled: report.cancelled,
+    cancellationRate: report.cancellationRate,
     sessionsOverTime,
     preferredRoomTypes: report.patterns.flatMap(({ type, confirmed }) =>
       type === 'study' || type === 'meeting' ? [{ type, count: confirmed }] : []),

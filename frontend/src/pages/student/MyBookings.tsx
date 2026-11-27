@@ -1,5 +1,5 @@
 import { apiErrorText } from '../../i18n/apiErrors';
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   Alert,
   Button,
@@ -8,37 +8,31 @@ import {
   EmptyState,
   Spinner,
 } from '../../components';
+import { Link } from 'react-router';
+import { studentText } from '../../i18n/student';
 import { bookingText } from '../../i18n/bookings';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
-import {
-  bookingHour,
-  canCancelReservation,
-  endsNextDay,
-  formatBookingDate,
-  maxUpcomingReservations,
-  reservationGroups,
-} from './bookingHelpers';
-import { previewClock, previewStudentReservations } from './studentData';
+import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
 export type BookingTab = 'upcoming' | 'past' | 'cancelled' | 'current';
 
 type MyBookingsProps = StudentPageProps & {
-  reservations?: StudentReservation[];
-  clock?: string;
+  reservations: StudentReservation[];
+  clock: string;
   onViewRoom?: (reservation: StudentReservation) => void;
   onCancel?: (reservation: StudentReservation) => void | Promise<void>;
   initialTab?: BookingTab;
 };
 
-export default function MyBookings(properties: MyBookingsProps = {}) {
+export default function MyBookings(properties: MyBookingsProps) {
   const {
     language: providedLanguage,
     onLanguageChange,
     onNavigate,
-    reservations = previewStudentReservations,
-    clock = previewClock,
+    reservations,
+    clock,
     onViewRoom,
     onCancel,
     loading = false,
@@ -50,39 +44,49 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
   const text = bookingText[language];
   const [tab, setTab] = useState<BookingTab>(initialTab);
   const [selected, setSelected] = useState<StudentReservation | null>(null);
+  const busy = useRef(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
-  const [cancelled, setCancelled] = useState<StudentReservation | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   const groups = useMemo(() => reservationGroups(reservations, clock), [clock, reservations]);
-  const tabs: BookingTab[] = groups.current.length && !properties.preview
-    ? ['upcoming', 'current', 'past', 'cancelled'] : ['upcoming', 'past', 'cancelled'];
-  const activeTab = tabs.includes(tab) ? tab : 'upcoming';
+  const tabs: BookingTab[] = ['upcoming', 'current', 'past', 'cancelled'];
+  const activeTab = tab;
+  const currentSelection = reservations.find((item) => item.id === selected?.id);
+  const cancellationAvailable = currentSelection && canCancelReservation(currentSelection, clock);
   const rows = groups[activeTab];
 
   function openCancellation(reservation: StudentReservation) {
     setCancelError('');
+    setCancelled(false);
     setSelected(reservation);
   }
 
   async function cancelReservation() {
-    if (!selected || cancelling || !onCancel) return;
+    if (!selected || busy.current || loading || error || !onCancel) return;
+    const current = reservations.find((item) => item.id === selected.id);
+    if (!current || !canCancelReservation(current, new Date().toISOString())) {
+      setCancelError(text.cancellationUnavailable);
+      return;
+    }
+    busy.current = true;
     setCancelling(true);
     setCancelError('');
     try {
       await onCancel(selected);
-      setCancelled(selected);
+      setCancelled(true);
       setSelected(null);
     } catch (error) {
-      setCancelError(apiErrorText(error, language, properties.preview ? text.cancelFailed : undefined));
+      setCancelError(apiErrorText(error, language));
     } finally {
+      busy.current = false;
       setCancelling(false);
     }
   }
 
   const empty = {
-    upcoming: [text.upcomingEmpty, properties.preview ? text.upcomingEmptyHint : text.liveUpcomingEmptyHint],
+    upcoming: [text.upcomingEmpty, text.liveUpcomingEmptyHint],
     past: [text.pastEmpty, text.pastEmptyHint],
-    cancelled: [text.cancelledEmpty, properties.preview ? text.cancelledEmptyHint : text.liveCancelledEmptyHint],
+    cancelled: [text.cancelledEmpty, text.liveCancelledEmptyHint],
     current: [text.current, text.upcomingEmpty],
   }[activeTab];
 
@@ -93,23 +97,13 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
       onLanguageChange={setLanguage}
       onNavigate={onNavigate}
       unreadNotifications={properties.unreadNotifications}
-      preview={properties.preview}
     >
       <section className="student-bookings" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <header className="student-page-header">
           <h1>{text.bookingsTitle}</h1>
           <p>{text.bookingsSubtitle}</p>
         </header>
-        {properties.preview && <Alert variant="info">
-          {text.noRealBooking}<br />{text.previewClock}
-        </Alert>}
-        {cancelled && (
-          <Alert variant="success" role="status">
-            <strong>{text.cancelSuccess.replace('{reference}', cancelled.reference)}</strong>{' '}
-            {properties.preview ? text.cancelReleased : text.liveCancelReleased}
-          </Alert>
-        )}
-        {cancelError && <Alert variant="danger" role="alert">{cancelError}</Alert>}
+        {cancelled && <Alert variant="success" role="status">{text.cancelledNotice}</Alert>}
 
         <div className="student-booking-tabs" role="group" aria-label={text.bookingsTitle}>
           {tabs.map((item) => (
@@ -126,7 +120,7 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
 
         <div className="student-booking-panel">
           {loading ? (
-            <Card><Spinner label={properties.preview ? text.loading : text.liveLoading} /></Card>
+            <Card><Spinner label={text.liveLoading} /></Card>
           ) : error ? (
             <Alert variant="danger" role="alert">
               <strong>{text.loadError}</strong>
@@ -145,17 +139,13 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
                   clock={clock}
                   onViewRoom={onViewRoom}
                   onCancel={onCancel ? openCancellation : undefined}
-                  preview={properties.preview}
                 />
               ))}
             </div>
           )}
         </div>
 
-        {groups.upcoming.length >= maxUpcomingReservations && (
-          <Alert variant="warning">{properties.preview ? text.bookingLimit : text.liveBookingLimit}</Alert>
-        )}
-        {groups.upcoming.length === 0 && (
+        {!loading && !error && activeTab === 'upcoming' && !rows.length && (
           <Button onClick={() => onNavigate?.('rooms')}>{text.exploreRooms}</Button>
         )}
 
@@ -165,6 +155,8 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
           confirmLabel={text.cancelBooking}
           cancelLabel={text.keepReservation}
           busy={cancelling}
+          confirmDisabled={!cancellationAvailable || loading || Boolean(error)}
+          closeLabel={text.keepReservation}
           onCancel={() => {
             if (!cancelling) {
               setSelected(null);
@@ -176,12 +168,10 @@ export default function MyBookings(properties: MyBookingsProps = {}) {
           {selected && (
             <div className="student-cancel-summary">
               <strong>{selected.room.name[language]}</strong>
-              <span>
-                {formatBookingDate(selected.startsAt, language, false)} · {bookingHour(selected.startsAt)}–{bookingHour(selected.endsAt)}
-                {endsNextDay(selected) ? ` (${text.nextDay})` : ''}
-              </span>
-              {cancelError && <Alert variant="danger" role="alert">{cancelError}</Alert>}
-              <Alert variant="warning">{properties.preview ? text.cancelReleased : text.liveCancelReleased}</Alert>
+              <span><bdi>{formatInterval(selected, language, true)}</bdi></span>
+              {cancelError || (!cancellationAvailable && !cancelling) ? (
+                <Alert variant="danger" role="alert">{cancelError || text.cancellationUnavailable}</Alert>
+              ) : <p>{text.cancelConfirmation}</p>}
             </div>
           )}
         </ConfirmDialog>
@@ -196,10 +186,10 @@ function BookingCard(properties: {
   clock: string;
   onViewRoom?: (reservation: StudentReservation) => void;
   onCancel?: (reservation: StudentReservation) => void;
-  preview?: boolean;
 }) {
   const { reservation, language, clock, onViewRoom, onCancel } = properties;
   const text = bookingText[language];
+  const student = studentText[language];
   const badgeVariant = reservation.status === 'cancelled' ? 'secondary' : 'success';
 
   function viewRoom(event: MouseEvent<HTMLAnchorElement>) {
@@ -222,23 +212,22 @@ function BookingCard(properties: {
       <div className="student-booking-card-main">
         <span className={`badge text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
         <h2>{reservation.room.name[language]}</h2>
-        <p>
-          {formatBookingDate(reservation.startsAt, language)} · {bookingHour(reservation.startsAt)}–{bookingHour(reservation.endsAt)}
-          {endsNextDay(reservation) ? ` (${text.nextDay})` : ''}
-        </p>
+        <p>{reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom} · {bookingDuration(reservation, language)}</p>
+        <p><bdi>{formatInterval(reservation, language, true)}</bdi></p>
         <span>{text.timezoneSession}</span>
       </div>
       <div className="student-booking-card-actions">
         <a
           className="btn btn-outline-secondary"
-          href={`#${properties.preview ? 'preview/' : ''}rooms/${encodeURIComponent(reservation.room.id)}`}
+          href={`#rooms/${encodeURIComponent(reservation.room.id)}`}
           onClick={viewRoom}
         >
           {text.viewRoom}
         </a>
-        {canCancelReservation(reservation, clock) && (
+        <Link className="btn btn-outline-secondary" to={'/#booking/success/' + encodeURIComponent(reservation.id)}>{text.viewReceipt}</Link>
+        {canCancelReservation(reservation, clock) ? (
           <Button variant="soft" disabled={!onCancel} onClick={() => onCancel?.(reservation)}>{text.cancelBooking}</Button>
-        )}
+        ) : reservation.status !== 'cancelled' && <small>{text.liveFreeToCancel}</small>}
       </div>
     </Card>
   );
