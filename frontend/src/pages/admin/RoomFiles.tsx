@@ -16,40 +16,11 @@ import { apiRequest, useAdminData } from './adminApi';
 
 type RoomFilesProps = PageProps & {
   room: AdminRoom;
-  files?: RoomFile[];
   onBack?: () => void;
-  onUpload?: (
-    files: File[],
-    onProgress: (percent: number) => void,
-    signal: AbortSignal,
-  ) => void | Promise<void>;
-  onDelete?: (file: RoomFile) => void | Promise<void>;
 };
 
-function safeUrl(url?: string)
-{
-  if (!url) return undefined;
-  try {
-    const parsed = new URL(url, window.location.origin);
-    if (['https:', 'http:', 'blob:'].includes(parsed.protocol)) return parsed.href;
-    return undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export default function RoomFiles(properties: RoomFilesProps)
-{
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    room,
-    files,
-    onBack,
-    onUpload,
-    onDelete,
-    ...page
-  } = properties;
+export default function RoomFiles(properties: RoomFilesProps) {
+  const { language: providedLanguage, onLanguageChange, room, onBack, ...page } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = roomFilesText[language];
   const [selected, setSelected] = useState<File[]>([]);
@@ -59,10 +30,8 @@ export default function RoomFiles(properties: RoomFilesProps)
   const controller = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const api = useAdminData<RoomFile[]>(files === undefined ? `rooms/${room.id}/files` : '');
-  const rows = files ?? (api.data ?? []).map((file) => ({
-    ...file, url: `/campus-api/rooms/${room.id}/files/${file.id}`,
-  }));
+  const api = useAdminData<RoomFile[]>(`rooms/${room.id}/files`);
+  const rows = api.data ?? [];
   useEffect(() => () => controller.current?.abort(), []);
 
   function uploadFile(file: File, signal: AbortSignal): Promise<void> {
@@ -70,7 +39,7 @@ export default function RoomFiles(properties: RoomFilesProps)
       const request = new XMLHttpRequest();
       request.open('POST', `/campus-api/rooms/${room.id}/files`);
       request.upload.onprogress = (event) => {
-        if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100));
+        if (event.lengthComputable) setProgress(Math.round((event.loaded / event.total) * 100));
       };
       request.onload = () => {
         if (request.status >= 200 && request.status < 300) resolve();
@@ -87,8 +56,7 @@ export default function RoomFiles(properties: RoomFilesProps)
     });
   }
 
-  async function upload()
-  {
+  async function upload() {
     if (busy || selected.length === 0) return;
     const uploadController = new AbortController();
     controller.current = uploadController;
@@ -96,8 +64,7 @@ export default function RoomFiles(properties: RoomFilesProps)
     setActionError('');
     setProgress(0);
     try {
-      if (onUpload) await onUpload(selected, setProgress, uploadController.signal);
-      else await uploadFile(selected[0], uploadController.signal);
+      await uploadFile(selected[0], uploadController.signal);
       if (!uploadController.signal.aborted) {
         setSelected([]);
         setInputKey((value) => value + 1);
@@ -112,14 +79,12 @@ export default function RoomFiles(properties: RoomFilesProps)
     }
   }
 
-  async function remove()
-  {
+  async function remove() {
     if (busy || !deleting) return;
     setBusy(true);
     setActionError('');
     try {
-      if (onDelete) await onDelete(deleting);
-      else await apiRequest(`rooms/${room.id}/files/${deleting.id}`, { method: 'DELETE' });
+      await apiRequest(`rooms/${room.id}/files/${deleting.id}`, { method: 'DELETE' });
       api.reload();
       setDeleting(null);
     } catch {
@@ -133,7 +98,6 @@ export default function RoomFiles(properties: RoomFilesProps)
     <AdminLayout
       activePage="rooms"
       {...page}
-      preview={false}
       loading={page.loading || api.loading}
       error={page.error || api.error}
       onRetry={api.reload}
@@ -211,21 +175,15 @@ export default function RoomFiles(properties: RoomFilesProps)
                 header: text.actions,
                 render: (file) => (
                   <div className="d-flex flex-wrap gap-2">
-                    {safeUrl(file.url) && (
-                      <a
-                        className="btn btn-outline-secondary"
-                        href={safeUrl(file.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {text.previewFile}
-                      </a>
-                    )}
-                    <Button
-                      variant="danger"
-                      disabled={busy}
-                      onClick={() => setDeleting(file)}
+                    <a
+                      className="btn btn-outline-secondary"
+                      href={`/campus-api/rooms/${room.id}/files/${file.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
+                      {text.previewFile}
+                    </a>
+                    <Button variant="danger" disabled={busy} onClick={() => setDeleting(file)}>
                       {text.delete}
                     </Button>
                   </div>

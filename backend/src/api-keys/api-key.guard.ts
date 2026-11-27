@@ -34,7 +34,7 @@ export class ApiKeyGuard implements CanActivate {
     );
     request.apiKey = metadata.id;
     const response = context.switchToHttp().getResponse<Response>();
-    const rateLimit = this.rateLimitService.consume(metadata.id);
+    const rateLimit = await this.rateLimitService.consume(metadata.id);
     response.setHeader('X-RateLimit-Limit', rateLimit.limit);
     response.setHeader('X-RateLimit-Remaining', rateLimit.remaining);
     response.setHeader('Retry-After', rateLimit.retryAfterSeconds);

@@ -1,3 +1,4 @@
+import { NotificationsService } from "../notifications/notifications.service.js";
 import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
@@ -28,6 +29,7 @@ export class RoomTransferService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: CampusChanges,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async importRooms(payload: unknown, file?: Express.Multer.File) {
@@ -112,7 +114,7 @@ export class RoomTransferService {
         equipment,
       }))
       .sort((a, b) => a.id.localeCompare(b.id));
-    const rooms = await this.prisma.$transaction(
+    const batch = await this.prisma.$transaction(
       async (tx) => {
         const result = [];
         for (const { id, ...data } of prepared) {
@@ -124,10 +126,22 @@ export class RoomTransferService {
             }),
           );
         }
-        return result;
+        const recipients = await this.notifications.notifyAdmins(
+          tx,
+          "Rooms imported",
+          `${result.length} room records were imported.`,
+          {
+            type: "rooms.imported",
+            targetType: "room",
+            data: { imported: result.length },
+          },
+        );
+        return { rooms: result, recipients };
       },
       { maxWait: 10_000, timeout: 15_000 },
     );
+    const { rooms, recipients } = batch;
+    this.notifications.publishFor(recipients);
     for (const room of rooms)
       this.events.publish({ kind: "room.changed", roomId: room.id });
     return { imported: rooms.length, rooms };

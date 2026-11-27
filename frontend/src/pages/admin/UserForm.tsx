@@ -8,22 +8,19 @@ import { apiRequest } from './adminApi';
 
 type UserFormProps = PageProps & {
   user?: AdminUser;
+  currentUserId?: string;
   onBack?: () => void;
   onActivity?: () => void;
-  onSave?: (values: UserInput) => void | Promise<void>;
-  onDelete?: (id: string) => void | Promise<void>;
 };
 
-export default function UserForm(properties: UserFormProps = {})
-{
+export default function UserForm(properties: UserFormProps = {}) {
   const {
     language: providedLanguage,
     onLanguageChange,
     user,
+    currentUserId,
     onBack,
     onActivity,
-    onSave,
-    onDelete,
     ...page
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
@@ -32,45 +29,40 @@ export default function UserForm(properties: UserFormProps = {})
     name: user?.name ?? '',
     email: user?.email ?? '',
     role: user?.role ?? 'student',
-    status: user?.status ?? 'pending',
     password: '',
   });
-  const [confirmation, setConfirmation] = useState<'save' | 'delete' | null>(null);
+  const [confirmation, setConfirmation] = useState<
+    'save' | 'delete' | 'suspend' | 'reactivate' | null
+  >(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const accessChanged = user
-    ? values.role !== user.role || values.status !== user.status
-    : values.role === 'admin';
-  const valid = Boolean(values.name.trim() && values.email.trim() && (user || (values.password ?? '').length >= 8));
-  const statusOptions = user ? {
-    pending: ['pending', 'approved', 'rejected'],
-    approved: ['approved', 'suspended'],
-    suspended: ['suspended', 'approved'],
-    rejected: ['rejected'],
-  } as const : undefined;
-  const availableStatuses = user && statusOptions ? statusOptions[user.status] : ['pending'] as const;
+  const ownAccount = Boolean(user && user.id === currentUserId);
+  const accessChanged = user ? values.role !== user.role : values.role === 'admin';
+  const password = values.password ?? '';
+  const passwordBytes = new TextEncoder().encode(password).length;
+  const validPassword =
+    passwordBytes >= 8 &&
+    passwordBytes <= 72 &&
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/.test(password);
+  const valid = Boolean(
+    values.name.trim() && values.email.trim() && ((user && !password) || validPassword),
+  );
 
-  async function save()
-  {
+  async function save() {
     if (busy || !valid) return;
     setBusy(true);
     setActionError('');
     try {
-      if (onSave) await onSave(values);
-      else {
-        const body = {
-          name: values.name.trim(), email: values.email.trim(), role: values.role.toUpperCase(),
-          ...(values.password ? { password: values.password } : {}),
-        };
-        await apiRequest(user ? `admin/users/${user.id}` : 'admin/users', {
-          method: user ? 'PATCH' : 'POST', body: JSON.stringify(body),
-        });
-        if (user && values.status !== user.status) {
-          const action = values.status === 'approved' && user.status === 'suspended' ? 'reactivate'
-            : values.status === 'approved' ? 'approve' : values.status === 'rejected' ? 'reject' : 'suspend';
-          await apiRequest(`admin/users/${user.id}/${action}`, { method: 'PATCH' });
-        }
-      }
+      const body = {
+        name: values.name.trim(),
+        email: values.email.trim(),
+        role: values.role.toUpperCase(),
+        ...(password ? { password } : {}),
+      };
+      await apiRequest(user ? `admin/users/${user.id}` : 'admin/users', {
+        method: user ? 'PATCH' : 'POST',
+        body: JSON.stringify(body),
+      });
       setConfirmation(null);
       onBack?.();
     } catch (error) {
@@ -80,19 +72,21 @@ export default function UserForm(properties: UserFormProps = {})
     }
   }
 
-  async function confirm()
-  {
+  async function confirm() {
     if (confirmation === 'save') {
       await save();
       return;
     }
     if (busy || !user) return;
-    if (confirmation !== 'delete') return;
+    if (!confirmation) return;
     setBusy(true);
     setActionError('');
     try {
-      if (onDelete) await onDelete(user.id);
-      else await apiRequest(`admin/users/${user.id}`, { method: 'DELETE' });
+      const path =
+        confirmation === 'delete'
+          ? `admin/users/${user.id}`
+          : `admin/users/${user.id}/${confirmation}`;
+      await apiRequest(path, { method: confirmation === 'delete' ? 'DELETE' : 'PATCH' });
       setConfirmation(null);
       onBack?.();
     } catch (error) {
@@ -104,6 +98,8 @@ export default function UserForm(properties: UserFormProps = {})
 
   let confirmationTitle = text.confirmChange;
   if (confirmation === 'delete') confirmationTitle = text.deleteUser;
+  if (confirmation === 'suspend') confirmationTitle = text.suspendAccount;
+  if (confirmation === 'reactivate') confirmationTitle = text.reactivateAccount;
 
   return (
     <AdminLayout
@@ -120,8 +116,7 @@ export default function UserForm(properties: UserFormProps = {})
           <Card>
             <h2 className="h5">{text.userDetails}</h2>
             <form
-              onSubmit={(event) =>
-              {
+              onSubmit={(event) => {
                 event.preventDefault();
                 if (accessChanged) {
                   setConfirmation('save');
@@ -157,6 +152,7 @@ export default function UserForm(properties: UserFormProps = {})
                 <div className="row g-3">
                   <div className="col-sm-6">
                     <Select
+                      disabled={ownAccount}
                       id="user-role"
                       label={text.role}
                       value={values.role}
@@ -169,20 +165,10 @@ export default function UserForm(properties: UserFormProps = {})
                     </Select>
                   </div>
                   <div className="col-sm-6">
-                    <Select
-                      id="user-status"
-                      label={text.status}
-                      value={values.status}
-                      onChange={(event) =>
-                        setValues({ ...values, status: event.target.value as UserInput['status'] })
-                      }
-                    >
-                      {availableStatuses.map((status) => (
-                        <option key={status} value={status}>
-                          {text[status]}
-                        </option>
-                      ))}
-                    </Select>
+                    <p className="form-label mb-0">{text.status}</p>
+                    <p className="form-control-plaintext mb-0">
+                      {text[user?.status ?? 'approved']}
+                    </p>
                   </div>
                 </div>
                 <Input
@@ -190,8 +176,8 @@ export default function UserForm(properties: UserFormProps = {})
                   label={text.password}
                   type="password"
                   required={!user}
-                  minLength={8}
                   maxLength={72}
+                  error={password && !validPassword ? text.passwordHint : undefined}
                   autoComplete="new-password"
                   hint={user ? text.passwordOptional : text.passwordHint}
                   value={values.password}
@@ -222,29 +208,35 @@ export default function UserForm(properties: UserFormProps = {})
                 >
                   {text.viewActivity}
                 </Button>
-                {user.status !== 'suspended' && (
+                {!ownAccount && user.status === 'approved' && (
                   <Button
                     variant="outline-secondary"
                     disabled={busy}
-                    onClick={() =>
-                    {
-                      setValues({ ...values, status: 'suspended' });
-                          setConfirmation('save');
+                    onClick={() => {
+                      setConfirmation('suspend');
                     }}
                   >
                     {text.suspendAccount}
                   </Button>
                 )}
-                <Button
-                  variant="danger"
-                  disabled={busy}
-                  onClick={() =>
-                  {
-                      setConfirmation('delete');
-                  }}
-                >
-                  {text.deleteUser}
-                </Button>
+                {!ownAccount && user.status === 'suspended' && (
+                  <Button
+                    variant="outline-secondary"
+                    disabled={busy}
+                    onClick={() => setConfirmation('reactivate')}
+                  >
+                    {text.reactivateAccount}
+                  </Button>
+                )}
+                {!ownAccount && (
+                  <Button
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => setConfirmation('delete')}
+                  >
+                    {text.deleteUser}
+                  </Button>
+                )}
               </div>
             ) : (
               <p className="mb-0">{text.accountHint}</p>
@@ -263,6 +255,8 @@ export default function UserForm(properties: UserFormProps = {})
         closeLabel={text.close}
       >
         <p>{user?.name}</p>
+        {confirmation === 'delete' && <p>{text.deleteHint}</p>}
+        {confirmation === 'suspend' && <p>{text.suspendHint}</p>}
         {actionError && (
           <Alert variant="danger" role="alert">
             {actionError}

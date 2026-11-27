@@ -1,26 +1,23 @@
+import { useNavigate } from 'react-router';
 import { useState } from 'react';
 import { Button, EmptyState } from '../../components';
-import { notificationsText } from '../../i18n/admin/notifications';
+import { notificationsText, notificationTitles } from '../../i18n/admin/notifications';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { formatDate } from './adminHelpers';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminNotification } from './adminData';
 
-type NotificationsProps = PageProps & { notifications?: AdminNotification[] };
-
 export default function Notifications({
-  notifications,
   language: providedLanguage,
   onLanguageChange,
   ...page
-}: NotificationsProps = {}) {
+}: PageProps = {}) {
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = notificationsText[language];
-  const api = useAdminData<{ notifications: AdminNotification[] }>(
-    notifications === undefined ? 'notifications' : '',
-  );
-  const source = notifications ?? api.data?.notifications ?? [];
+  const navigate = useNavigate();
+  const api = useAdminData<{ notifications: AdminNotification[] }>('notifications');
+  const source = api.data?.notifications ?? [];
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -60,6 +57,51 @@ export default function Notifications({
     }
   }
 
+  function target(item: AdminNotification) {
+    if (item.type === 'user.deleted') return '/admin/users';
+    if (item.type === 'application.created') return '/admin/applications';
+    if (item.targetType === 'user' && item.targetId) return `/admin/users/${item.targetId}/edit`;
+    if (item.targetType === 'booking' && item.targetId)
+      return `/admin/reservations?bookingId=${encodeURIComponent(item.targetId)}`;
+    if (item.targetType === 'room') {
+      if (!item.targetId) return '/admin/rooms';
+      return `/admin/rooms/${item.targetId}/${item.type?.startsWith('room-file.') ? 'files' : 'edit'}`;
+    }
+    if (item.targetType === 'api-key') return '/admin/apiAccess';
+    return '';
+  }
+
+  function title(item: AdminNotification) {
+    const type = item.type?.replace(/^user\./, 'account.');
+    return type ? notificationTitles[language][type] || item.title : item.title;
+  }
+
+  function description(item: AdminNotification) {
+    if (!item.type) return item.message;
+    const data = item.data;
+    const details = [data?.userName, data?.roomName, data?.fileName, data?.keyName]
+      .filter(Boolean)
+      .join(' · ');
+    const reason = data?.reason ? notificationTitles[language][data.reason] : '';
+    return [details, reason].filter(Boolean).join(' · ') || text.openDetails;
+  }
+
+  async function open(item: AdminNotification) {
+    const path = target(item);
+    if (busy || !path) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      if (!item.isRead) await apiRequest(`notifications/${item.id}/read`, { method: 'PATCH' });
+      navigate(path);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
+    } finally {
+      api.reload();
+      setBusy(false);
+    }
+  }
+
   return (
     <AdminLayout
       {...page}
@@ -68,7 +110,6 @@ export default function Notifications({
       onLanguageChange={setLanguage}
       title={text.notifications}
       description={text.notificationsDescription}
-      preview={false}
       loading={api.loading}
       error={api.error}
       onRetry={api.reload}
@@ -114,12 +155,21 @@ export default function Notifications({
               <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
                 <div>
                   <h2 className="h6">
-                    {!item.isRead && (
-                      <span className="visually-hidden">{text.unread}: </span>
+                    {!item.isRead && <span className="visually-hidden">{text.unread}: </span>}
+                    {target(item) ? (
+                      <button
+                        type="button"
+                        className="btn btn-link text-reset fw-semibold p-0"
+                        disabled={busy}
+                        onClick={() => open(item)}
+                      >
+                        {title(item)}
+                      </button>
+                    ) : (
+                      title(item)
                     )}
-                    {item.title}
                   </h2>
-                  <p className="small text-secondary mb-1">{item.message}</p>
+                  <p className="small text-secondary mb-1">{description(item)}</p>
                   <time className="small text-secondary" dateTime={item.createdAt}>
                     {formatDate(item.createdAt, language)}
                   </time>

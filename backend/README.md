@@ -21,9 +21,7 @@
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
 ## Project setup
 
@@ -42,12 +40,8 @@ the missing credential is not silently ignored. Keep the password out of source
 control and remove the bootstrap credentials from the environment after the
 first admin has been created.
 
-In development mode (`NODE_ENV=development`), backend startup also adds three
-approved demo student accounts, two demo rooms, and sample bookings from the
-last 30 days so the analytics page has data to display. These demo accounts use
-random, unrecoverable password hashes and are intended only as analytics data;
-they do not have shared login credentials. Their sample bookings are refreshed
-on each development startup. Other users and bookings are left in place.
+The backend does not create demo users, rooms, or bookings during startup.
+Analytics remains empty until real bookings are created.
 
 ## Reverse proxy and login limits
 
@@ -59,8 +53,23 @@ inaccessible to untrusted direct clients when trusting forwarded IP headers.
 Failed login attempts are counted per email and client IP. Five failures are
 allowed in a 15-minute window; the next attempt returns `429
 RATE_LIMIT_EXCEEDED`. Configure `LOGIN_FAILED_ATTEMPT_LIMIT` and
-`LOGIN_FAILED_ATTEMPT_WINDOW_MS` as needed. Counters are process-local, so a
-multi-instance deployment needs a shared store for a global limit.
+`LOGIN_FAILED_ATTEMPT_WINDOW_MS` as needed. Login and public API counters are
+stored in PostgreSQL, so backend instances share the same limits.
+
+`compose.yaml` is the development stack. It binds the backend and PostgreSQL
+ports to loopback and serves the frontend through Caddy. For domain-based
+deployment, use `compose.prod.yaml`, set `APP_DOMAIN`, use strong database
+credentials, and set `FRONTEND_ORIGIN` to `https://<APP_DOMAIN>`. That stack
+publishes only Caddy; the backend and database stay on Docker networks. Caddy
+needs ports 80 and 443 for certificate issuance and renewal. Back up PostgreSQL
+and the Caddy `/data` volume.
+
+Authenticated browser write requests in production require an `Origin` (or
+`Referer`) matching `FRONTEND_ORIGIN`. Security headers are set globally.
+Sensitive user, room, API-key, and booking changes are stored in `AuditLog`
+within the operation transaction and can be read by admins at
+`GET /admin/audit-logs`. Uploads are limited to 25 files and 100 MiB per room.
+Expired sessions and rate-limit rows are periodically cleaned up.
 
 ## Compile and run the project
 

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert, AppLayout, Avatar, Button, Card, Spinner, ThemeToggle } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
@@ -23,7 +23,6 @@ export type PageProps = {
   pendingApplications?: number;
   loading?: boolean;
   error?: string;
-  preview?: boolean;
   onRetry?: () => void;
 };
 
@@ -39,8 +38,7 @@ type AdminLayoutProps = PageProps & {
   children: ReactNode;
 };
 
-export default function AdminLayout(properties: AdminLayoutProps)
-{
+export default function AdminLayout(properties: AdminLayoutProps) {
   const {
     activePage,
     language = 'en',
@@ -53,7 +51,6 @@ export default function AdminLayout(properties: AdminLayoutProps)
     loading = false,
     error,
     actionError,
-    preview = false,
     loadingLabel,
     errorTitle,
     note,
@@ -62,6 +59,10 @@ export default function AdminLayout(properties: AdminLayoutProps)
 
   const text = adminLayoutText[language];
   const navigate = useNavigate();
+  useEffect(() => {
+    document.title = `${title} | BookIt`;
+    return () => { document.title = 'BookIt'; };
+  }, [title]);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   async function logout() {
@@ -80,6 +81,18 @@ export default function AdminLayout(properties: AdminLayoutProps)
     if (value === '401') return text.loginRequired;
     if (value === '403') return text.accessDenied;
     if (value === '404') return text.notFound;
+    if (value === 'UNAUTHENTICATED') return text.loginRequired;
+    if (value === 'FORBIDDEN') return text.accessDenied;
+    if (value === 'NOT_FOUND') return text.notFound;
+    if (value === 'ACTIVE_BOOKING_EXISTS') return text.activeBooking;
+    if (value === 'STUDENT_IDENTITY_REQUIRED') return text.studentIdentity;
+    if (value === 'ACCOUNT_STATUS_CONFLICT' || value === 'CONFLICT' || value === '409')
+      return text.conflict;
+    if (value === 'EMAIL_ALREADY_EXISTS') return text.duplicateEmail;
+    if (value === 'RATE_LIMIT_EXCEEDED') return text.rateLimit;
+    if (value === 'API_KEY_INVALID') return text.invalidKey;
+    if (value === 'INTERNAL_SERVER_ERROR' || value === 'Failed to fetch' || value === 'network')
+      return text.loadError;
     if (/^5\d\d$/.test(value)) return text.loadError;
     return value;
   }
@@ -87,27 +100,11 @@ export default function AdminLayout(properties: AdminLayoutProps)
   let direction: 'ltr' | 'rtl' = 'ltr';
   if (language === 'ar') direction = 'rtl';
 
-  let connection = text.timezone;
-  if (preview) connection = text.previewStatus;
-
   let currentLoadingLabel = loadingLabel;
   if (currentLoadingLabel === undefined) currentLoadingLabel = text.loading;
 
   let currentErrorTitle = errorTitle;
   if (currentErrorTitle === undefined) currentErrorTitle = text.loadError;
-
-  let pageNote = note;
-  if (pageNote === undefined || pageNote === null) {
-    pageNote = null;
-    if (preview) {
-      pageNote = (
-        <p className="preview-note">
-          <strong>{text.preview}</strong>
-          {text.previewHint}
-        </p>
-      );
-    }
-  }
 
   const navigation: (NavigationItem & { id: AdminSection })[] = [
     {
@@ -195,7 +192,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
           </Alert>
         )}
         {children}
-        {pageNote}
+        {note}
       </>
     );
   }
@@ -211,7 +208,7 @@ export default function AdminLayout(properties: AdminLayoutProps)
         workspace: text.workspace,
         footer: text.footer,
         tools: text.tools,
-        connection,
+        connection: text.timezone,
       }}
       headerActions={
         <>
@@ -235,7 +232,13 @@ export default function AdminLayout(properties: AdminLayoutProps)
             <Avatar name="Admin" size={32} />
             <span>{text.administrator}</span>
           </div>
-          <Button variant="outline-secondary" loading={loggingOut} onClick={logout} title={text.logout} aria-label={text.logout}>
+          <Button
+            variant="outline-secondary"
+            loading={loggingOut}
+            onClick={logout}
+            title={text.logout}
+            aria-label={text.logout}
+          >
             <i className="bi bi-box-arrow-right" aria-hidden="true" />
             <span className="d-none d-sm-inline">{text.logout}</span>
           </Button>
@@ -256,7 +259,11 @@ export default function AdminLayout(properties: AdminLayoutProps)
             )}
           </div>
         </header>
-        {logoutError && <Alert variant="danger" role="alert">{logoutError}</Alert>}
+        {logoutError && (
+          <Alert variant="danger" role="alert">
+            {logoutError}
+          </Alert>
+        )}
         {pageContent}
       </section>
     </AppLayout>

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
 import { overviewText } from '../../i18n/admin/overview';
 import { locales } from '../../i18n/languages';
@@ -6,13 +5,11 @@ import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { dateKey, campusMidnight as midnight } from './adminHelpers';
 import type { OverviewData } from './adminData';
+import { apiRequest, useAdminData } from './adminApi';
 
 const timezone = 'Africa/Casablanca';
 
-export type { OverviewData } from './adminData';
-
 type OverviewProps = PageProps & {
-  data?: OverviewData;
   onReviewRequests?: () => void;
 };
 
@@ -26,17 +23,11 @@ type Booking = {
   room: { name: string };
 };
 
-async function getJson(path: string) {
-  const response = await fetch(`/campus-api/${path}`);
-  if (!response.ok) throw new Error(String(response.status));
-  return response.json();
-}
-
-async function loadOverview(): Promise<OverviewData> {
+async function loadOverview(_path: string, options: RequestInit = {}): Promise<OverviewData> {
   const now = new Date();
   const today = dateKey(now.toISOString());
   const monday = new Date(`${today}T12:00:00Z`);
-  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
 
   const days = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(monday);
@@ -51,10 +42,10 @@ async function loadOverview(): Promise<OverviewData> {
   });
 
   const [roomData, userData, reportData, bookingData] = await Promise.all([
-    getJson('rooms'),
-    getJson('admin/users'),
-    getJson(`analytics/campus?${query}`),
-    getJson('bookings?period=upcoming&status=confirmed&pageSize=5'),
+    apiRequest('rooms', options),
+    apiRequest('admin/users', options),
+    apiRequest(`analytics/campus?${query}`, options),
+    apiRequest('bookings?period=upcoming&status=confirmed&pageSize=5', options),
   ]);
   const rooms: Room[] = roomData;
   const users: User[] = userData.users;
@@ -86,49 +77,17 @@ async function loadOverview(): Promise<OverviewData> {
   };
 }
 
-export default function Overview(properties: OverviewProps = {})
-{
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    data,
-    onReviewRequests,
-    ...page
-  } = properties;
+export default function Overview(properties: OverviewProps = {}) {
+  const { language: providedLanguage, onLanguageChange, onReviewRequests, ...page } = properties;
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = overviewText[language];
-  const [liveData, setLiveData] = useState<OverviewData>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [reload, setReload] = useState(0);
-  const summary = data ?? liveData;
-  const preview = page.preview ?? false;
-
-  useEffect(() => {
-    if (data !== undefined) return;
-    let active = true;
-
-    async function load() {
-      setLoading(true);
-      setError('');
-      try {
-        const result = await loadOverview();
-        if (active) setLiveData(result);
-      } catch (error) {
-        if (active) setError(error instanceof Error ? error.message : 'network');
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    load();
-    return () => { active = false; };
-  }, [data, reload]);
+  const api = useAdminData<OverviewData>('analytics/campus', loadOverview);
+  const summary = api.data;
 
   let errorMessage = text.loadError;
-  if (error === '401') errorMessage = text.loginRequired;
-  if (error === '403') errorMessage = text.accessDenied;
+  if (api.error === '401') errorMessage = text.loginRequired;
+  if (api.error === '403') errorMessage = text.accessDenied;
 
   if (!summary) {
     return (
@@ -138,12 +97,11 @@ export default function Overview(properties: OverviewProps = {})
         language={language}
         onLanguageChange={setLanguage}
         title={text.pageTitle}
-        preview={false}
-        loading={loading}
+        loading={api.loading}
         loadingLabel={text.loading}
-        error={error ? errorMessage : undefined}
+        error={api.error ? errorMessage : undefined}
         errorTitle={text.errorTitle}
-        onRetry={() => setReload((value) => value + 1)}
+        onRetry={api.reload}
       >
         {null}
       </AdminLayout>
@@ -223,13 +181,6 @@ export default function Overview(properties: OverviewProps = {})
     bannerMessage = countText(text.pendingMessage, summary.pendingApplications);
   }
 
-  let noteTitle = text.updatedTitle;
-  let noteDescription = text.updatedDescription;
-  if (preview) {
-    noteTitle = text.previewTitle;
-    noteDescription = text.previewDescription;
-  }
-
   return (
     <AdminLayout
       {...page}
@@ -239,13 +190,12 @@ export default function Overview(properties: OverviewProps = {})
       pendingApplications={summary.pendingApplications}
       title={text.pageTitle}
       description={description}
-      preview={preview}
       loadingLabel={text.loading}
       errorTitle={text.errorTitle}
       note={
-        <p className="preview-note">
-          <strong>{noteTitle}</strong>
-          {noteDescription}
+        <p className="small text-secondary mt-3">
+          <strong>{text.updatedTitle}</strong>
+          {text.updatedDescription}
         </p>
       }
     >
@@ -292,7 +242,6 @@ export default function Overview(properties: OverviewProps = {})
           <Card className="h-100">
             <BarChart
               title={text.activity}
-              badge={preview ? text.preview : undefined}
               emptyMessage={text.noActivity}
               formatValue={(value) => number.format(value)}
               activeIndex={currentDayIndex < 0 ? undefined : currentDayIndex}

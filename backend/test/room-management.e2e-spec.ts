@@ -92,9 +92,9 @@ describe("M4 room management and data transfers", () => {
         .set("Cookie", admin.cookie)
         .send([{ ...roomData, id: roomId }])
         .expect(201);
-      expect(receive.mock.calls).toEqual(
-        Array(3).fill([{ kind: "room.changed", roomId }]),
-      );
+      expect(
+        receive.mock.calls.filter(([event]) => event.kind === "room.changed"),
+      ).toEqual(Array(3).fill([{ kind: "room.changed", roomId }]));
     } finally {
       subscription.unsubscribe();
     }

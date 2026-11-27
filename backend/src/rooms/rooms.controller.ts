@@ -106,8 +106,8 @@ export class RoomsController {
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
-  create(@Body() dto: CreateRoomDto) {
-    return this.rooms.create(dto);
+  create(@Body() dto: CreateRoomDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.rooms.create(dto, actor.id);
   }
 
   @Get(":id/availability")
@@ -133,8 +133,8 @@ export class RoomsController {
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
-  update(@Param("id") id: string, @Body() dto: UpdateRoomDto) {
-    return this.rooms.update(id, dto);
+  update(@Param("id") id: string, @Body() dto: UpdateRoomDto, @CurrentUser() actor: AuthenticatedUser) {
+    return this.rooms.update(id, dto, actor.id);
   }
 
   @Delete(":id")
@@ -143,7 +143,7 @@ export class RoomsController {
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
-  deactivate(@Param("id") id: string) {
-    return this.rooms.update(id, { active: false });
+  deactivate(@Param("id") id: string, @CurrentUser() actor: AuthenticatedUser) {
+    return this.rooms.update(id, { active: false }, actor.id);
   }
 }

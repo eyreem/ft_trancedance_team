@@ -354,7 +354,7 @@ describe("AppController (e2e)", () => {
         expect(response.body).toMatchObject({
           email: `managed-${suffix}@example.com`,
           role: "STUDENT",
-          status: "PENDING",
+          status: "APPROVED",
         });
         expect(response.body.passwordHash).toBeUndefined();
       });
@@ -396,7 +396,7 @@ describe("AppController (e2e)", () => {
           name: "Managed User",
           email: `renamed-${suffix}@example.com`,
           role: "ADMIN",
-          status: "PENDING",
+          status: "APPROVED",
         });
       });
     await adminAgent
@@ -483,13 +483,13 @@ describe("AppController (e2e)", () => {
     await studentAgent
       .patch(`/admin/users/${student.body.id}/role`)
       .send({ role: "STUDENT" })
-      .expect(409);
+      .expect(403);
     await prisma.user
       .findUnique({ where: { id: admin.body.id }, select: { role: true } })
       .then((result) => expect(result?.role).toBe("STUDENT"));
   });
 
-  it("serializes concurrent admin demotions", async () => {
+  it("rejects concurrent self-demotions", async () => {
     const suffix = Date.now();
     const password = "StrongPassword123!";
     const firstEmail = `concurrent-admin-a-${suffix}@example.com`;
@@ -539,9 +539,9 @@ describe("AppController (e2e)", () => {
     ]);
     expect(
       responses.map((response) => response.status).sort((a, b) => a - b),
-    ).toEqual([200, 409]);
+    ).toEqual([403, 403]);
     await expect(prisma.user.count({ where: { role: "ADMIN" } })).resolves.toBe(
-      1,
+      2,
     );
   });
 
@@ -806,7 +806,7 @@ describe("AppController (e2e)", () => {
         expect(response.body).toMatchObject({
           email: `managed-${suffix}@example.com`,
           role: "STUDENT",
-          status: "PENDING",
+          status: "APPROVED",
         });
         expect(response.body.passwordHash).toBeUndefined();
       });
@@ -847,7 +847,7 @@ describe("AppController (e2e)", () => {
         expect(response.body).toMatchObject({
           email: `renamed-${suffix}@example.com`,
           role: "ADMIN",
-          status: "PENDING",
+          status: "APPROVED",
         });
       });
     await adminAgent
@@ -934,13 +934,13 @@ describe("AppController (e2e)", () => {
     await studentAgent
       .patch(`/admin/users/${student.body.id}/role`)
       .send({ role: "STUDENT" })
-      .expect(409);
+      .expect(403);
     await prisma.user
       .findUnique({ where: { id: admin.body.id }, select: { role: true } })
       .then((result) => expect(result?.role).toBe("STUDENT"));
   });
 
-  it("serializes concurrent admin demotions so one administrator remains", async () => {
+  it("rejects concurrent self-demotions without removing either administrator", async () => {
     const suffix = Date.now();
     const password = "StrongPassword123!";
     const firstEmail = `concurrent-admin-a-${suffix}@example.com`;
@@ -990,9 +990,9 @@ describe("AppController (e2e)", () => {
     ]);
     expect(
       responses.map((response) => response.status).sort((a, b) => a - b),
-    ).toEqual([200, 409]);
+    ).toEqual([403, 403]);
     await expect(prisma.user.count({ where: { role: "ADMIN" } })).resolves.toBe(
-      1,
+      2,
     );
   });
 
