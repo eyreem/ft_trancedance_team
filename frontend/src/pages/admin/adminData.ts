@@ -38,7 +38,7 @@ export type OverviewData = {
 };
 
 export type RoomInput = Omit<AdminRoom, 'id'>;
-export type UserInput = Pick<AdminUser, 'name' | 'email' | 'role' | 'status'> & { password?: string };
+export type UserInput = Pick<AdminUser, 'name' | 'email' | 'role'> & { password?: string };
 export type RoomFile = {
   id: string;
   roomId: string;
@@ -47,20 +47,23 @@ export type RoomFile = {
   size: number;
   url?: string;
 };
-export type DisableRoomDecision = {
-  active: boolean;
-};
-export type ApiScope = 'rooms:read' | 'rooms:write' | 'bookings:read' | 'bookings:write' | 'analytics:read' | 'users:read' | 'notifications:read';
+export type ApiScope =
+  | 'rooms:read'
+  | 'rooms:write'
+  | 'bookings:read'
+  | 'bookings:write'
+  | 'analytics:read'
+  | 'users:read'
+  | 'notifications:read';
 export type ApiKey = {
   id: string;
   name: string;
   scopes: ApiScope[];
+  userId?: string | null;
   expiresAt: string | null;
   lastUsedAt: string | null;
   revokedAt: string | null;
 };
-export type ApiKeyInput = { name: string; scopes: ApiScope[]; expiresAt: string };
-export type CreatedApiKey = { record: ApiKey; secret: string };
 
 export type Reservation = {
   id: string;
@@ -73,6 +76,16 @@ export type Reservation = {
   status: 'confirmed' | 'cancelled' | 'completed';
 };
 export type AdminNotification = {
+  type?: string | null;
+  targetType?: 'user' | 'booking' | 'room' | 'api-key' | null;
+  targetId?: string | null;
+  data?: {
+    userName?: string;
+    roomName?: string;
+    fileName?: string;
+    keyName?: string;
+    reason?: string;
+  };
   id: string;
   title: string;
   message: string;

@@ -8,26 +8,16 @@ import type { AdminRoom, RoomInput } from './adminData';
 import { apiRequest, useAdminData, exportRooms } from './adminApi';
 
 type ImportExportProps = PageProps & {
-  rooms?: AdminRoom[];
-  onImport?: (rooms: RoomInput[]) => void | Promise<void>;
   onViewRooms?: () => void;
 };
 
-export default function ImportExport(properties: ImportExportProps = {})
-{
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    rooms,
-    onImport,
-    onViewRooms,
-    ...page
-  } = properties;
+export default function ImportExport(properties: ImportExportProps = {}) {
+  const { language: providedLanguage, onLanguageChange, onViewRooms, ...page } = properties;
 
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = importExportText[language];
-  const api = useAdminData<AdminRoom[]>(rooms === undefined ? 'rooms' : '');
-  const source = rooms ?? api.data ?? [];
+  const api = useAdminData<AdminRoom[]>('rooms');
+  const source = api.data ?? [];
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<CheckedRoom[]>([]);
   const [error, setError] = useState<
@@ -42,8 +32,7 @@ export default function ImportExport(properties: ImportExportProps = {})
   const headers = ['name', 'capacity', 'type', 'location'];
 
   // Validation is local: POST /rooms/import saves data, so it is not a validate-only API.
-  async function validate()
-  {
+  async function validate() {
     if (!file || reading) return;
     setError('');
     setSuccess(false);
@@ -75,8 +64,7 @@ export default function ImportExport(properties: ImportExportProps = {})
     }
   }
 
-  async function importRooms()
-  {
+  async function importRooms() {
     if (busy || !valid) return;
     const existingNames = new Set(source.map((room) => room.name.trim().toLowerCase()));
     if (rows.some((row) => existingNames.has(row.name.toLowerCase()))) {
@@ -90,8 +78,7 @@ export default function ImportExport(properties: ImportExportProps = {})
     setBusy(true);
     setActionError('');
     try {
-      if (onImport) await onImport(values);
-      else await apiRequest('rooms/import', { method: 'POST', body: JSON.stringify({ rooms: values }) });
+      await apiRequest('rooms/import', { method: 'POST', body: JSON.stringify({ rooms: values }) });
       api.reload();
       setImportedCount(values.length);
       setSuccess(true);
@@ -107,13 +94,16 @@ export default function ImportExport(properties: ImportExportProps = {})
     if (busy) return;
     setBusy(true);
     setActionError('');
-    try { await exportRooms(format); }
-    catch (error) { setActionError(error instanceof Error ? error.message : text.actionError); }
-    finally { setBusy(false); }
+    try {
+      await exportRooms(format);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function exportErrors()
-  {
+  function exportErrors() {
     downloadCsv(
       'bookit-import-errors.csv',
       ['row', 'name', 'errors'],
@@ -139,7 +129,6 @@ export default function ImportExport(properties: ImportExportProps = {})
         onLanguageChange={setLanguage}
         title={text.importComplete}
         actionError={actionError}
-        preview={false}
       >
         <div className="text-center">
           <Card>
@@ -155,8 +144,7 @@ export default function ImportExport(properties: ImportExportProps = {})
               </Button>
               <Button
                 variant="outline-secondary"
-                onClick={() =>
-                {
+                onClick={() => {
                   setSuccess(false);
                   setFile(null);
                   setError('');
@@ -166,16 +154,10 @@ export default function ImportExport(properties: ImportExportProps = {})
               </Button>
             </div>
             <div className="d-flex justify-content-center gap-2 mt-4">
-              <Button
-                variant="outline-secondary"
-                onClick={() => exportData('csv')}
-              >
+              <Button variant="outline-secondary" onClick={() => exportData('csv')}>
                 {text.exportCsv}
               </Button>
-              <Button
-                variant="outline-secondary"
-                onClick={() => exportData('json')}
-              >
+              <Button variant="outline-secondary" onClick={() => exportData('json')}>
                 {text.exportJson}
               </Button>
             </div>
@@ -193,7 +175,6 @@ export default function ImportExport(properties: ImportExportProps = {})
       onLanguageChange={setLanguage}
       title={text.importExport}
       description={text.importDescription}
-      preview={false}
       loading={api.loading}
       error={api.error}
       onRetry={api.reload}
@@ -216,8 +197,7 @@ export default function ImportExport(properties: ImportExportProps = {})
             type: text.invalidFile,
             size: text.fileTooLarge.replace('{size}', new Intl.NumberFormat(language).format(1)),
           }}
-          onFilesChange={(files) =>
-          {
+          onFilesChange={(files) => {
             setFile(files[0] ?? null);
             setRows([]);
             setError('');

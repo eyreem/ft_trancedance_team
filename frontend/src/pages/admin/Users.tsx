@@ -7,7 +7,6 @@ import type { AdminUser } from './adminData';
 import { useAdminData, toAdminUser, type ApiUser } from './adminApi';
 
 type UsersProps = PageProps & {
-  users?: AdminUser[];
   onCreate?: () => void;
   onEdit?: (user: AdminUser) => void;
   onActivity?: (user: AdminUser) => void;
@@ -19,12 +18,10 @@ const statusColors = {
   suspended: 'danger',
 } as const;
 
-export default function Users(properties: UsersProps = {})
-{
+export default function Users(properties: UsersProps = {}) {
   const {
     language: providedLanguage,
     onLanguageChange,
-    users,
     onCreate,
     onEdit,
     onActivity,
@@ -39,11 +36,10 @@ export default function Users(properties: UsersProps = {})
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const searchText = query.trim().toLocaleLowerCase(language);
-  const api = useAdminData<{ users: ApiUser[] }>(users === undefined ? 'admin/users' : '');
-  const userList = users ?? api.data?.users.map(toAdminUser) ?? [];
+  const api = useAdminData<{ users: ApiUser[] }>('admin/users');
+  const userList = api.data?.users.map(toAdminUser) ?? [];
 
-  const filtered = userList.filter((user) =>
-  {
+  const filtered = userList.filter((user) => {
     const matchesStatus = status === '' || user.status === status;
     const matchesRole = role === '' || user.role === role;
     const userText = `${user.name} ${user.email}`.toLocaleLowerCase(language);
@@ -52,8 +48,7 @@ export default function Users(properties: UsersProps = {})
     return matchesStatus && matchesRole && matchesSearch;
   });
 
-  filtered.sort((firstUser, secondUser) =>
-  {
+  filtered.sort((firstUser, secondUser) => {
     if (sort === 'name') return firstUser.name.localeCompare(secondUser.name, language);
 
     return secondUser.createdAt.localeCompare(firstUser.createdAt);
@@ -70,8 +65,7 @@ export default function Users(properties: UsersProps = {})
     .replace('{to}', number.format(Math.min(currentPage * 5, filtered.length)))
     .replace('{count}', number.format(filtered.length));
 
-  function actions(user: AdminUser)
-  {
+  function actions(user: AdminUser) {
     return (
       <div className="d-flex flex-wrap gap-3">
         <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(user)}>
@@ -95,7 +89,6 @@ export default function Users(properties: UsersProps = {})
       onLanguageChange={setLanguage}
       title={text.users}
       description={text.usersDescription}
-      preview={false}
       loading={pageProps.loading || api.loading}
       error={pageProps.error || api.error}
       onRetry={api.reload}
@@ -115,8 +108,7 @@ export default function Users(properties: UsersProps = {})
               label={text.search}
               placeholder={text.searchHint}
               value={query}
-              onChange={(event) =>
-              {
+              onChange={(event) => {
                 setQuery(event.target.value);
                 setPage(1);
               }}
@@ -127,8 +119,7 @@ export default function Users(properties: UsersProps = {})
               id="users-status"
               label={text.status}
               value={status}
-              onChange={(event) =>
-              {
+              onChange={(event) => {
                 setStatus(event.target.value);
                 setPage(1);
               }}
@@ -146,8 +137,7 @@ export default function Users(properties: UsersProps = {})
               id="users-role"
               label={text.role}
               value={role}
-              onChange={(event) =>
-              {
+              onChange={(event) => {
                 setRole(event.target.value);
                 setPage(1);
               }}
@@ -208,8 +198,7 @@ export default function Users(properties: UsersProps = {})
           id="users-sort"
           label={text.sort}
           value={sort}
-          onChange={(event) =>
-          {
+          onChange={(event) => {
             setSort(event.target.value);
             setPage(1);
           }}

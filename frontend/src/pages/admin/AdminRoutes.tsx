@@ -19,14 +19,21 @@ import AdminLayout, { type AdminSection } from './AdminLayout';
 import { useLanguage } from '../../i18n/useLanguage';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 
-export default function AdminRoutes()
-{
+export default function AdminRoutes() {
   const navigate = useNavigate();
   const session = useAdminData<ApiUser>('auth/me');
-  if (session.error === '401') return <Navigate to="/#auth/login" replace />;
-  if (!session.loading && session.data?.role === 'STUDENT') return <Navigate to="/#rooms" replace />;
+  if (['401', 'UNAUTHENTICATED'].includes(session.error))
+    return <Navigate to="/#auth/login" replace />;
+  if (!session.loading && session.data?.role === 'STUDENT')
+    return <Navigate to="/#rooms" replace />;
   if (session.loading || session.error || session.data?.status !== 'APPROVED') {
-    return <AdminRequestStatus loading={session.loading} error={session.error || '403'} onRetry={session.reload} />;
+    return (
+      <AdminRequestStatus
+        loading={session.loading}
+        error={session.error || '403'}
+        onRetry={session.reload}
+      />
+    );
   }
 
   return (
@@ -49,8 +56,11 @@ export default function AdminRoutes()
           }
         />
         <Route path="users/new" element={<UserForm onBack={() => navigate('/admin/users')} />} />
-        <Route path="users/:userId/edit" element={<UserPage />} />
-        <Route path="users/:userId/activity" element={<UserPage activity />} />
+        <Route path="users/:userId/edit" element={<UserPage currentUserId={session.data.id} />} />
+        <Route
+          path="users/:userId/activity"
+          element={<UserPage activity currentUserId={session.data.id} />}
+        />
         <Route
           path="rooms"
           element={
@@ -81,35 +91,45 @@ export default function AdminRoutes()
   );
 }
 
-function UserPage({ activity = false }: { activity?: boolean })
-{
+function UserPage({
+  activity = false,
+  currentUserId,
+}: {
+  activity?: boolean;
+  currentUserId: string;
+}) {
   const { userId } = useParams();
   const navigate = useNavigate();
   const api = useAdminData<{ users: ApiUser[] }>('admin/users');
   const record = api.data?.users.find((item) => item.id === userId);
   if (api.loading || api.error || !record) {
-    return <AdminRequestStatus activePage="users" loading={api.loading} error={api.error || '404'} onRetry={api.reload} />;
+    return (
+      <AdminRequestStatus
+        activePage="users"
+        loading={api.loading}
+        error={api.error || '404'}
+        onRetry={api.reload}
+      />
+    );
   }
   const user = toAdminUser(record);
 
   if (activity) {
-    return (
-      <UserActivity key={user.id} user={user} onBack={() => navigate('/admin/users')} />
-    );
+    return <UserActivity key={user.id} user={user} onBack={() => navigate('/admin/users')} />;
   }
 
   return (
     <UserForm
       key={user.id}
       user={user}
+      currentUserId={currentUserId}
       onBack={() => navigate('/admin/users')}
       onActivity={() => navigate(`/admin/users/${user.id}/activity`)}
     />
   );
 }
 
-function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' })
-{
+function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' }) {
   const { roomId } = useParams();
   const navigate = useNavigate();
   const api = useAdminData<AdminRoom>(`rooms/${roomId}`);
@@ -117,7 +137,14 @@ function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' })
   const onBack = () => navigate('/admin/rooms');
 
   if (api.loading || api.error || !room) {
-    return <AdminRequestStatus activePage="rooms" loading={api.loading} error={api.error || '404'} onRetry={api.reload} />;
+    return (
+      <AdminRequestStatus
+        activePage="rooms"
+        loading={api.loading}
+        error={api.error || '404'}
+        onRetry={api.reload}
+      />
+    );
   }
 
   if (view === 'files') return <RoomFiles key={room.id} room={room} onBack={onBack} />;
@@ -135,15 +162,31 @@ function RoomPage({ view }: { view: 'edit' | 'files' | 'disable' })
   );
 }
 
-function AdminRequestStatus({ activePage = 'overview', loading, error, onRetry }: {
-  activePage?: AdminSection; loading: boolean; error: string; onRetry: () => void;
+function AdminRequestStatus({
+  activePage = 'overview',
+  loading,
+  error,
+  onRetry,
+}: {
+  activePage?: AdminSection;
+  loading: boolean;
+  error: string;
+  onRetry: () => void;
 }) {
   const { language, setLanguage } = useLanguage();
   const text = adminLayoutText[language];
-  const title = activePage === 'users' ? text.people : activePage === 'rooms' ? text.navRooms : text.overview;
+  const title =
+    activePage === 'users' ? text.people : activePage === 'rooms' ? text.navRooms : text.overview;
   return (
-    <AdminLayout activePage={activePage} title={title} language={language} onLanguageChange={setLanguage}
-      loading={loading} error={loading ? undefined : error} onRetry={onRetry}>
+    <AdminLayout
+      activePage={activePage}
+      title={title}
+      language={language}
+      onLanguageChange={setLanguage}
+      loading={loading}
+      error={loading ? undefined : error}
+      onRetry={onRetry}
+    >
       {null}
     </AdminLayout>
   );

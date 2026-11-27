@@ -1,8 +1,14 @@
 const en = {
-  passwordOptional: "Leave empty to keep the current password.",
-  passwordHint: "Use 8–72 UTF-8 bytes with uppercase, lowercase, a number and a special character.",
-  password: "Password",
-  accountHint: "New accounts start pending. Approve access after checking eligibility.",
+  reactivateAccount: 'Reactivate account',
+  deleteHint:
+    'A running booking must finish first. Future bookings will be cancelled and booking history will be kept.',
+  suspendHint: 'Future bookings will be cancelled and existing sessions will be closed.',
+
+  passwordOptional: 'Leave empty to keep the current password.',
+  passwordHint: 'Use 8–72 UTF-8 bytes with uppercase, lowercase, a number and a special character.',
+  password: 'Password',
+  accountHint:
+    'Accounts created here are approved immediately. Self-registration still requires approval.',
   actionError: 'The action failed. Please try again.',
   admin: 'Administrator',
   approved: 'Approved',
@@ -16,7 +22,7 @@ const en = {
   email: 'Email',
   name: 'Name',
   pending: 'Pending',
-  permissionWarning: "Confirm changes to roles or account access.",
+  permissionWarning: 'Confirm changes to roles or account access.',
   reason: 'Reason',
   rejected: 'Rejected',
   requestSent: 'Password reset requested.',
@@ -36,10 +42,17 @@ const en = {
 type UserFormText = typeof en;
 
 const fr: UserFormText = {
-  passwordOptional: "Laissez vide pour conserver le mot de passe actuel.",
-  passwordHint: "Utilisez 8 à 72 octets UTF-8, avec majuscule, minuscule, chiffre et caractère spécial.",
-  password: "Mot de passe",
-  accountHint: "Les nouveaux comptes sont en attente. Approuvez l’accès après vérification.",
+  reactivateAccount: 'Réactiver le compte',
+  deleteHint:
+    'Une réservation en cours doit se terminer. Les réservations futures seront annulées et l’historique sera conservé.',
+  suspendHint: 'Les réservations futures seront annulées et les sessions seront fermées.',
+
+  passwordOptional: 'Laissez vide pour conserver le mot de passe actuel.',
+  passwordHint:
+    'Utilisez 8 à 72 octets UTF-8, avec majuscule, minuscule, chiffre et caractère spécial.',
+  password: 'Mot de passe',
+  accountHint:
+    'Les comptes créés ici sont approuvés immédiatement. Les inscriptions publiques restent à valider.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   admin: 'Administrateur',
   approved: 'Approuvé',
@@ -53,7 +66,7 @@ const fr: UserFormText = {
   email: 'Adresse e-mail',
   name: 'Nom',
   pending: 'En attente',
-  permissionWarning: "Confirmez les changements de rôle ou d’accès.",
+  permissionWarning: 'Confirmez les changements de rôle ou d’accès.',
   reason: 'Motif',
   rejected: 'Rejeté',
   requestSent: 'Réinitialisation du mot de passe demandée.',
@@ -71,10 +84,15 @@ const fr: UserFormText = {
 };
 
 const ar: UserFormText = {
-  passwordOptional: "اتركها فارغة للاحتفاظ بكلمة المرور الحالية.",
-  passwordHint: "من 8 إلى 72 بايت UTF-8، مع حرف كبير وصغير ورقم ورمز خاص.",
-  password: "كلمة المرور",
-  accountHint: "تبدأ الحسابات الجديدة في الانتظار. وافق على الدخول بعد التحقق من الأهلية.",
+  reactivateAccount: 'إعادة تفعيل الحساب',
+  deleteHint:
+    'يجب انتظار نهاية الحجز الجاري. ستلغى الحجوزات المستقبلية مع الاحتفاظ بتاريخ الحجوزات.',
+  suspendHint: 'ستلغى الحجوزات المستقبلية وتغلق جلسات الدخول الحالية.',
+
+  passwordOptional: 'اتركها فارغة للاحتفاظ بكلمة المرور الحالية.',
+  passwordHint: 'من 8 إلى 72 بايت UTF-8، مع حرف كبير وصغير ورقم ورمز خاص.',
+  password: 'كلمة المرور',
+  accountHint: 'الحسابات التي تنشئها هنا مقبولة مباشرة. التسجيل العام يبقى في انتظار المراجعة.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   admin: 'مسؤول',
   approved: 'مقبول',
@@ -88,7 +106,7 @@ const ar: UserFormText = {
   email: 'البريد الإلكتروني',
   name: 'الاسم',
   pending: 'قيد المراجعة',
-  permissionWarning: "أكد تغييرات الدور أو صلاحية الدخول.",
+  permissionWarning: 'أكد تغييرات الدور أو صلاحية الدخول.',
   reason: 'السبب',
   rejected: 'مرفوض',
   requestSent: 'تم طلب تعيين كلمة المرور.',

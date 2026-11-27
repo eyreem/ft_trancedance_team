@@ -5,7 +5,8 @@ const en = {
   allStatuses: 'All statuses',
   allTypes: 'All types',
   capacity: 'Capacity',
-  disableHint: 'Disabling blocks new bookings. Choose how to handle existing reservations.',
+  disableHint:
+    'Review existing reservations before disabling a room. Disabling blocks new bookings.',
   disableRoom: 'Disable room',
   disabled: 'Disabled',
   edit: 'Edit',
@@ -35,7 +36,8 @@ const fr: RoomsText = {
   allStatuses: 'Tous les statuts',
   allTypes: 'Tous les types',
   capacity: 'Capacité',
-  disableHint: 'La désactivation bloque les nouvelles réservations. Choisissez le traitement des réservations existantes.',
+  disableHint:
+    'Vérifiez les réservations existantes avant de désactiver une salle. La désactivation bloque les nouvelles réservations.',
   disableRoom: 'Désactiver la salle',
   disabled: 'Désactivée',
   edit: 'Modifier',

@@ -1,5 +1,6 @@
 const en = {
-  delete: "Delete",
+  openDetails: 'Open the related record for details.',
+  delete: 'Delete',
   accountRequest: 'New account request',
   accountRequestMessage: 'A student account is waiting for review.',
   actionError: 'The action failed. Please try again.',
@@ -21,7 +22,8 @@ const en = {
 type NotificationsText = typeof en;
 
 const fr: NotificationsText = {
-  delete: "Supprimer",
+  openDetails: 'Ouvrez l’élément associé pour en savoir plus.',
+  delete: 'Supprimer',
   accountRequest: 'Nouvelle demande de compte',
   accountRequestMessage: 'Un compte étudiant attend une vérification.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
@@ -41,7 +43,8 @@ const fr: NotificationsText = {
 };
 
 const ar: NotificationsText = {
-  delete: "حذف",
+  openDetails: 'افتح العنصر المرتبط لعرض التفاصيل.',
+  delete: 'حذف',
   accountRequest: 'طلب حساب جديد',
   accountRequestMessage: 'حساب طالب ينتظر المراجعة.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
@@ -61,3 +64,72 @@ const ar: NotificationsText = {
 };
 
 export const notificationsText = { en, fr, ar };
+
+export const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, string>> = {
+  en: {
+    'application.created': 'New account request',
+    'account.created': 'Account created',
+    'account.updated': 'Account updated',
+    'account.approved': 'Account approved',
+    'account.rejected': 'Account rejected',
+    'account.suspended': 'Account suspended',
+    'account.reactivated': 'Account reactivated',
+    'account.deleted': 'Account deleted',
+    'booking.created': 'Booking confirmed',
+    'booking.cancelled': 'Booking cancelled',
+    'room.created': 'Room created',
+    'room.updated': 'Room updated',
+    'room.disabled': 'Room disabled',
+    'rooms.imported': 'Rooms imported',
+    'room-file.created': 'Room file uploaded',
+    'room-file.deleted': 'Room file deleted',
+    'api-key.created': 'API key created',
+    'api-key.revoked': 'API key revoked',
+    'admin.cancelled': 'Cancelled by an administrator',
+    'student.cancelled': 'Cancelled by the student',
+  },
+  fr: {
+    'application.created': 'Nouvelle demande de compte',
+    'account.created': 'Compte créé',
+    'account.updated': 'Compte modifié',
+    'account.approved': 'Compte approuvé',
+    'account.rejected': 'Compte refusé',
+    'account.suspended': 'Compte suspendu',
+    'account.reactivated': 'Compte réactivé',
+    'account.deleted': 'Compte supprimé',
+    'booking.created': 'Réservation confirmée',
+    'booking.cancelled': 'Réservation annulée',
+    'room.created': 'Salle créée',
+    'room.updated': 'Salle modifiée',
+    'room.disabled': 'Salle désactivée',
+    'rooms.imported': 'Salles importées',
+    'room-file.created': 'Fichier ajouté à la salle',
+    'room-file.deleted': 'Fichier de salle supprimé',
+    'api-key.created': 'Clé API créée',
+    'api-key.revoked': 'Clé API révoquée',
+    'admin.cancelled': 'Annulée par un administrateur',
+    'student.cancelled': 'Annulée par l’étudiant',
+  },
+  ar: {
+    'application.created': 'طلب حساب جديد',
+    'account.created': 'تم إنشاء حساب',
+    'account.updated': 'تم تعديل حساب',
+    'account.approved': 'تم قبول الحساب',
+    'account.rejected': 'تم رفض الحساب',
+    'account.suspended': 'تم إيقاف الحساب',
+    'account.reactivated': 'تمت إعادة تفعيل الحساب',
+    'account.deleted': 'تم حذف الحساب',
+    'booking.created': 'تم تأكيد الحجز',
+    'booking.cancelled': 'تم إلغاء الحجز',
+    'room.created': 'تمت إضافة غرفة',
+    'room.updated': 'تم تعديل الغرفة',
+    'room.disabled': 'تم تعطيل الغرفة',
+    'rooms.imported': 'تم استيراد الغرف',
+    'room-file.created': 'تم رفع ملف للغرفة',
+    'room-file.deleted': 'تم حذف ملف الغرفة',
+    'api-key.created': 'تم إنشاء مفتاح API',
+    'api-key.revoked': 'تم إلغاء مفتاح API',
+    'admin.cancelled': 'ألغاه مسؤول',
+    'student.cancelled': 'ألغاه الطالب',
+  },
+};

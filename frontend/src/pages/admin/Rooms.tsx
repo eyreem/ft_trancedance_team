@@ -9,7 +9,6 @@ import type { AdminRoom } from './adminData';
 import { useAdminData } from './adminApi';
 
 type RoomsProps = PageProps & {
-  rooms?: AdminRoom[];
   onCreate?: () => void;
   onImport?: () => void;
   onEdit?: (room: AdminRoom) => void;
@@ -17,12 +16,10 @@ type RoomsProps = PageProps & {
   onAvailability?: (room: AdminRoom) => void;
 };
 
-export default function Rooms(properties: RoomsProps = {})
-{
+export default function Rooms(properties: RoomsProps = {}) {
   const {
     language: providedLanguage,
     onLanguageChange,
-    rooms,
     onCreate,
     onImport,
     onEdit,
@@ -38,11 +35,10 @@ export default function Rooms(properties: RoomsProps = {})
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
   const searchText = query.trim().toLocaleLowerCase(language);
-  const api = useAdminData<AdminRoom[]>(rooms === undefined ? 'rooms' : '');
-  const roomList = rooms ?? api.data ?? [];
+  const api = useAdminData<AdminRoom[]>('rooms');
+  const roomList = api.data ?? [];
 
-  const rows = roomList.filter((room) =>
-  {
+  const rows = roomList.filter((room) => {
     const roomText = `${room.name} ${room.location}`.toLocaleLowerCase(language);
     const matchesSearch = roomText.includes(searchText);
     const matchesType = type === '' || room.type === type;
@@ -59,7 +55,6 @@ export default function Rooms(properties: RoomsProps = {})
       onLanguageChange={setLanguage}
       title={text.rooms}
       description={text.roomsDescription}
-      preview={false}
       loading={page.loading || api.loading}
       error={page.error || api.error}
       onRetry={api.reload}
@@ -176,7 +171,6 @@ export default function Rooms(properties: RoomsProps = {})
           <i className="bi bi-upload" style={{ fontSize: 14 }} aria-hidden="true" />
           {text.importRooms}
         </Button>
-        {/* API M4: GET /rooms/export?format=csv or json; backend currently exports all rooms. */}
         <Button
           variant="outline-secondary"
           disabled={!rows.length}

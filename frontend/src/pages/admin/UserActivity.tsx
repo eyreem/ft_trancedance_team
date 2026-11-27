@@ -4,42 +4,31 @@ import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useNow, formatDate } from './adminHelpers';
-import type { AdminRoom, AdminUser, Reservation } from './adminData';
+import type { AdminUser } from './adminData';
 import { useAdminData, getAllBookings, toReservation, type ApiBooking } from './adminApi';
 
 type UserActivityProps = PageProps & {
   user: AdminUser;
-  reservations?: Reservation[];
-  rooms?: AdminRoom[];
   onBack?: () => void;
 };
 
-export default function UserActivity(properties: UserActivityProps)
-{
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    user,
-    reservations,
-    rooms,
-    onBack,
-    ...page
-  } = properties;
+export default function UserActivity(properties: UserActivityProps) {
+  const { language: providedLanguage, onLanguageChange, user, onBack, ...page } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = userActivityText[language];
   const now = useNow();
-  const api = useAdminData<ApiBooking[]>(reservations === undefined ? `bookings?userId=${user.id}` : '', getAllBookings);
+  const api = useAdminData<ApiBooking[]>(`bookings?userId=${user.id}`, getAllBookings);
   const liveBookings = api.data ?? [];
-  const roomList = rooms ?? liveBookings.map((booking) => booking.room);
+  const roomList = liveBookings.map((booking) => booking.room);
   const number = new Intl.NumberFormat(locales[language]);
   const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
     maximumFractionDigits: 1,
   });
-  const bookings = (reservations ?? liveBookings.map((booking) => toReservation(booking, user.name)))
+  const bookings = liveBookings
+    .map((booking) => toReservation(booking, user.name))
     .filter((booking) => booking.userId === user.id);
-  const recent = bookings.filter((booking) =>
-  {
+  const recent = bookings.filter((booking) => {
     const startsAt = new Date(booking.startsAt).getTime();
     return startsAt >= now - 30 * 86400000 && startsAt <= now;
   });
@@ -48,14 +37,12 @@ export default function UserActivity(properties: UserActivityProps)
   const upcoming = bookings.filter(
     (booking) => booking.status === 'confirmed' && new Date(booking.startsAt).getTime() > now,
   ).length;
-  const weeks = Array.from({ length: 4 }, (_, index) =>
-  {
+  const weeks = Array.from({ length: 4 }, (_, index) => {
     const start = now - (4 - index) * 7 * 86400000;
     const end = start + 7 * 86400000;
     return {
       label: `${text.week} ${number.format(index + 1)}`,
-      value: completed.filter((booking) =>
-      {
+      value: completed.filter((booking) => {
         const time = new Date(booking.startsAt).getTime();
         return time >= start && time < end;
       }).length,
@@ -64,8 +51,9 @@ export default function UserActivity(properties: UserActivityProps)
   const used = recent.filter((booking) => booking.status !== 'cancelled');
   const preferred = (['study', 'meeting'] as const).map((type) => ({
     label: text[type],
-    value: used.filter((booking) => roomList.find((room) => room.id === booking.roomId)?.type === type)
-      .length,
+    value: used.filter(
+      (booking) => roomList.find((room) => room.id === booking.roomId)?.type === type,
+    ).length,
   }));
 
   const sortedBookings = [...bookings].sort((firstBooking, secondBooking) =>
@@ -81,7 +69,6 @@ export default function UserActivity(properties: UserActivityProps)
       {...page}
       language={language}
       onLanguageChange={setLanguage}
-      preview={false}
       loading={page.loading || api.loading}
       error={page.error || api.error}
       onRetry={api.reload}
@@ -163,8 +150,7 @@ export default function UserActivity(properties: UserActivityProps)
                 {
                   key: 'room',
                   header: text.room,
-                  render: (booking) =>
-                  {
+                  render: (booking) => {
                     const room = roomList.find((room) => room.id === booking.roomId);
                     if (!room) return '—';
                     return room.name;
