@@ -35,13 +35,29 @@ Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the untracked root
 `.env` file (or inject them through your secret manager). The backend creates the
 first `ADMIN` with `APPROVED` status automatically during startup and stores a
 bcrypt password hash. If an approved administrator already exists, startup leaves
-accounts unchanged. If only one bootstrap setting is supplied, startup fails so
-the missing credential is not silently ignored. Keep the password out of source
+accounts unchanged. If no approved administrator exists, both bootstrap settings
+are required; startup fails clearly when either one is missing. Keep the password out of source
 control and remove the bootstrap credentials from the environment after the
 first admin has been created.
 
-The backend does not create demo users, rooms, or bookings during startup.
+The first administrator is marked as protected: other administrators cannot suspend,
+delete or demote it. Only approved accounts can be promoted to administrator.
+
+Container startup creates three equipped, active rooms only when the room table is
+empty. Restarts preserve existing rooms. No demo students or bookings are created.
 Analytics remains empty until real bookings are created.
+
+New booking requests have status `pending` and do not reserve a room or consume a
+student's confirmed-booking quota. Administrators review them through
+`PATCH /bookings/:id/approve` or `PATCH /bookings/:id/reject`. Approval rechecks the
+student, room, time, limits and overlaps, confirms one request, and rejects
+competing pending intervals only when the room is full (and overlapping requests from the same student). Unreviewed requests expire at their start time,
+checked every minute. Notifications and realtime events report these changes.
+
+Rooms accept an optional JPEG/PNG photo through the existing room-file endpoint.
+Room responses expose the latest photo path in `imageUrl`; the UI uses a fallback
+image when it is null. Default analytics intervals run from Monday through the
+end of the current day in Africa/Casablanca. Explicit report ranges are supported.
 
 ## Reverse proxy and login limits
 
@@ -56,13 +72,20 @@ RATE_LIMIT_EXCEEDED`. Configure `LOGIN_FAILED_ATTEMPT_LIMIT` and
 `LOGIN_FAILED_ATTEMPT_WINDOW_MS` as needed. Login and public API counters are
 stored in PostgreSQL, so backend instances share the same limits.
 
-`compose.yaml` is the development stack. It binds the backend and PostgreSQL
-ports to loopback and serves the frontend through Caddy. For domain-based
-deployment, use `compose.prod.yaml`, set `APP_DOMAIN`, use strong database
-credentials, and set `FRONTEND_ORIGIN` to `https://<APP_DOMAIN>`. That stack
-publishes only Caddy; the backend and database stay on Docker networks. Caddy
-needs ports 80 and 443 for certificate issuance and renewal. Back up PostgreSQL
-and the Caddy `/data` volume.
+`make` builds both applications inside Docker with Node 22.23.4 and its bundled
+npm 10.9.9. Host Node/npm and host `node_modules` are not used by this command.
+Packages come from the committed lockfiles through `npm ci`; restarting the backend
+runs migrations and the compiled application without reinstalling packages.
+
+Open `https://localhost:4430`. The HTTP entry at `http://localhost:8080` redirects
+there. To change the public ports, set `HTTP_PORT` and `HTTPS_PORT` in the root
+`.env`. Compose uses them for port mappings, the Caddy redirect and the backend
+origin; `make` prints the resulting HTTPS URL. Existing `.env` files without these
+settings use 8080 and 4430. Caddy uses a local certificate. The backend and
+PostgreSQL host ports remain loopback-only.
+
+Fill the first-admin settings in the root `.env` before starting a new database.
+That environment file and the database are local deployment data, not part of Git.
 
 Authenticated browser write requests in production require an `Origin` (or
 `Referer`) matching `FRONTEND_ORIGIN`. Security headers are set globally.
@@ -86,12 +109,15 @@ $ npm run start:prod
 
 ## Run tests
 
+Set `TEST_DATABASE_URL` to a disposable database ending in `_test` and apply its
+migrations with `npm run db:test:deploy` before running integration tests.
+
 ```bash
 # unit tests
 $ npm run test
 
-# e2e tests
-$ npm run test:e2e
+# e2e tests (the test server uses HTTP)
+$ NODE_ENV=test FRONTEND_ORIGIN=http://localhost:5174 npm run test:e2e
 
 # test coverage
 $ npm run test:cov
@@ -101,8 +127,7 @@ $ npm run test:cov
 
 Build the production bundle with `npm run build`, then run it with
 `npm run start:prod` using deployment-provided environment variables. The
-development Compose setup is started from the repository root with
-`docker compose up -d --build backend`.
+complete Docker stack is started from the repository root with `make`.
 
 ## Observability
 
@@ -155,3 +180,18 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Study seats and cancellation rules
+
+Study sessions start at 08:00, 12:00 or 16:00 in Africa/Casablanca and last four
+hours. A confirmed student uses one seat. Meeting bookings reserve the whole
+room for one hour. Pending requests use no seats. Room row locks serialize
+approvals and capacity edits. Reducing study capacity below confirmed occupancy
+is refused. Older booking times remain unchanged by the migration.
+
+Student cancellation of a confirmed booking with 30 minutes or less remaining
+frees the place but blocks new bookings of either type on that booking's campus
+day, and still counts toward the weekly allowance. Earlier cancellations restore
+the allowance. Cancelling pending requests has no penalty. Administrative room
+closures and cancellations do not penalize students. Ongoing confirmed bookings
+remain valid when a room is disabled; future requests and bookings are cancelled.

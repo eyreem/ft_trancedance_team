@@ -1,4 +1,12 @@
-localhost {
+{
+	auto_https disable_redirects
+}
+
+http://localhost {
+	redir https://localhost:{$HTTPS_PORT}{uri} permanent
+}
+
+https://localhost {
 	tls internal
 	handle_path /campus-api/* {
 		reverse_proxy backend:3000
