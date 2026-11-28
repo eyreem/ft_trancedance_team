@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { StudentSession } from '../student/StudentSession';
 import type { AdminRoom, AdminUser, Reservation } from './adminData';
 import { downloadFile } from './adminHelpers';
 
@@ -8,6 +9,7 @@ export type ApiUser = {
   email: string;
   role: 'ADMIN' | 'STUDENT';
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+  isPrimaryAdmin?: boolean;
   createdAt: string;
 };
 
@@ -18,7 +20,8 @@ export type ApiBooking = {
   startsAt: string;
   endsAt: string;
   createdAt: string;
-  status: 'confirmed' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'rejected';
+  reviewReason?: string | null;
   room: AdminRoom;
 };
 
@@ -47,27 +50,27 @@ export async function apiRequest(path: string, options: RequestInit = {}) {
 }
 
 export function useAdminData<T>(path: string, load = apiRequest) {
+  const revision = useContext(StudentSession)?.revision ?? 0;
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{
     path: string;
-    version: number;
     data?: T;
     error?: string;
   }>();
-  const current = result?.path === path && result.version === version ? result : undefined;
+  const current = result?.path === path ? result : undefined;
 
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
     load(path, { signal: controller.signal })
       .then((result: T) => {
-        if (!controller.signal.aborted) setResult({ path, version, data: result });
+        if (!controller.signal.aborted) setResult({ path, data: result });
       })
       .catch((error: Error) => {
-        if (!controller.signal.aborted) setResult({ path, version, error: error.message });
+        if (!controller.signal.aborted) setResult({ path, error: error.message });
       });
     return () => controller.abort();
-  }, [path, version, load]);
+  }, [path, version, revision, load]);
 
   function reload() {
     setVersion((value) => value + 1);

@@ -51,7 +51,7 @@ export class ApiKeysService {
       );
     const result = await this.prisma.$transaction(async (tx) => {
       if (dto.userId) {
-        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${dto.userId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${dto.userId} FOR NO KEY UPDATE`;
         const student = await tx.user.findUnique({ where: { id: dto.userId } });
         if (
           !student ||

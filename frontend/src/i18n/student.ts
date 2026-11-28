@@ -3,6 +3,8 @@ import type { Language as StudentLanguage } from './languages';
 export type { Language as StudentLanguage } from './languages';
 
 const en = {
+  placesLeft: "{count} places left",
+  bookingDayBlocked: "Late cancellation: bookings blocked for this day",
   aboutRoom: 'About this room',
   active: 'Active',
   allCapacities: 'Any capacity',
@@ -79,6 +81,8 @@ const en = {
 type StudentText = Record<keyof typeof en, string>;
 
 const fr: StudentText = {
+  placesLeft: "{count} places restantes",
+  bookingDayBlocked: "Annulation tardive : réservations bloquées pour ce jour",
   aboutRoom: 'À propos de cette salle',
   active: 'Active',
   allCapacities: 'Toutes les capacités',
@@ -153,6 +157,8 @@ const fr: StudentText = {
 };
 
 const ar: StudentText = {
+  placesLeft: "البلايص المتبقية: {count}",
+  bookingDayBlocked: "الإلغاء المتأخر يمنع الحجز في هذا اليوم",
   aboutRoom: 'حول هذه القاعة',
   active: 'متاحة',
   allCapacities: 'كل السعات',

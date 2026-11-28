@@ -26,8 +26,15 @@ import { RolesGuard } from "../auth/roles.guard.js";
 import { CurrentUser, Roles } from "../auth/decorators.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "./bookings.service.js";
-import { BookingQueryDto, CreateBookingDto } from "./booking.dto.js";
+import { BookingReviewService } from "./booking-review.service.js";
 import {
+  BookingQueryDto,
+  CreateBookingDto,
+  BookingUsageQueryDto,
+} from "./booking.dto.js";
+import {
+  BookingPolicyDto,
+  BookingUsageDto,
   BookingListResponseDto,
   BookingResponseDto,
 } from "./booking-response.dto.js";
@@ -37,7 +44,7 @@ import {
 @Controller("bookings")
 @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
 export class BookingsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(private readonly bookings: BookingsService, private readonly review: BookingReviewService) {}
 
   @Post()
   @Roles("STUDENT")
@@ -52,6 +59,37 @@ export class BookingsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.bookings.create(dto, user);
+  }
+
+  @Get("policy")
+  @ApiOkResponse({ type: BookingPolicyDto })
+  policy() {
+    return this.bookings.policy();
+  }
+
+  @Patch(":id/approve")
+  @Roles("ADMIN")
+  @ApiOkResponse({ type: BookingResponseDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  approve(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.review.approve(id, user.id);
+  }
+
+  @Patch(":id/reject")
+  @Roles("ADMIN")
+  @ApiOkResponse({ type: BookingResponseDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  reject(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.review.reject(id, user.id);
+  }
+
+  @Get("usage")
+  @ApiOkResponse({ type: BookingUsageDto })
+  usage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: BookingUsageQueryDto,
+  ) {
+    return this.bookings.usage(user, query.userId);
   }
 
   @Get()

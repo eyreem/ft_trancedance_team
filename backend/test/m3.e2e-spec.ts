@@ -4,6 +4,7 @@ import type { UserStatus } from "@prisma/client";
 import request from "supertest";
 import bcrypt from "bcrypt";
 import { randomUUID, createHash } from "node:crypto";
+import { Clock } from "../src/bookings/clock.service.js";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/app.setup.js";
 import { PrismaService } from "../src/prisma.service.js";
@@ -11,8 +12,11 @@ import { AdminBootstrapService } from "../src/auth/admin-bootstrap.service.js";
 import { sessionFixture } from "./fixtures.js";
 
 const password = "StrongPassword123!";
+const fixedNow = new Date("2026-04-20T08:30:00Z");
 const future = (hours = 2) =>
-  new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 + hours * 3_600_000);
+  new Date(
+    Math.floor(fixedNow.getTime() / 3_600_000) * 3_600_000 + hours * 3_600_000,
+  );
 const cookieFrom = (response: request.Response) =>
   String(response.headers["set-cookie"]?.[0]).split(";")[0];
 
@@ -23,7 +27,10 @@ describe("M3 accounts, sessions, notifications and public API", () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(Clock)
+      .useValue({ now: () => new Date(fixedNow) })
+      .compile();
     app = module.createNestApplication({ logger: false });
     configureApp(app);
     await app.init();
@@ -51,7 +58,7 @@ describe("M3 accounts, sessions, notifications and public API", () => {
         type: "meeting",
         capacity: 8,
         location: "Campus",
-        equipment: ["wifi", "whiteboard"],
+        equipment: ["wifi", "power", "whiteboard"],
       },
     });
   function login(email: string, cookie?: string, submitted = password) {
@@ -83,6 +90,8 @@ describe("M3 accounts, sessions, notifications and public API", () => {
       data: {
         userId,
         roomId,
+        roomType: "meeting",
+        policyVersion: 1,
         startsAt: start,
         endsAt: new Date(start.getTime() + 3_600_000),
         status,
@@ -356,7 +365,7 @@ describe("M3 accounts, sessions, notifications and public API", () => {
     const r = await room();
     await booking(user.id, r.id, future(2));
     const key = await keyFor(admin.cookie, user.id).expect(201);
-    const start = future(4);
+    const start = future(26);
     const created = await request(app.getHttpServer())
       .post("/api/public/bookings")
       .auth(key.body.key, { type: "bearer" })
@@ -369,14 +378,16 @@ describe("M3 accounts, sessions, notifications and public API", () => {
     expect(
       await db.booking.findUnique({ where: { id: created.body.id } }),
     ).toMatchObject({ userId: user.id, apiKeyId: key.body.id });
+    await request(app.getHttpServer()).patch(`/bookings/${created.body.id}/approve`)
+      .set("Cookie", admin.cookie).expect(200);
     const otherKey = await keyFor(admin.cookie, user.id).expect(201);
     await request(app.getHttpServer())
       .post("/api/public/bookings")
       .auth(otherKey.body.key, { type: "bearer" })
       .send({
         roomId: r.id,
-        startTime: future(6).toISOString(),
-        endTime: future(7).toISOString(),
+        startTime: future(28).toISOString(),
+        endTime: future(29).toISOString(),
       })
       .expect(409);
   });
@@ -468,9 +479,9 @@ describe("M3 accounts, sessions, notifications and public API", () => {
     await call().send({ name: "Incomplete" }).expect(400);
     const { id, ...fields } = r;
     const replaced = await call()
-      .send({ ...fields, name: "Replaced", equipment: [] })
+      .send({ ...fields, name: "Replaced", equipment: ["wifi", "power"] })
       .expect(200);
-    expect(replaced.body.equipment).toEqual([]);
+    expect(replaced.body.equipment).toEqual(["wifi", "power"]);
     await request(app.getHttpServer())
       .patch(`/api/public/rooms/${id}`)
       .auth(key.body.key, { type: "bearer" })
@@ -478,7 +489,7 @@ describe("M3 accounts, sessions, notifications and public API", () => {
       .expect(200);
     expect(
       (await db.room.findUniqueOrThrow({ where: { id } })).equipment,
-    ).toEqual([]);
+    ).toEqual(["wifi", "power"]);
   });
 
   it("keeps notification ownership and does not generate notifications for read/delete operations", async () => {
@@ -583,6 +594,7 @@ describe("M3 accounts, sessions, notifications and public API", () => {
     const user = await sessionFixture(db);
     const r = await room();
     await booking(user.id, r.id, future(2));
+    await booking(user.id, r.id, future(26));
     const first = await keyFor(admin.cookie, user.id).expect(201);
     const second = await keyFor(admin.cookie, user.id).expect(201);
     const publicBook = (raw: string, hours: number) =>
@@ -595,21 +607,24 @@ describe("M3 accounts, sessions, notifications and public API", () => {
           endTime: future(hours + 1).toISOString(),
         });
     const responses = await Promise.all([
-      publicBook(first.body.key, 4),
-      publicBook(second.body.key, 6),
+      publicBook(first.body.key, 50),
+      publicBook(second.body.key, 74),
       request(app.getHttpServer())
         .post("/bookings")
         .set("Cookie", user.cookie)
-        .send({ roomId: r.id, startsAt: future(8).toISOString() }),
+        .send({ roomId: r.id, startsAt: future(98).toISOString() }),
     ]);
+    expect(responses.every((response) => response.status === 201)).toBe(true);
+    const reviewed = await Promise.all(responses.map((response) =>
+      request(app.getHttpServer()).patch(`/bookings/${response.body.id}/approve`).set("Cookie", admin.cookie)));
     expect(
-      responses.map((response) => response.status).sort((a, b) => a - b),
-    ).toEqual([201, 409, 409]);
+      reviewed.map((response) => response.status).sort((a, b) => a - b),
+    ).toEqual([200, 409, 409]);
     expect(
       await db.booking.count({
         where: { userId: user.id, status: "confirmed" },
       }),
-    ).toBe(2);
+    ).toBe(3);
   });
 
   it("does not leave confirmed future bookings after concurrent deletion and booking creation", async () => {
@@ -646,10 +661,62 @@ describe("M3 accounts, sessions, notifications and public API", () => {
       expect(users).toHaveLength(1);
       expect(users[0]).toMatchObject({
         email: "first@example.test",
+        isPrimaryAdmin: true,
         status: "APPROVED",
         role: "ADMIN",
       });
       expect(await bcrypt.compare(password, users[0].passwordHash)).toBe(true);
+    } finally {
+      if (oldEmail === undefined) delete process.env.BOOTSTRAP_ADMIN_EMAIL;
+      else process.env.BOOTSTRAP_ADMIN_EMAIL = oldEmail;
+      if (oldPassword === undefined)
+        delete process.env.BOOTSTRAP_ADMIN_PASSWORD;
+      else process.env.BOOTSTRAP_ADMIN_PASSWORD = oldPassword;
+    }
+  });
+
+  it.each([
+    ["", ""],
+    ["first@example.test", ""],
+    ["", password],
+  ])(
+    "refuses first startup without both admin settings (%s)",
+    async (email, secret) => {
+      const oldEmail = process.env.BOOTSTRAP_ADMIN_EMAIL;
+      const oldPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+      try {
+        process.env.BOOTSTRAP_ADMIN_EMAIL = email;
+        process.env.BOOTSTRAP_ADMIN_PASSWORD = secret;
+        await expect(
+          app.get(AdminBootstrapService).createFirstAdminFromEnvironment(),
+        ).rejects.toThrow("root .env file");
+        expect(await db.user.count()).toBe(0);
+      } finally {
+        if (oldEmail === undefined) delete process.env.BOOTSTRAP_ADMIN_EMAIL;
+        else process.env.BOOTSTRAP_ADMIN_EMAIL = oldEmail;
+        if (oldPassword === undefined)
+          delete process.env.BOOTSTRAP_ADMIN_PASSWORD;
+        else process.env.BOOTSTRAP_ADMIN_PASSWORD = oldPassword;
+      }
+    },
+  );
+
+  it("accepts the configured first-admin password in a fresh session and keeps it after restart", async () => {
+    const oldEmail = process.env.BOOTSTRAP_ADMIN_EMAIL;
+    const oldPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+    try {
+      process.env.BOOTSTRAP_ADMIN_EMAIL = "  First@Example.Test  ";
+      process.env.BOOTSTRAP_ADMIN_PASSWORD = password;
+      const bootstrap = app.get(AdminBootstrapService);
+      await bootstrap.createFirstAdminFromEnvironment();
+      const response = await login("first@example.test").expect(200);
+      expect(response.body).toMatchObject({
+        role: "ADMIN",
+        status: "APPROVED",
+      });
+      await bootstrap.createFirstAdminFromEnvironment();
+      await login("first@example.test").expect(200);
+      expect(await db.user.count()).toBe(1);
     } finally {
       if (oldEmail === undefined) delete process.env.BOOTSTRAP_ADMIN_EMAIL;
       else process.env.BOOTSTRAP_ADMIN_EMAIL = oldEmail;

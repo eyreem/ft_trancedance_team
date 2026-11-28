@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from './adminApi';
 import { io } from 'socket.io-client';
-import { campusMidnight as midnight } from './adminHelpers';
+import { campusMidnight } from './adminHelpers';
 import type { AdminRoom, Reservation } from './adminData';
 
-type Room = Pick<AdminRoom, 'id' | 'name' | 'type'>;
-type Booking = Pick<Reservation, 'id' | 'roomId' | 'startsAt' | 'status'>;
-type Report = {
+type ReportRoom = Pick<AdminRoom, 'id' | 'name' | 'type'>;
+export type ReportBooking = Pick<Reservation, 'id' | 'roomId' | 'startsAt' | 'status'>;
+type CampusReport = {
   from: string;
   to: string;
   bookings: number;
@@ -15,9 +15,14 @@ type Report = {
   occupiedHours: number;
   utilization: number;
   daily: { date: string; bookings: number }[];
-  byRoom: (Room & { occupiedHours: number; utilization: number })[];
+  byRoom: (ReportRoom & { occupiedHours: number; utilization: number })[];
 };
-type Snapshot = { report: Report; rooms: Room[]; bookings: Booking[]; total: number };
+type Snapshot = {
+  report: CampusReport;
+  rooms: ReportRoom[];
+  bookings: ReportBooking[];
+  total: number;
+};
 
 export function useCampusReport(
   enabled: boolean,
@@ -30,8 +35,8 @@ export function useCampusReport(
   retry: number,
 ) {
   const query = new URLSearchParams();
-  if (start) query.set('from', midnight(start));
-  if (end) query.set('to', midnight(end, 1));
+  if (start) query.set('from', campusMidnight(start));
+  if (end) query.set('to', campusMidnight(end, 1));
   if (type) query.set('type', type);
   if (roomId) query.set('roomId', roomId);
   const search = query.toString();
@@ -54,7 +59,7 @@ export function useCampusReport(
       const controller = new AbortController();
       pending = controller;
       try {
-        const [report, rooms]: [Report, Room[]] = await Promise.all([
+        const [report, rooms]: [CampusReport, ReportRoom[]] = await Promise.all([
           apiRequest('analytics/campus?' + search, { signal: controller.signal }),
           apiRequest('rooms', { signal: controller.signal }),
         ]);
@@ -62,8 +67,8 @@ export function useCampusReport(
         let from = report.from;
         let to = report.to;
         if (report.daily.some((row) => row.date === day)) {
-          const startOfDay = midnight(day);
-          const endOfDay = midnight(day, 1);
+          const startOfDay = campusMidnight(day);
+          const endOfDay = campusMidnight(day, 1);
           if (from < startOfDay) from = startOfDay;
           if (to > endOfDay) to = endOfDay;
         }

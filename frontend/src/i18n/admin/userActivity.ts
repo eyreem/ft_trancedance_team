@@ -1,4 +1,7 @@
 const en = {
+  currentWeek: "Monday through today",
+  pending: "Awaiting approval",
+  rejected: "Rejected",
   activity: 'Activity',
   activityDescription: 'Bookings and cancellations for this user.',
   cancel: 'Go back',
@@ -24,6 +27,9 @@ const en = {
 type UserActivityText = typeof en;
 
 const fr: UserActivityText = {
+  currentWeek: "De lundi à aujourd’hui",
+  pending: "En attente",
+  rejected: "Refusée",
   activity: 'Activité',
   activityDescription: 'Réservations et annulations de cet utilisateur.',
   cancel: 'Retour',
@@ -47,6 +53,9 @@ const fr: UserActivityText = {
 };
 
 const ar: UserActivityText = {
+  currentWeek: "من الاثنين حتى اليوم",
+  pending: "بانتظار الموافقة",
+  rejected: "مرفوض",
   activity: 'النشاط',
   activityDescription: 'حجوزات وإلغاءات هذا المستخدم.',
   cancel: 'رجوع',

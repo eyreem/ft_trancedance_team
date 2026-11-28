@@ -1,7 +1,8 @@
-FROM node:22.23.2-bookworm-slim AS build
+FROM node:22.23.4-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN node --version && npm --version \
+    && npm ci --include=dev --no-audit --no-fund --foreground-scripts
 COPY . .
 RUN npm run build
 

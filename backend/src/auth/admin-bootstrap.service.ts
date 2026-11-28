@@ -18,10 +18,9 @@ export class AdminBootstrapService {
       });
       if (approvedAdmins > 0) return "exists" as const;
 
-      if (!emailValue && !password) return;
       if (!emailValue || !password) {
         throw new Error(
-          "Set both BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD.",
+          "No approved administrator exists. Set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD in the root .env file before starting the backend.",
         );
       }
 
@@ -54,6 +53,7 @@ export class AdminBootstrapService {
           passwordHash,
           role: "ADMIN",
           status: "APPROVED",
+          isPrimaryAdmin: true,
         },
       });
       return "created" as const;

@@ -16,6 +16,7 @@ import { NotificationsService } from "../notifications/notifications.service.js"
 import { LoginRateLimitService } from "./login-rate-limit.service.js";
 import { PageQueryDto } from "../rooms/room-query.dto.js";
 import { recordAudit } from "../common/audit-log.js";
+import { Clock } from "../bookings/clock.service.js";
 import { CampusChanges } from "../bookings/campus-changes.js";
 import { cancelFutureUserBookings } from "../bookings/account-bookings.js";
 
@@ -23,9 +24,7 @@ const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = "sid";
 const sessionTtlDays = Number(process.env.SESSION_TTL_DAYS ?? "7");
 export const SESSION_TTL_MS =
-  (Number.isInteger(sessionTtlDays) && sessionTtlDays > 0
-    ? sessionTtlDays
-    : 7) * 86_400_000;
+  (Number.isInteger(sessionTtlDays) && sessionTtlDays > 0 ? sessionTtlDays : 7) * 86_400_000;
 
 @Injectable()
 export class AuthService {
@@ -34,6 +33,7 @@ export class AuthService {
     private readonly notifications: NotificationsService,
     private readonly loginRateLimit: LoginRateLimitService,
     private readonly changes: CampusChanges,
+    private readonly clock: Clock,
   ) {}
 
   async register(dto: RegisterDto): Promise<UserResponseDto> {
@@ -71,22 +71,14 @@ export class AuthService {
     }
   }
 
-  async login(
-    dto: LoginDto,
-    clientAddress = "unknown",
-    previousToken?: string,
-  ) {
+  async login(dto: LoginDto, clientAddress = "unknown", previousToken?: string) {
     await this.loginRateLimit.assertAllowed(dto.email, clientAddress);
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       this.loginRateLimit.recordFailure(dto.email, clientAddress);
-      throw new AppException(
-        401,
-        ErrorCode.INVALID_CREDENTIALS,
-        "Invalid email or password",
-      );
+      throw new AppException(401, ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
     }
     await this.loginRateLimit.reset(dto.email, clientAddress);
     const token = randomBytes(32).toString("base64url");
@@ -94,11 +86,7 @@ export class AuthService {
       await this.lockUser(tx, user.id);
       const current = await tx.user.findUnique({ where: { id: user.id } });
       if (!current || current.passwordHash !== user.passwordHash) {
-        throw new AppException(
-          401,
-          ErrorCode.INVALID_CREDENTIALS,
-          "Invalid email or password",
-        );
+        throw new AppException(401, ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
       }
       this.assertApproved(current.status);
       if (previousToken) {
@@ -118,10 +106,30 @@ export class AuthService {
     return { token, user: this.toUserResponse(current) };
   }
 
-  async createAdminUser(
-    dto: CreateAdminUserDto,
-    actorId: string,
-  ): Promise<UserResponseDto> {
+  async getUserBySessionToken(token: string): Promise<AuthenticatedUser> {
+    const session = await this.prisma.session.findUnique({
+      where: { tokenHash: this.hashToken(token) },
+      include: { user: true },
+    });
+    if (!session || session.expiresAt <= new Date()) {
+      if (session) await this.prisma.session.deleteMany({ where: { id: session.id } });
+      throw new AppException(401, ErrorCode.UNAUTHENTICATED, "Authentication required");
+    }
+    return session.user;
+  }
+
+  async findUserBySessionToken(token: string) {
+    return this.toUserResponse(await this.getUserBySessionToken(token));
+  }
+
+  async logout(token: string | undefined): Promise<void> {
+    if (token)
+      await this.prisma.session.deleteMany({
+        where: { tokenHash: this.hashToken(token) },
+      });
+  }
+
+  async createAdminUser(dto: CreateAdminUserDto, actorId: string): Promise<UserResponseDto> {
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     try {
       const result = await this.prisma.$transaction(async (tx) => {
@@ -176,9 +184,7 @@ export class AuthService {
       [
         this.prisma.user.findMany({
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          ...(query
-            ? { skip: (query.page - 1) * query.pageSize, take: query.pageSize }
-            : {}),
+          ...(query ? { skip: (query.page - 1) * query.pageSize, take: query.pageSize } : {}),
         }),
         this.prisma.user.count(),
       ],
@@ -205,11 +211,22 @@ export class AuthService {
       const result = await this.prisma.$transaction(async (tx) => {
         await this.lockAdminMutations(tx, actorId);
         const target = await this.findLockedUser(tx, userId);
+        if (target.isPrimaryAdmin && dto.role === "STUDENT")
+          throw new AppException(
+            403,
+            ErrorCode.PRIMARY_ADMIN_PROTECTED,
+            "The first administrator cannot lose administrator access",
+          );
+        if (dto.role === "ADMIN" && target.role !== "ADMIN" && target.status !== "APPROVED")
+          throw new AppException(
+            409,
+            ErrorCode.ADMIN_APPROVAL_REQUIRED,
+            "Only approved accounts can become administrators",
+          );
         this.assertCannotDemoteSelf(userId, actorId, dto.role);
         await this.assertApprovedAdminRemains(tx, target, dto.role);
         const user = await tx.user.update({ where: { id: userId }, data });
-        const accessChanged =
-          data.passwordHash !== undefined || target.role !== user.role;
+        const accessChanged = data.passwordHash !== undefined || target.role !== user.role;
         if (accessChanged) await tx.session.deleteMany({ where: { userId } });
         await this.notifications.createInTransaction(
           tx,
@@ -241,8 +258,7 @@ export class AuthService {
         return { user, recipients, accessChanged };
       });
       this.notifications.publishFor([userId, ...result.recipients]);
-      if (result.accessChanged)
-        this.changes.publish({ kind: "account.changed", userId });
+      if (result.accessChanged) this.changes.publish({ kind: "account.changed", userId });
       return this.toUserResponse(result.user);
     } catch (error) {
       this.throwDuplicateEmail(error);
@@ -254,10 +270,7 @@ export class AuthService {
     return this.updateAdminUser(userId, { role }, actorId);
   }
 
-  async deleteUser(
-    userId: string,
-    actorId: string,
-  ): Promise<{ message: string }> {
+  async deleteUser(userId: string, actorId: string): Promise<{ message: string }> {
     const result = await this.prisma.$transaction(async (tx) => {
       await this.lockAdminMutations(tx, actorId);
       if (userId === actorId)
@@ -267,8 +280,14 @@ export class AuthService {
           "Administrators cannot delete their own account",
         );
       const user = await this.findLockedUser(tx, userId);
+      if (user.isPrimaryAdmin)
+        throw new AppException(
+          403,
+          ErrorCode.PRIMARY_ADMIN_PROTECTED,
+          "The first administrator cannot be deleted",
+        );
       await this.assertApprovedAdminRemains(tx, user, null);
-      const now = new Date();
+      const now = this.clock.now();
       const active = await tx.booking.findFirst({
         where: {
           userId,
@@ -337,11 +356,7 @@ export class AuthService {
     return { message: "User deleted successfully" };
   }
 
-  async updateAccountStatus(
-    userId: string,
-    status: UserStatus,
-    actorId: string,
-  ) {
+  async updateAccountStatus(userId: string, status: UserStatus, actorId: string) {
     if (status === "PENDING")
       throw new AppException(
         409,
@@ -404,9 +419,14 @@ export class AuthService {
         );
       }
       const user = await this.findLockedUser(tx, userId);
+      if (user.isPrimaryAdmin && next !== "APPROVED")
+        throw new AppException(
+          403,
+          ErrorCode.PRIMARY_ADMIN_PROTECTED,
+          "The first administrator cannot be suspended or rejected",
+        );
       const valid =
-        (user.status === "PENDING" &&
-          (next === "APPROVED" || next === "REJECTED")) ||
+        (user.status === "PENDING" && (next === "APPROVED" || next === "REJECTED")) ||
         (user.status === "APPROVED" && next === "SUSPENDED") ||
         (user.status === "SUSPENDED" && next === "APPROVED");
       if (!valid || (expected && user.status !== expected))
@@ -415,9 +435,8 @@ export class AuthService {
           ErrorCode.ACCOUNT_STATUS_CONFLICT,
           `Cannot change an account from ${user.status} to ${next}`,
         );
-      if (next !== "APPROVED")
-        await this.assertApprovedAdminRemains(tx, user, null);
-      const now = new Date();
+      if (next !== "APPROVED") await this.assertApprovedAdminRemains(tx, user, null);
+      const now = this.clock.now();
       const cancelled =
         next === "SUSPENDED"
           ? await cancelFutureUserBookings(
@@ -483,10 +502,7 @@ export class AuthService {
     return result.updated;
   }
 
-  private async lockAdminMutations(
-    tx: Prisma.TransactionClient,
-    actorId: string,
-  ) {
+  private async lockAdminMutations(tx: Prisma.TransactionClient, actorId: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('admin-access-change'))`;
     const actor = await tx.user.findUnique({ where: { id: actorId } });
     if (!actor || actor.role !== "ADMIN" || actor.status !== "APPROVED")
@@ -498,14 +514,13 @@ export class AuthService {
   }
 
   private async lockUser(tx: Prisma.TransactionClient, userId: string) {
-    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
   }
 
   private async findLockedUser(tx: Prisma.TransactionClient, userId: string) {
     await this.lockUser(tx, userId);
     const user = await tx.user.findUnique({ where: { id: userId } });
-    if (!user)
-      throw new AppException(404, ErrorCode.NOT_FOUND, "User not found");
+    if (!user) throw new AppException(404, ErrorCode.NOT_FOUND, "User not found");
     return user;
   }
 
@@ -532,11 +547,7 @@ export class AuthService {
       );
   }
 
-  private assertCannotDemoteSelf(
-    userId: string,
-    actorId: string,
-    role?: "STUDENT" | "ADMIN",
-  ) {
+  private assertCannotDemoteSelf(userId: string, actorId: string, role?: "STUDENT" | "ADMIN") {
     if (userId === actorId && role === "STUDENT")
       throw new AppException(
         403,
@@ -547,51 +558,11 @@ export class AuthService {
 
   private assertApproved(status: UserStatus) {
     if (status === "PENDING")
-      throw new AppException(
-        403,
-        ErrorCode.ACCOUNT_PENDING,
-        "Account is pending approval",
-      );
+      throw new AppException(403, ErrorCode.ACCOUNT_PENDING, "Account is pending approval");
     if (status === "REJECTED")
-      throw new AppException(
-        403,
-        ErrorCode.ACCOUNT_REJECTED,
-        "Account was rejected",
-      );
+      throw new AppException(403, ErrorCode.ACCOUNT_REJECTED, "Account was rejected");
     if (status === "SUSPENDED")
-      throw new AppException(
-        403,
-        ErrorCode.ACCOUNT_SUSPENDED,
-        "Account is suspended",
-      );
-  }
-
-  async getUserBySessionToken(token: string): Promise<AuthenticatedUser> {
-    const session = await this.prisma.session.findUnique({
-      where: { tokenHash: this.hashToken(token) },
-      include: { user: true },
-    });
-    if (!session || session.expiresAt <= new Date()) {
-      if (session)
-        await this.prisma.session.deleteMany({ where: { id: session.id } });
-      throw new AppException(
-        401,
-        ErrorCode.UNAUTHENTICATED,
-        "Authentication required",
-      );
-    }
-    return session.user;
-  }
-
-  async findUserBySessionToken(token: string) {
-    return this.toUserResponse(await this.getUserBySessionToken(token));
-  }
-
-  async logout(token: string | undefined): Promise<void> {
-    if (token)
-      await this.prisma.session.deleteMany({
-        where: { tokenHash: this.hashToken(token) },
-      });
+      throw new AppException(403, ErrorCode.ACCOUNT_SUSPENDED, "Account is suspended");
   }
 
   private hashToken(token: string) {
@@ -599,15 +570,8 @@ export class AuthService {
   }
 
   private throwDuplicateEmail(error: unknown) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new AppException(
-        409,
-        ErrorCode.EMAIL_ALREADY_EXISTS,
-        "Email is already registered",
-      );
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppException(409, ErrorCode.EMAIL_ALREADY_EXISTS, "Email is already registered");
     }
   }
 
@@ -629,6 +593,7 @@ export class AuthService {
       role: user.role,
       status: user.status,
       createdAt: user.createdAt.toISOString(),
+      isPrimaryAdmin: user.isPrimaryAdmin ?? false,
     };
   }
 }

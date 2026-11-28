@@ -73,7 +73,7 @@ export default function MyActivity(properties: MyActivityProps) {
                 {data.sessionsOverTime.length && summary.completedSessions ? (
                   <BarChart
                     title={text.sessionsOverTime}
-                    badge={text.lastFourWeeks}
+                    badge={text.currentWeek}
                     items={data.sessionsOverTime.map((item) => ({
                       label: item.label[language],
                       value: Number.isFinite(item.value) ? Math.max(0, item.value) : 0,
@@ -112,7 +112,7 @@ export default function MyActivity(properties: MyActivityProps) {
                   {data.recentActivity.map((item) => (
                     <li key={item.id}>
                       <span>
-                        {text[item.kind === 'booked' ? 'activityBooked' : item.kind === 'completed' ? 'activityCompleted' : 'activityCancelled']
+                        {text[item.kind === 'booked' ? 'activityBooked' : item.kind === 'completed' ? 'activityCompleted' : item.kind === 'requested' ? 'activityRequested' : item.kind === 'rejected' ? 'activityRejected' : 'activityCancelled']
                           .replace('{room}', item.room.name[language])}
                       </span>
                       <time dateTime={item.occurredAt}>

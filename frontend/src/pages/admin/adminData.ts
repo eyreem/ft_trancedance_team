@@ -6,6 +6,7 @@ export type AdminUser = {
   email: string;
   role: UserRole;
   status: UserStatus;
+  isPrimaryAdmin?: boolean;
   createdAt: string;
 };
 
@@ -18,6 +19,7 @@ export type AdminRoom = {
   type: RoomType;
   active: boolean;
   equipment: string[];
+  imageUrl?: string | null;
 };
 
 export type OverviewData = {
@@ -73,7 +75,7 @@ export type Reservation = {
   startsAt: string;
   endsAt: string;
   createdAt: string;
-  status: 'confirmed' | 'cancelled' | 'completed';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'rejected' | 'completed';
 };
 export type AdminNotification = {
   type?: string | null;

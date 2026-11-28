@@ -16,7 +16,7 @@ import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
-export type BookingTab = 'upcoming' | 'past' | 'cancelled' | 'current';
+export type BookingTab = 'pending' | 'upcoming' | 'past' | 'cancelled' | 'rejected' | 'current';
 
 type MyBookingsProps = StudentPageProps & {
   reservations: StudentReservation[];
@@ -38,7 +38,7 @@ export default function MyBookings(properties: MyBookingsProps) {
     loading = false,
     error,
     onRetry,
-    initialTab = 'upcoming',
+    initialTab = 'pending',
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = bookingText[language];
@@ -49,7 +49,7 @@ export default function MyBookings(properties: MyBookingsProps) {
   const [cancelError, setCancelError] = useState('');
   const [cancelled, setCancelled] = useState(false);
   const groups = useMemo(() => reservationGroups(reservations, clock), [clock, reservations]);
-  const tabs: BookingTab[] = ['upcoming', 'current', 'past', 'cancelled'];
+  const tabs: BookingTab[] = ['pending', 'upcoming', 'current', 'past', 'cancelled', 'rejected'];
   const activeTab = tab;
   const currentSelection = reservations.find((item) => item.id === selected?.id);
   const cancellationAvailable = currentSelection && canCancelReservation(currentSelection, clock);
@@ -84,6 +84,8 @@ export default function MyBookings(properties: MyBookingsProps) {
   }
 
   const empty = {
+    pending: [text.pendingEmpty, text.pendingHint],
+    rejected: [text.rejectedEmpty, text.rejectedHint],
     upcoming: [text.upcomingEmpty, text.liveUpcomingEmptyHint],
     past: [text.pastEmpty, text.pastEmptyHint],
     cancelled: [text.cancelledEmpty, text.liveCancelledEmptyHint],
@@ -171,7 +173,12 @@ export default function MyBookings(properties: MyBookingsProps) {
               <span><bdi>{formatInterval(selected, language, true)}</bdi></span>
               {cancelError || (!cancellationAvailable && !cancelling) ? (
                 <Alert variant="danger" role="alert">{cancelError || text.cancellationUnavailable}</Alert>
-              ) : <p>{text.cancelConfirmation}</p>}
+              ) : <>
+                <p>{text.cancelConfirmation}</p>
+                {currentSelection?.status === 'confirmed'
+                  && Date.parse(currentSelection.startsAt) - Date.parse(clock) <= 30 * 60_000
+                  && <Alert variant="warning">{text.lateCancelWarning}</Alert>}
+              </>}
             </div>
           )}
         </ConfirmDialog>
@@ -190,7 +197,8 @@ function BookingCard(properties: {
   const { reservation, language, clock, onViewRoom, onCancel } = properties;
   const text = bookingText[language];
   const student = studentText[language];
-  const badgeVariant = reservation.status === 'cancelled' ? 'secondary' : 'success';
+  const badgeVariant = reservation.status === 'pending' ? 'warning'
+    : reservation.status === 'rejected' ? 'danger' : reservation.status === 'cancelled' ? 'secondary' : 'success';
 
   function viewRoom(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -217,6 +225,8 @@ function BookingCard(properties: {
         <span>{text.timezoneSession}</span>
       </div>
       <div className="student-booking-card-actions">
+        {reservation.cancellationReason === 'student.cancelled_late'
+          && <p className="text-warning">{text.lateCancelWarning}</p>}
         <a
           className="btn btn-outline-secondary"
           href={`#rooms/${encodeURIComponent(reservation.room.id)}`}
@@ -227,7 +237,7 @@ function BookingCard(properties: {
         <Link className="btn btn-outline-secondary" to={'/#booking/success/' + encodeURIComponent(reservation.id)}>{text.viewReceipt}</Link>
         {canCancelReservation(reservation, clock) ? (
           <Button variant="soft" disabled={!onCancel} onClick={() => onCancel?.(reservation)}>{text.cancelBooking}</Button>
-        ) : reservation.status !== 'cancelled' && <small>{text.liveFreeToCancel}</small>}
+        ) : null}
       </div>
     </Card>
   );

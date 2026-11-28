@@ -56,19 +56,39 @@ const rules = [
   {
     code: "BOOKING_CREATION_WINDOW",
     description:
-      "Booking start is not within 14 days after its creation timestamp",
+      "A new-policy booking starts before creation or outside its creation campus week",
     rows: Prisma.sql`
-      SELECT "id" FROM "Booking"
-      WHERE "userId" IS NOT NULL AND ("startsAt" <= "createdAt"
-         OR "startsAt" > "createdAt" + INTERVAL '336 hours')`,
+      SELECT "id" FROM "Booking" WHERE "policyVersion" >= 2 AND (
+        "startsAt" <= "createdAt" OR
+        "startsAt" AT TIME ZONE 'Africa/Casablanca' < date_trunc('week', "createdAt" AT TIME ZONE 'Africa/Casablanca') OR
+        "startsAt" AT TIME ZONE 'Africa/Casablanca' >= date_trunc('week', "createdAt" AT TIME ZONE 'Africa/Casablanca') + INTERVAL '7 days'
+      )`,
   },
   {
-    code: "UPCOMING_BOOKING_LIMIT",
-    description: "Booking owner has more than two future confirmed bookings",
+    code: "WEEKLY_BOOKING_LIMIT",
+    description:
+      "A student has more than three confirmed bookings of one type in a campus week containing new-policy bookings",
     rows: Prisma.sql`
       SELECT "userId" AS "id" FROM "Booking"
-      WHERE "userId" IS NOT NULL AND "status" = 'confirmed' AND "startsAt" > CURRENT_TIMESTAMP
-      GROUP BY "userId" HAVING count(*) > 2`,
+      WHERE "userId" IS NOT NULL AND status = 'confirmed'
+      GROUP BY "userId", "roomType", date_trunc('week', "startsAt" AT TIME ZONE 'Africa/Casablanca')
+      HAVING count(*) > 3 AND bool_or("policyVersion" >= 2)`,
+  },
+  {
+    code: "DAILY_BOOKING_LIMIT",
+    description:
+      "A student has multiple confirmed bookings of one type on a campus day containing new-policy bookings",
+    rows: Prisma.sql`
+      SELECT "userId" AS "id" FROM "Booking"
+      WHERE "userId" IS NOT NULL AND status = 'confirmed'
+      GROUP BY "userId", "roomType", ("startsAt" AT TIME ZONE 'Africa/Casablanca')::date
+      HAVING count(*) > 1 AND bool_or("policyVersion" >= 2)`,
+  },
+  {
+    code: "ROOM_SETUP_INCOMPLETE",
+    description:
+      "Active legacy rooms need verified Wi-Fi and power-socket equipment before accepting new bookings",
+    rows: Prisma.sql`SELECT id FROM "Room" WHERE active AND NOT equipment @> ARRAY['wifi','power']::text[]`,
   },
 ];
 

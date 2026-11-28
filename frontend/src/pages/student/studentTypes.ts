@@ -41,6 +41,7 @@ export type StudentRoom = {
 
 export type BookingAvailabilityReason =
   | 'occupied'
+  | 'bookingDayBlocked'
   | 'overlappingBooking'
   | 'dailyLimit'
   | 'weeklyLimit'
@@ -53,9 +54,9 @@ export type BookingQuota = Record<RoomType, {
   dailyRemaining: number;
 }>;
 
-// Presentation data. API field names and validation are pending agreement.
+// Presentation data mapped from the shared booking API.
 export type WeeklyAvailability = {
-  // Campus local ISO timestamps with explicit UTC offsets at the two Mondays.
+  // Exact instants at the two campus Mondays; format them in the campus timezone.
   weekStartsAt: string;
   weekEndsAt: string;
   campusToday: string;
@@ -72,6 +73,7 @@ export type BookingInterval = {
   localEnd: string;
   eligible: boolean;
   reason?: BookingAvailabilityReason;
+  remainingPlaces?: number;
 };
 
 export type ReservationSelection = {
@@ -86,7 +88,7 @@ export type ReservationSelection = {
   cancellationGuidance?: WeeklyAvailability['cancellationGuidance'];
 };
 
-export type StudentReservationStatus = 'confirmed' | 'completed' | 'cancelled';
+export type StudentReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
 
 export type StudentReservation = {
   id: string;
@@ -96,13 +98,19 @@ export type StudentReservation = {
   endsAt: string;
   timezone: 'Africa/Casablanca';
   status: StudentReservationStatus;
+  cancellationReason?: string | null;
   quotaAfterBooking?: BookingQuota;
 };
 
 export type StudentNotificationKind =
   | 'generic'
   | 'bookingConfirmed'
+  | 'bookingRequested'
+  | 'bookingRejected'
+  | 'bookingExpired'
+  | 'bookingUnavailable'
   | 'bookingCancelledByStudent'
+  | 'bookingCancelledLate'
   | 'bookingCancelledByAdmin'
   | 'bookingCancelledByRoomClosure'
   | 'accountApproved'
@@ -132,7 +140,7 @@ export type StudentNotification = {
 
 export type StudentActivityEvent = {
   id: string;
-  kind: 'booked' | 'completed' | 'cancelled';
+  kind: 'booked' | 'completed' | 'cancelled' | 'requested' | 'rejected';
   occurredAt: string;
   room: StudentRoom;
 };

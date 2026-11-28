@@ -31,6 +31,7 @@ import { SessionGuard } from "../auth/session.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "../bookings/bookings.service.js";
+import { RoomAvailabilityDto } from "../bookings/booking-response.dto.js";
 import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
 import { RoomsService } from "./rooms.service.js";
 import { RoomResponseDto } from "./room-response.dto.js";
@@ -96,8 +97,12 @@ export class RoomsController {
       limits: { fileSize: MAX_IMPORT_BYTES, files: 1, fields: 0 },
     }),
   )
-  import(@Body() payload: unknown, @UploadedFile() file?: Express.Multer.File) {
-    return this.transfer.importRooms(payload, file);
+  import(
+    @Body() payload: unknown,
+    @CurrentUser() actor: AuthenticatedUser,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.transfer.importRooms(payload, file, actor.id);
   }
 
   @Post()
@@ -111,12 +116,13 @@ export class RoomsController {
   }
 
   @Get(":id/availability")
+  @ApiOkResponse({ type: RoomAvailabilityDto })
   availability(
     @Param("id") id: string,
     @Query() query: AvailabilityQueryDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.bookings.availability(id, query.date, user);
+    return this.bookings.availability(id, query.date, user, query.userId);
   }
 
   @Get(":id")
@@ -133,7 +139,11 @@ export class RoomsController {
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
-  update(@Param("id") id: string, @Body() dto: UpdateRoomDto, @CurrentUser() actor: AuthenticatedUser) {
+  update(
+    @Param("id") id: string,
+    @Body() dto: UpdateRoomDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
     return this.rooms.update(id, dto, actor.id);
   }
 

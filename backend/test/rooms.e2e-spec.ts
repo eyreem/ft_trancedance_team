@@ -25,7 +25,7 @@ describe("M4 rooms and PostgreSQL (e2e)", () => {
     capacity: 6,
     location: "First floor",
     active: true,
-    equipment: [],
+    equipment: ["wifi", "power"],
   };
   const closedRoom = {
     ...activeRoom,
@@ -110,25 +110,25 @@ describe("M4 rooms and PostgreSQL (e2e)", () => {
     await request(app.getHttpServer())
       .get("/rooms")
       .set("Cookie", studentCookie)
-      .expect(200, [activeRoom]);
+      .expect(200, [{ ...activeRoom, imageUrl: null }]);
   });
 
   it("lists active and closed rooms for an admin, sorted by name", async () => {
     await request(app.getHttpServer())
       .get("/rooms")
       .set("Cookie", adminCookie)
-      .expect(200, [closedRoom, activeRoom]);
+      .expect(200, [{ ...closedRoom, imageUrl: null }, { ...activeRoom, imageUrl: null }]);
   });
 
   it("returns the room details with the documented fields", async () => {
     await request(app.getHttpServer())
       .get(`/rooms/${activeRoom.id}`)
       .set("Cookie", studentCookie)
-      .expect(200, activeRoom);
+      .expect(200, { ...activeRoom, imageUrl: null });
     await request(app.getHttpServer())
       .get(`/rooms/${closedRoom.id}`)
       .set("Cookie", adminCookie)
-      .expect(200, closedRoom);
+      .expect(200, { ...closedRoom, imageUrl: null });
   });
 
   it("does not reveal a closed room to a student", async () => {
@@ -179,13 +179,13 @@ describe("M4 rooms and PostgreSQL (e2e)", () => {
     expect(await prisma.room.count()).toBe(2);
   });
 
-  it("seeds the same three demo rooms without duplicates", async () => {
+  it("creates three visible initial rooms without duplicates", async () => {
     await prisma.room.deleteMany();
     const options = { env: { ...process.env, NODE_ENV: "test" } };
     await runFile(process.execPath, ["scripts/seed-rooms.mjs"], options);
     await runFile(process.execPath, ["scripts/seed-rooms.mjs"], options);
     expect(await prisma.room.count()).toBe(3);
-    expect(await prisma.room.count({ where: { active: false } })).toBe(1);
+    expect(await prisma.room.count({ where: { active: true } })).toBe(3);
   });
 
   it("publishes room response schemas in OpenAPI", async () => {

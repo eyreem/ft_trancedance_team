@@ -5,8 +5,7 @@ const en = {
   allStatuses: 'All statuses',
   allTypes: 'All types',
   capacity: 'Capacity',
-  disableHint:
-    'Review existing reservations before disabling a room. Disabling blocks new bookings.',
+  disableHint: "Disabling preserves ongoing sessions, cancels future requests and bookings, and notifies students.",
   disableRoom: 'Disable room',
   disabled: 'Disabled',
   edit: 'Edit',
@@ -36,8 +35,7 @@ const fr: RoomsText = {
   allStatuses: 'Tous les statuts',
   allTypes: 'Tous les types',
   capacity: 'Capacité',
-  disableHint:
-    'Vérifiez les réservations existantes avant de désactiver une salle. La désactivation bloque les nouvelles réservations.',
+  disableHint: "La désactivation conserve les séances en cours, annule les demandes et réservations futures et avertit les étudiants.",
   disableRoom: 'Désactiver la salle',
   disabled: 'Désactivée',
   edit: 'Modifier',
@@ -65,7 +63,7 @@ const ar: RoomsText = {
   allStatuses: 'جميع الحالات',
   allTypes: 'جميع الأنواع',
   capacity: 'السعة',
-  disableHint: 'التعطيل يمنع الحجوزات الجديدة. اختر طريقة التعامل مع الحجوزات الحالية.',
+  disableHint: "التعطيل يحافظ على الجلسات الجارية ويلغي الطلبات والحجوزات المقبلة مع إشعار الطلبة.",
   disableRoom: 'تعطيل الغرفة',
   disabled: 'معطلة',
   edit: 'تعديل',

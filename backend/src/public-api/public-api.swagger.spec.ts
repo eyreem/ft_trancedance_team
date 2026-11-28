@@ -2,6 +2,7 @@ import { Test } from "@nestjs/testing";
 import { SwaggerModule } from "@nestjs/swagger";
 import { ApiKeysService } from "../api-keys/api-keys.service.js";
 import { ApiKeyRateLimitService } from "../api-keys/rate-limit.service.js";
+import { BookingReviewService } from "../bookings/booking-review.service.js";
 import { BookingsService } from "../bookings/bookings.service.js";
 import { PublicApiController } from "./public-api.controller.js";
 import { RoomsService } from "../rooms/rooms.service.js";
@@ -46,6 +47,7 @@ describe("Public API OpenAPI query parameters", () => {
         },
         { provide: RoomsService, useValue: {} },
         { provide: BookingsService, useValue: {} },
+        { provide: BookingReviewService, useValue: {} },
         { provide: RoomTransferService, useValue: {} },
         { provide: SessionGuard, useValue: { canActivate: () => true } },
         { provide: AuthService, useValue: {} },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Select, Table } from '../../components';
+import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
 import { roomsText } from '../../i18n/admin/rooms';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -46,6 +46,59 @@ export default function Rooms(properties: RoomsProps = {}) {
 
     return matchesSearch && matchesType && matchesStatus;
   });
+
+  const columns: TableColumn<AdminRoom>[] = [
+    {
+      key: 'name',
+      header: text.name,
+      render: (room) => (
+        <strong>
+          <bdi>{room.name}</bdi>
+        </strong>
+      ),
+    },
+    {
+      key: 'location',
+      header: text.location,
+      render: (room) => room.location,
+    },
+    {
+      key: 'capacity',
+      header: text.capacity,
+      render: (room) => number.format(room.capacity),
+    },
+    {
+      key: 'type',
+      header: text.type,
+      render: (room) => text[room.type],
+    },
+    {
+      key: 'status',
+      header: text.status,
+      render: (room) => (
+        <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
+          {room.active ? text.active : text.disabled}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: text.actions,
+      render: (room) => (
+        <div className="d-flex flex-wrap gap-2">
+          <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(room)}>
+            {text.edit}
+          </Button>
+          <Button variant="link" disabled={!onFiles} onClick={() => onFiles?.(room)}>
+            {text.files}
+          </Button>
+          <Button variant="link" disabled={!onAvailability} onClick={() => onAvailability?.(room)}>
+            {room.active ? text.disableRoom : text.enableRoom}
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <AdminLayout
@@ -108,62 +161,7 @@ export default function Rooms(properties: RoomsProps = {}) {
           rows={rows}
           getRowKey={(room) => room.id}
           emptyMessage={text.noResults}
-          columns={[
-            {
-              key: 'name',
-              header: text.name,
-              render: (room) => (
-                <strong>
-                  <bdi>{room.name}</bdi>
-                </strong>
-              ),
-            },
-            {
-              key: 'location',
-              header: text.location,
-              render: (room) => room.location,
-            },
-            {
-              key: 'capacity',
-              header: text.capacity,
-              render: (room) => number.format(room.capacity),
-            },
-            {
-              key: 'type',
-              header: text.type,
-              render: (room) => text[room.type],
-            },
-            {
-              key: 'status',
-              header: text.status,
-              render: (room) => (
-                <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
-                  {room.active ? text.active : text.disabled}
-                </span>
-              ),
-            },
-            {
-              key: 'actions',
-              header: text.actions,
-              render: (room) => (
-                <div className="d-flex flex-wrap gap-2">
-                  <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(room)}>
-                    {text.edit}
-                  </Button>
-                  <Button variant="link" disabled={!onFiles} onClick={() => onFiles?.(room)}>
-                    {text.files}
-                  </Button>
-                  <Button
-                    variant="link"
-                    disabled={!onAvailability}
-                    onClick={() => onAvailability?.(room)}
-                  >
-                    {room.active ? text.disableRoom : text.enableRoom}
-                  </Button>
-                </div>
-              ),
-            },
-          ]}
+          columns={columns}
         />
       </Card>
       <div className="d-flex flex-wrap gap-2 mt-3">

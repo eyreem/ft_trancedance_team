@@ -8,6 +8,7 @@ import {
   Input,
   Select,
   Table,
+  type TableColumn,
 } from '../../components';
 import { apiAccessText } from '../../i18n/admin/apiAccess';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -263,6 +264,66 @@ export default function ApiAccess(properties: PageProps = {}) {
     );
   }
 
+  const columns: TableColumn<ApiKey>[] = [
+    {
+      key: 'name',
+      header: text.keyName,
+      render: (key) => (
+        <>
+          <strong>{key.name}</strong>
+        </>
+      ),
+    },
+    {
+      key: 'scopes',
+      header: text.permissions,
+      render: (key) => key.scopes.map((scope) => text[scopeLabels[scope]] || scope).join(' · '),
+    },
+    {
+      key: 'expiry',
+      header: text.expires,
+      render: (key) => (key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry),
+    },
+    {
+      key: 'lastUsed',
+      header: text.lastUsed,
+      render: (key) => {
+        if (!key.lastUsedAt) return text.never;
+        return formatDate(key.lastUsedAt, language);
+      },
+    },
+    {
+      key: 'status',
+      header: text.status,
+      render: (key) => {
+        const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= now;
+        let status = text.active;
+        if (key.revokedAt) status = text.revoked;
+        else if (expired) status = text.expired;
+        return (
+          <span className={`badge text-bg-${key.revokedAt || expired ? 'secondary' : 'success'}`}>
+            {status}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: text.actions,
+      render: (key) => (
+        <Button
+          variant="link"
+          disabled={Boolean(key.revokedAt) || busy}
+          onClick={() => {
+            setRevoking(key);
+          }}
+        >
+          {text.revokeKey}
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <AdminLayout
       activePage="apiAccess"
@@ -289,69 +350,7 @@ export default function ApiAccess(properties: PageProps = {}) {
           rows={keyList}
           getRowKey={(key) => key.id}
           emptyMessage={text.noResults}
-          columns={[
-            {
-              key: 'name',
-              header: text.keyName,
-              render: (key) => (
-                <>
-                  <strong>{key.name}</strong>
-                </>
-              ),
-            },
-            {
-              key: 'scopes',
-              header: text.permissions,
-              render: (key) =>
-                key.scopes.map((scope) => text[scopeLabels[scope]] || scope).join(' · '),
-            },
-            {
-              key: 'expiry',
-              header: text.expires,
-              render: (key) =>
-                key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry,
-            },
-            {
-              key: 'lastUsed',
-              header: text.lastUsed,
-              render: (key) => {
-                if (!key.lastUsedAt) return text.never;
-                return formatDate(key.lastUsedAt, language);
-              },
-            },
-            {
-              key: 'status',
-              header: text.status,
-              render: (key) => {
-                const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= now;
-                let status = text.active;
-                if (key.revokedAt) status = text.revoked;
-                else if (expired) status = text.expired;
-                return (
-                  <span
-                    className={`badge text-bg-${key.revokedAt || expired ? 'secondary' : 'success'}`}
-                  >
-                    {status}
-                  </span>
-                );
-              },
-            },
-            {
-              key: 'actions',
-              header: text.actions,
-              render: (key) => (
-                <Button
-                  variant="link"
-                  disabled={Boolean(key.revokedAt) || busy}
-                  onClick={() => {
-                    setRevoking(key);
-                  }}
-                >
-                  {text.revokeKey}
-                </Button>
-              ),
-            },
-          ]}
+          columns={columns}
         />
       </Card>
       <div className="mt-3">

@@ -25,7 +25,12 @@ type StudentNotificationsProps = StudentPageProps & {
 const icons = {
   generic: 'bell',
   bookingConfirmed: 'calendar-event',
+  bookingRequested: 'hourglass-split',
+  bookingRejected: 'calendar-x',
+  bookingExpired: 'hourglass-bottom',
+  bookingUnavailable: 'calendar-x',
   bookingCancelledByStudent: 'calendar-x',
+  bookingCancelledLate: 'calendar-x',
   bookingCancelledByAdmin: 'calendar-x',
   bookingCancelledByRoomClosure: 'door-closed',
   accountAccessChanged: 'person-exclamation',

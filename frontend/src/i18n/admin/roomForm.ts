@@ -1,5 +1,16 @@
 const en = {
+  date: "Date",
+  loadingAvailability: "Loading availability…",
+  noSessions: "No sessions remain for this date.",
+  placesLeft: "{count} places left",
+  photo: 'Room photo (optional)',
+  photoHint: 'JPG or PNG up to 10 MB. A default image is used when no photo is uploaded.',
+  photoUploadError: 'The room was saved, but the photo upload failed. Save again to retry without creating another room.',
   actionError: 'The action failed. Please try again.',
+  requiredEquipment: 'Verify Wi-Fi and power sockets before saving. Both are required.',
+  extraEquipment: 'Other equipment',
+  addEquipment: 'Add',
+
   active: 'Active',
   addRoom: 'Add room',
   availability: 'Availability',
@@ -26,7 +37,7 @@ const en = {
   roomsDescription: 'Keep room details accurate and availability trustworthy.',
   save: 'Save changes',
   screen: 'Screen',
-  slotHint: 'Bookable 24/7 in 60-minute slots.',
+  slotHint: "Study: one place in 08:00–12:00, 12:00–16:00 or 16:00–20:00. Meetings: the whole room for one hour. All times: Africa/Casablanca.",
   study: 'Study',
   type: 'Room type',
   whiteboard: 'Whiteboard',
@@ -36,7 +47,18 @@ const en = {
 type RoomFormText = typeof en;
 
 const fr: RoomFormText = {
+  date: "Date",
+  loadingAvailability: "Chargement des disponibilités…",
+  noSessions: "Aucune séance restante pour cette date.",
+  placesLeft: "{count} places restantes",
+  photo: 'Photo de la salle (facultative)',
+  photoHint: 'JPG ou PNG de 10 Mo maximum. Une image par défaut est utilisée sans photo.',
+  photoUploadError: 'La salle est enregistrée, mais la photo n’a pas été envoyée. Enregistrez à nouveau pour réessayer sans créer une autre salle.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
+  requiredEquipment: 'Vérifiez le Wi-Fi et les prises avant de sauvegarder. Les deux sont obligatoires.',
+  extraEquipment: 'Autre équipement',
+  addEquipment: 'Ajouter',
+
   active: 'Active',
   addRoom: 'Ajouter une salle',
   availability: 'Disponibilité',
@@ -63,7 +85,7 @@ const fr: RoomFormText = {
   roomsDescription: 'Gérez les informations, la disponibilité et les fichiers des salles.',
   save: 'Enregistrer',
   screen: 'Écran',
-  slotHint: 'Réservations 24 h/24 par créneaux de 60 minutes.',
+  slotHint: "Étude : une place de 08:00 à 12:00, 12:00 à 16:00 ou 16:00 à 20:00. Réunion : toute la salle pendant une heure. Fuseau : Africa/Casablanca.",
   study: 'Étude',
   type: 'Type de salle',
   whiteboard: 'Tableau blanc',
@@ -71,7 +93,18 @@ const fr: RoomFormText = {
 };
 
 const ar: RoomFormText = {
+  date: "التاريخ",
+  loadingAvailability: "جارٍ تحميل التوفر…",
+  noSessions: "لا توجد حصص متبقية لهذا التاريخ.",
+  placesLeft: "البلايص المتبقية: {count}",
+  photo: 'صورة الغرفة (اختياري)',
+  photoHint: 'JPG أو PNG حتى 10 ميغابايت. تظهر صورة بديلة عند عدم رفع صورة.',
+  photoUploadError: 'حُفظت الغرفة، لكن رفع الصورة فشل. احفظ مجدداً لإعادة المحاولة دون إنشاء غرفة أخرى.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
+  requiredEquipment: 'تحقق من توفر Wi-Fi والمقابس الكهربائية قبل الحفظ. كلاهما مطلوب.',
+  extraEquipment: 'تجهيز إضافي',
+  addEquipment: 'إضافة',
+
   active: 'مفعلة',
   addRoom: 'إضافة غرفة',
   availability: 'التوفر',
@@ -98,7 +131,7 @@ const ar: RoomFormText = {
   roomsDescription: 'إدارة معلومات الغرف وتوفرها وملفاتها.',
   save: 'حفظ التغييرات',
   screen: 'شاشة',
-  slotHint: 'الحجز متاح على مدار اليوم بفترات من 60 دقيقة.',
+  slotHint: "الدراسة: بلاصة واحدة في 08:00–12:00 أو 12:00–16:00 أو 16:00–20:00. الاجتماع: الغرفة كاملة لمدة ساعة. التوقيت: Africa/Casablanca.",
   study: 'دراسة',
   type: 'نوع الغرفة',
   whiteboard: 'سبورة',

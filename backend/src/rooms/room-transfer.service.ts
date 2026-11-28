@@ -1,6 +1,7 @@
+import { RoomsService, type RoomMutation } from "./rooms.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
-import { CampusChanges } from "../bookings/campus-changes.js";
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { parse } from "csv-parse/sync";
@@ -28,11 +29,15 @@ export const MAX_IMPORT_BYTES = 1024 * 1024;
 export class RoomTransferService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly events: CampusChanges,
     private readonly notifications: NotificationsService,
+    private readonly rooms: RoomsService,
   ) {}
 
-  async importRooms(payload: unknown, file?: Express.Multer.File) {
+  async importRooms(
+    payload: unknown,
+    file?: Express.Multer.File,
+    actorId?: string,
+  ) {
     let records: unknown;
     if (file) {
       if (payload && Object.keys(payload).length)
@@ -114,37 +119,54 @@ export class RoomTransferService {
         equipment,
       }))
       .sort((a, b) => a.id.localeCompare(b.id));
-    const batch = await this.prisma.$transaction(
-      async (tx) => {
-        const result = [];
-        for (const { id, ...data } of prepared) {
-          result.push(
-            await tx.room.upsert({
+    const batch = await this.prisma
+      .$transaction(
+        async (tx) => {
+          const result: RoomMutation[] = [];
+          for (const { id, ...data } of prepared) {
+            const exists = await tx.room.findUnique({
               where: { id },
-              create: { id, ...data },
-              update: data,
-            }),
+              select: { id: true },
+            });
+            result.push(
+              exists
+                ? await this.rooms.updateInTransaction(tx, id, data, actorId)
+                : await this.rooms.createInTransaction(tx, data, actorId, id),
+            );
+          }
+          const recipients = await this.notifications.notifyAdmins(
+            tx,
+            "Rooms imported",
+            `${result.length} room records were imported.`,
+            {
+              type: "rooms.imported",
+              targetType: "room",
+              data: { imported: result.length },
+            },
+          );
+          return { results: result, recipients };
+        },
+        { maxWait: 10_000, timeout: 15_000 },
+      )
+      .catch((error: unknown) => {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002"
+        ) {
+          throw new AppException(
+            409,
+            ErrorCode.ROOM_IMPORT_CONFLICT,
+            "A room in this import was created by another request; reload the room list and retry",
           );
         }
-        const recipients = await this.notifications.notifyAdmins(
-          tx,
-          "Rooms imported",
-          `${result.length} room records were imported.`,
-          {
-            type: "rooms.imported",
-            targetType: "room",
-            data: { imported: result.length },
-          },
-        );
-        return { rooms: result, recipients };
-      },
-      { maxWait: 10_000, timeout: 15_000 },
-    );
-    const { rooms, recipients } = batch;
-    this.notifications.publishFor(recipients);
-    for (const room of rooms)
-      this.events.publish({ kind: "room.changed", roomId: room.id });
-    return { imported: rooms.length, rooms };
+        throw error;
+      });
+    this.notifications.publishFor(batch.recipients);
+    for (const result of batch.results) this.rooms.publish(result);
+    return {
+      imported: batch.results.length,
+      rooms: batch.results.map((result) => result.room),
+    };
   }
 
   async exportRooms(format: "json" | "csv") {

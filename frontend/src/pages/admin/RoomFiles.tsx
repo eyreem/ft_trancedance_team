@@ -7,6 +7,7 @@ import {
   FileUpload,
   ProgressBar,
   Table,
+  type TableColumn,
 } from '../../components';
 import { roomFilesText } from '../../i18n/admin/roomFiles';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -94,6 +95,36 @@ export default function RoomFiles(properties: RoomFilesProps) {
     }
   }
 
+  const columns: TableColumn<RoomFile>[] = [
+    { key: 'name', header: text.fileName, render: (file) => file.name },
+    { key: 'type', header: text.fileType, render: (file) => file.type },
+    {
+      key: 'size',
+      header: text.size,
+      render: (file) =>
+        `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(file.size / 1024)} KB`,
+    },
+    {
+      key: 'actions',
+      header: text.actions,
+      render: (file) => (
+        <div className="d-flex flex-wrap gap-2">
+          <a
+            className="btn btn-outline-secondary"
+            href={`/campus-api/rooms/${room.id}/files/${file.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {text.previewFile}
+          </a>
+          <Button variant="danger" disabled={busy} onClick={() => setDeleting(file)}>
+            {text.delete}
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <AdminLayout
       activePage="rooms"
@@ -161,35 +192,7 @@ export default function RoomFiles(properties: RoomFilesProps) {
             rows={rows}
             getRowKey={(file) => file.id}
             emptyMessage={text.noFiles}
-            columns={[
-              { key: 'name', header: text.fileName, render: (file) => file.name },
-              { key: 'type', header: text.fileType, render: (file) => file.type },
-              {
-                key: 'size',
-                header: text.size,
-                render: (file) =>
-                  `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(file.size / 1024)} KB`,
-              },
-              {
-                key: 'actions',
-                header: text.actions,
-                render: (file) => (
-                  <div className="d-flex flex-wrap gap-2">
-                    <a
-                      className="btn btn-outline-secondary"
-                      href={`/campus-api/rooms/${room.id}/files/${file.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {text.previewFile}
-                    </a>
-                    <Button variant="danger" disabled={busy} onClick={() => setDeleting(file)}>
-                      {text.delete}
-                    </Button>
-                  </div>
-                ),
-              },
-            ]}
+            columns={columns}
           />
         </Card>
       </div>

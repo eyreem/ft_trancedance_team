@@ -21,10 +21,12 @@ describe("BookingsService", () => {
           name: "Room",
           capacity: 10,
           active: true,
+          type: "meeting", equipment: ["wifi", "power"],
         }),
       },
       booking: {
         count: async () => 0,
+        findMany: async () => [],
         findFirst: async () => ({ id: "existing-booking" }),
         create: async () => {
           throw new Error("create should not be called");
@@ -49,7 +51,7 @@ describe("BookingsService", () => {
         startTime: "2026-11-24T10:00:00.000Z",
         endTime: "2026-11-24T11:00:00.000Z",
       }),
-    ).rejects.toMatchObject({ status: 409, code: "SLOT_UNAVAILABLE" });
+    ).rejects.toMatchObject({ status: 409, code: "STUDENT_BOOKING_OVERLAP" });
   });
 
   it("only returns bookings owned by the requesting API key", async () => {

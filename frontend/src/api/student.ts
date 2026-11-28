@@ -8,6 +8,7 @@ export type ApiRoom = {
   type: 'study' | 'meeting';
   active: boolean;
   equipment: string[];
+  imageUrl?: string | null;
 };
 
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
@@ -18,9 +19,24 @@ export type Slot = {
   localStart: string;
   localEnd: string;
   available: boolean;
+  bookable: boolean;
+  reason: string | null;
+  remainingPlaces: number;
 };
 
-export type Availability = { roomId: string; date: string; timezone: string; slots: Slot[] };
+export type Availability = {
+  roomId: string;
+  date: string;
+  timezone: string;
+  week: { startsAt: string; endsAt: string };
+  usage: {
+    used: { meeting: number; study: number };
+    dailyLimitPerType: number;
+    weeklyLimitPerType: number;
+    days: { date: string; meeting: number; study: number; blocked: boolean }[];
+  } | null;
+  slots: Slot[];
+};
 export type RoomFile = { id: string; roomId: string; name: string; type: string; url: string; size: number; createdAt: string };
 
 export type Booking = {
@@ -30,7 +46,10 @@ export type Booking = {
   endsAt: string;
   createdAt: string;
   cancelledAt: string | null;
-  status: 'confirmed' | 'cancelled';
+  cancellationReason?: string | null;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'rejected';
+  reviewReason?: string | null;
+  reviewedAt?: string | null;
 };
 
 export type BookingWithRoom = Booking & { room: ApiRoom };
@@ -68,6 +87,10 @@ export type ApiNotification = {
   message: string;
   isRead: boolean;
   createdAt: string;
+  type?: string | null;
+  targetType?: string | null;
+  targetId?: string | null;
+  data?: { roomName?: string; reason?: string; startsAt?: string; endsAt?: string };
 };
 
 export function markNotificationRead(id: string) {

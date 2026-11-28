@@ -12,12 +12,21 @@ it("counts each booking once and retains rooms with no matching bookings", async
     type: "study" as const,
     capacity: 8,
     location: "North",
+    equipment: ["wifi", "power"],
   };
   const room = await db.room.create({ data });
   const empty = await db.room.create({ data: { ...data, active: false } });
   const from = new Date("2026-11-19T10:00:00Z");
   const to = new Date("2026-11-19T11:00:00Z");
-  const slot = { roomId: room.id, userId, startsAt: from, endsAt: to };
+  const slot = {
+    roomType: "study" as const,
+    policyVersion: 1,
+    status: "confirmed" as const,
+    roomId: room.id,
+    userId,
+    startsAt: from,
+    endsAt: to,
+  };
   await db.booking.createMany({
     data: [
       slot,

@@ -1,4 +1,4 @@
-import { Brand, Button, Card, EmptyState, ThemeToggle } from '../../components';
+import { Brand, Button, Card, EmptyState } from '../../components';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
 import { languageLabels } from '../../i18n/languages';
@@ -23,7 +23,6 @@ export default function AccountStatus({ kind }: { kind: AccountStatusKind }) {
           <a href="#auth/login">{text.goToLogin}</a>
         </nav>
         <div className="d-flex align-items-center gap-2">
-          <ThemeToggle language={language} />
           <div className="language-switch" role="group" aria-label={languageLabels[language]}>
             {(['en', 'fr', 'ar'] as const).map((value) => (
               <Button

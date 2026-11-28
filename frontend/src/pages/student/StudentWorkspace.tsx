@@ -17,7 +17,7 @@ import ReservationReview from './ReservationReview';
 import RoomCatalog from './RoomCatalog';
 import RoomDetails from './RoomDetails';
 import { campusDate, campusMonday } from './studentAvailability';
-import { toStudentActivity, toStudentNotification, toStudentReservation, toStudentRoom } from './studentAdapters';
+import { toWeeklyAvailability, toStudentActivity, toStudentNotification, toStudentReservation, toStudentRoom } from './studentAdapters';
 import { StudentSession } from './StudentSession';
 import type { ReservationSelection, StudentNotificationDestination, StudentPage, StudentReservation, StudentSection } from './studentTypes';
 
@@ -231,7 +231,7 @@ type LiveRoomProps = {
 function LiveRoom({ id, clock, language, ...props }: LiveRoomProps) {
   const [date, setDate] = useState(() => campusDate());
   const session = useContext(StudentSession);
-  const revision = session?.revision;
+  const revision = `${session?.revision}:${campusMonday(clock)}`;
   const details = useApiQuery<ApiRoom>(roomPath(id), undefined, revision);
   const files = useApiQuery<RoomFile[]>(details.data ? roomPath(id) + '/files' : '', undefined, revision);
   const availability = useApiQuery<Availability>(details.data?.active ? availabilityPath(id, date) : '', undefined, revision);
@@ -254,6 +254,8 @@ function LiveRoom({ id, clock, language, ...props }: LiveRoomProps) {
   return <RoomDetails {...props} language={language}
     room={!missing && details.data ? toStudentRoom(details.data, files.data) : null}
     date={date} clock={clock} intervals={readOnlyIntervals}
+    weekly={availability.data?.roomId === id && availability.data.date === date
+      ? toWeeklyAvailability(availability.data, clock) : undefined}
     loading={details.loading && !details.data}
     error={details.error && !missing ? apiErrorText(details.error, language) : undefined}
     onRetry={details.reload}

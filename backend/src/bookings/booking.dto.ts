@@ -23,7 +23,14 @@ export class CreateBookingDto {
   startsAt!: string;
 }
 
-export class AvailabilityQueryDto {
+export class BookingUsageQueryDto {
+  @ApiPropertyOptional({ description: "Admin-only student ID", format: "uuid" })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsUUID()
+  userId?: string;
+}
+
+export class AvailabilityQueryDto extends BookingUsageQueryDto {
   @ApiProperty({ example: "2026-11-20" })
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
@@ -46,10 +53,10 @@ export class BookingQueryDto extends PageQueryDto {
   @IsUUID()
   userId?: string;
 
-  @ApiPropertyOptional({ enum: ["confirmed", "cancelled"] })
+  @ApiPropertyOptional({ enum: ["pending", "confirmed", "cancelled", "rejected"] })
   @ValidateIf((_, v) => v !== undefined)
-  @IsIn(["confirmed", "cancelled"])
-  status?: "confirmed" | "cancelled";
+  @IsIn(["pending", "confirmed", "cancelled", "rejected"])
+  status?: "pending" | "confirmed" | "cancelled" | "rejected";
 
   @ApiPropertyOptional({
     enum: ["all", "upcoming", "past", "current"],

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Select, Table } from '../../components';
+import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
 import { usersText } from '../../i18n/admin/users';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -81,6 +81,40 @@ export default function Users(properties: UsersProps = {}) {
     );
   }
 
+  const columns: TableColumn<AdminUser>[] = [
+    {
+      key: 'name',
+      header: text.name,
+      render: (user) => (
+        <strong>
+          <bdi>{user.name}</bdi>
+        </strong>
+      ),
+    },
+    {
+      key: 'email',
+      header: text.email,
+      render: (user) => <bdi>{user.email}</bdi>,
+    },
+    {
+      key: 'role',
+      header: text.role,
+      render: (user) => text[user.role],
+    },
+    {
+      key: 'status',
+      header: text.status,
+      render: (user) => (
+        <span className={`badge text-bg-${statusColors[user.status]}`}>{text[user.status]}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: text.actions,
+      render: actions,
+    },
+  ];
+
   return (
     <AdminLayout
       activePage="users"
@@ -101,7 +135,7 @@ export default function Users(properties: UsersProps = {}) {
     >
       <Card className="filters-card">
         <div className="row g-3">
-          <div className="col-12 col-lg-6">
+          <div className="col-12 col-md-6 col-lg-4">
             <Input
               id="users-search"
               type="search"
@@ -147,6 +181,20 @@ export default function Users(properties: UsersProps = {}) {
               <option value="admin">{text.admin}</option>
             </Select>
           </div>
+          <div className="col-12 col-md-6 col-lg-2">
+            <Select
+              id="users-sort"
+              label={text.sort}
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="name">{text.name}</option>
+              <option value="date">{text.submitted}</option>
+            </Select>
+          </div>
         </div>
       </Card>
       <Card>
@@ -155,57 +203,11 @@ export default function Users(properties: UsersProps = {}) {
           rows={rows}
           getRowKey={(user) => user.id}
           emptyMessage={text.noResults}
-          columns={[
-            {
-              key: 'name',
-              header: text.name,
-              render: (user) => (
-                <strong>
-                  <bdi>{user.name}</bdi>
-                </strong>
-              ),
-            },
-            {
-              key: 'email',
-              header: text.email,
-              render: (user) => <bdi>{user.email}</bdi>,
-            },
-            {
-              key: 'role',
-              header: text.role,
-              render: (user) => text[user.role],
-            },
-            {
-              key: 'status',
-              header: text.status,
-              render: (user) => (
-                <span className={`badge text-bg-${statusColors[user.status]}`}>
-                  {text[user.status]}
-                </span>
-              ),
-            },
-            {
-              key: 'actions',
-              header: text.actions,
-              render: actions,
-            },
-          ]}
+          columns={columns}
         />
       </Card>
       <div className="table-footer">
         <span>{showing}</span>
-        <Select
-          id="users-sort"
-          label={text.sort}
-          value={sort}
-          onChange={(event) => {
-            setSort(event.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="name">{text.name}</option>
-          <option value="date">{text.submitted}</option>
-        </Select>
         {totalPages > 1 && (
           <nav aria-label={text.page}>
             <ul className="pagination flex-wrap gap-1 mb-0">

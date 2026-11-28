@@ -1,9 +1,10 @@
 import { Injectable, Module } from "@nestjs/common";
+import { Clock } from "./clock.service.js";
 import { Subject } from "rxjs";
 
 export type CampusChange =
   | {
-      kind: "booking.created" | "booking.cancelled";
+      kind: "booking.created" | "booking.cancelled" | "booking.updated";
       bookingId: string;
       roomId: string;
       userId?: string | null;
@@ -21,5 +22,5 @@ export class CampusChanges {
   }
 }
 
-@Module({ providers: [CampusChanges], exports: [CampusChanges] })
+@Module({ providers: [CampusChanges, Clock], exports: [CampusChanges, Clock] })
 export class CampusChangesModule {}

@@ -34,6 +34,12 @@ import { BookingsService } from "../bookings/bookings.service.js";
 import { CreateBookingDto } from "../bookings/dto/create-booking.dto.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { RoomQueryDto } from "../rooms/room-query.dto.js";
+import {
+  BookingPolicyDto,
+  BookingUsageDto,
+  RoomAvailabilityDto,
+} from "../bookings/booking-response.dto.js";
+import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
 import { BookingQueryDto } from "../bookings/dto/booking-query.dto.js";
 import {
   CreateRoomDto,
@@ -98,6 +104,35 @@ export class PublicApiController {
     return this.roomsService.searchPublic(query);
   }
 
+  @Get("booking-policy")
+  @ApiOkResponse({ type: BookingPolicyDto })
+  @ApiKeyScopes("rooms:read")
+  @ApiOperation({
+    summary: "Current campus week, room-type durations and student limits",
+  })
+  bookingPolicy() {
+    return this.bookingsService.policy();
+  }
+
+  @Get("rooms/:id/availability")
+  @ApiOkResponse({ type: RoomAvailabilityDto })
+  @ApiKeyScopes("bookings:read")
+  @ApiOperation({
+    summary:
+      "Room availability and eligibility for the student linked to this key",
+  })
+  availability(
+    @Param("id") id: string,
+    @Query() query: AvailabilityQueryDto,
+    @Req() request: ApiKeyRequest,
+  ) {
+    return this.bookingsService.availabilityForApiKey(
+      request.apiKey!,
+      id,
+      query.date,
+    );
+  }
+
   @Get("rooms/:id")
   @ApiKeyScopes("rooms:read")
   @ApiOperation({ summary: "Get an active room" })
@@ -155,7 +190,7 @@ export class PublicApiController {
         id: "uuid",
         name: "Study Room A",
         active: true,
-        equipment: ["wifi"],
+        equipment: ["wifi", "power"],
       },
     },
   })
@@ -213,7 +248,7 @@ export class PublicApiController {
   @Post("bookings")
   @HttpCode(201)
   @ApiKeyScopes("bookings:write")
-  @ApiOperation({ summary: "Create a booking using shared booking rules" })
+  @ApiOperation({ summary: "Submit a booking request for administrator approval" })
   @ApiCreatedResponse({
     schema: {
       example: {
@@ -233,6 +268,16 @@ export class PublicApiController {
     @Body() dto: CreateBookingDto,
   ): ReturnType<BookingsService["createForApiKey"]> {
     return this.bookingsService.createForApiKey(request.apiKey!, dto);
+  }
+
+  @Get("bookings/usage")
+  @ApiOkResponse({ type: BookingUsageDto })
+  @ApiKeyScopes("bookings:read")
+  @ApiOperation({
+    summary: "Student usage shared with browser bookings and other keys",
+  })
+  bookingUsage(@Req() request: ApiKeyRequest) {
+    return this.bookingsService.usageForApiKey(request.apiKey!);
   }
 
   @Get("bookings/:id")

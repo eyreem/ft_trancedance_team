@@ -22,13 +22,14 @@ export default function DisableRoom({
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = disableRoomText[language];
   const api = useAdminData<ApiBooking[]>(
-    `bookings?roomId=${room.id}&status=confirmed`,
+    `bookings?roomId=${room.id}`,
     getAllBookings,
   );
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const now = useNow();
-  const affected = (api.data ?? []).filter((booking) => Date.parse(booking.endsAt) > now);
+  const affected = (api.data ?? []).filter((booking) =>
+    (booking.status === 'confirmed' || booking.status === 'pending') && Date.parse(booking.startsAt) > now);
   const title = room.active ? text.disableRoom : text.enableRoom;
 
   async function confirm() {

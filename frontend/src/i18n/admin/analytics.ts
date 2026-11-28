@@ -1,4 +1,7 @@
 const en = {
+  defaultRangeHint: "Default period: Monday through today, including the whole current campus day.",
+  pending: "Awaiting approval",
+  rejected: "Rejected",
   signIn: 'Sign in with an approved admin account',
   reconnecting: 'Live updates are reconnecting…',
   actionError: 'The action failed. Please try again.',
@@ -41,6 +44,9 @@ const en = {
 type AnalyticsText = typeof en;
 
 const fr: AnalyticsText = {
+  defaultRangeHint: "Période par défaut : de lundi à aujourd’hui, journée entière comprise.",
+  pending: "En attente",
+  rejected: "Refusée",
   signIn: 'Se connecter avec un compte administrateur approuvé',
   reconnecting: 'Reconnexion aux mises à jour en direct…',
   actionError: 'Échec de l’action. Veuillez réessayer.',
@@ -81,6 +87,9 @@ const fr: AnalyticsText = {
 };
 
 const ar: AnalyticsText = {
+  defaultRangeHint: "الفترة الافتراضية: من الاثنين حتى اليوم، مع احتساب اليوم كاملاً بتوقيت الحرم.",
+  pending: "بانتظار الموافقة",
+  rejected: "مرفوض",
   signIn: 'سجّل الدخول بحساب مسؤول معتمد',
   reconnecting: 'جارٍ استعادة اتصال التحديثات المباشرة…',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
