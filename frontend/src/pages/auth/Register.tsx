@@ -4,6 +4,7 @@ import { Alert, Button, Checkbox, Input, Spinner } from '../../components';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
 import AuthLayout from './AuthLayout';
+import PasswordInput from './PasswordInput';
 import type { AuthPageProps, RegistrationValues } from './authTypes';
 import {
   validateRegistration,
@@ -74,7 +75,6 @@ export default function Register(properties: RegisterProps) {
   return (
     <AuthLayout language={language} onLanguageChange={setLanguage}>
       <div className="auth-heading">
-        <p className="eyebrow">{text.accountAccess}</p>
         <h1>{text.getAccess}</h1>
         <p>{text.getAccessHint}</p>
       </div>
@@ -90,6 +90,7 @@ export default function Register(properties: RegisterProps) {
         <fieldset disabled={busy}>
           <Input
             id="register-full-name"
+            dir="auto"
             label={text.fullName}
             value={values.fullName}
             error={errors.fullName}
@@ -104,6 +105,7 @@ export default function Register(properties: RegisterProps) {
           <Input
             id="register-email"
             type="email"
+            dir="ltr"
             label={text.email}
             value={values.email}
             error={errors.email}
@@ -116,9 +118,10 @@ export default function Register(properties: RegisterProps) {
               setErrors({ ...errors, email: undefined });
             }}
           />
-          <Input
+          <PasswordInput
             id="register-password"
-            type="password"
+            showPassword={text.showPassword}
+            hidePassword={text.hidePassword}
             label={text.password}
             value={values.password}
             error={errors.password}
@@ -132,9 +135,10 @@ export default function Register(properties: RegisterProps) {
               setErrors({ ...errors, password: undefined, confirmPassword: undefined });
             }}
           />
-          <Input
+          <PasswordInput
             id="register-confirm-password"
-            type="password"
+            showPassword={text.showPassword}
+            hidePassword={text.hidePassword}
             label={text.confirmPassword}
             value={values.confirmPassword}
             error={errors.confirmPassword}
@@ -166,6 +170,13 @@ export default function Register(properties: RegisterProps) {
               </div>
             )}
           </div>
+          <aside className="auth-approval" aria-labelledby="register-approval-title">
+            <i className="bi bi-info-circle" aria-hidden="true" />
+            <div>
+              <h2 id="register-approval-title">{text.approvalTitle}</h2>
+              <p>{text.approvalHint}</p>
+            </div>
+          </aside>
           <Button className="auth-submit" type="submit" loading={busy}>
             {busy ? text.liveLoadingRegister : text.requestAccess}
           </Button>

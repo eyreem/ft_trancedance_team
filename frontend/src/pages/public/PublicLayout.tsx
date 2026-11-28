@@ -11,11 +11,12 @@ type PublicLayoutProps = {
   language: PublicLanguage;
   onLanguageChange?: (language: PublicLanguage) => void;
   activePage: 'home' | 'privacy' | 'terms';
+  homeSection?: 'home' | 'how-it-works' | 'spaces';
   children: ReactNode;
 };
 
 export default function PublicLayout(properties: PublicLayoutProps) {
-  const { language, onLanguageChange, activePage, children } = properties;
+  const { language, onLanguageChange, activePage, homeSection, children } = properties;
   const text = publicText[language];
 
   const session = useContext(StudentSession)!;
@@ -39,16 +40,23 @@ export default function PublicLayout(properties: PublicLayoutProps) {
   }
 
   return (
-    <div className="public-layout" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={activePage === 'home' ? 'public-layout public-home-layout' : 'public-layout'} lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <a className="skip-link" href="#public-main" onClick={(event) => { event.preventDefault(); document.getElementById('public-main')?.focus(); }}>
         {language === 'fr' ? 'Aller au contenu' : language === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}
       </a>
       <header className="public-header">
         <div className="public-header-inner">
           <div className="public-brand-group">
-            <Brand href="#home" />
+            <Brand href={activePage === 'home' ? '/#home' : '#home'} />
             <span>{text.campusSpaces}</span>
           </div>
+          {activePage === 'home' && (
+            <nav className="public-home-nav" aria-label={text.homeNavigation}>
+              <Link to="/#home" aria-current={homeSection === 'home' ? 'location' : undefined}>{text.home}</Link>
+              <Link to="/?section=how-it-works#home" aria-current={homeSection === 'how-it-works' ? 'location' : undefined}>{text.stepsTitle}</Link>
+              <Link to="/?section=spaces#home" aria-current={homeSection === 'spaces' ? 'location' : undefined}>{text.spacesNav}</Link>
+            </nav>
+          )}
           <div className="public-header-actions">
             <ThemeToggle language={language} />
             <div className="language-switch" role="group" aria-label={text.language}>
@@ -80,7 +88,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
             ) : (
               <>
                 <Link className="btn btn-outline-secondary" to="/#auth/login">{text.signIn}</Link>
-                <Link className="btn btn-primary" to="/#auth/register">{text.requestAccess}</Link>
+                <Link className="btn btn-primary" to="/#auth/register">{activePage === 'home' ? text.createAccount : text.requestAccess}</Link>
               </>
             )}
             {user && !session.checking && (
