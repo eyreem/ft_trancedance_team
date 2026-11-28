@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AdminRoom, RoomInput } from './adminData';
+import type { RoomInput } from './adminData';
 import { locales, type Language } from '../../i18n/languages';
 
 export const campusTimezone = 'Africa/Casablanca';
@@ -161,67 +161,38 @@ export type CheckedRoom = {
   type: string;
   location: string;
   issues: CsvIssue[];
-  value?: RoomInput;
+  value?: RoomInput & { id?: string };
 };
 
-export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedRoom[]
-{
+export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
-  const columns = ['name', 'capacity', 'type', 'location'];
-  if (!header || header.length !== 4 || !columns.every((column) => header.includes(column))) {
-    throw new Error('invalidCsv');
-  }
-  if (rows.length === 0) {
-    throw new Error('invalidCsv');
-  }
-  if (rows.length > 500) {
-    throw new Error('csvLimit');
-  }
-  const names = new Set(existing.map((room) => room.name.trim().toLowerCase()));
-  return rows.map((cells, index) =>
-  {
-    const read = (key: string) =>
-    {
-      const columnIndex = header.indexOf(key);
-      const cell = cells[columnIndex];
-      if (cell === undefined) return '';
-      return cell.trim();
-    };
-    const name = read('name');
-    const capacity = read('capacity');
-    const type = read('type');
-    const location = read('location');
+  const columns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'];
+  if (!header || header.length !== columns.length || !columns.every((column) => header.includes(column))) throw new Error('invalidCsv');
+  if (!rows.length) throw new Error('invalidCsv');
+  if (rows.length > 500) throw new Error('csvLimit');
+  const ids = new Set<string>();
+  return rows.map((cells, index) => {
+    const read = (key: string) => (cells[header.indexOf(key)] ?? '').trim();
+    const id = read('id'), name = read('name'), capacity = read('capacity');
+    const type = read('type'), location = read('location'), active = read('active');
     const issues: CsvIssue[] = [];
-    if (cells.length !== header.length) issues.push('invalidCsv');
+    if (cells.length !== header.length || !['true', 'false'].includes(active)) issues.push('invalidCsv');
     if (!name || !location || !capacity || !type) issues.push('required');
-    if (
-      !/^\d+$/.test(capacity) ||
-      !Number.isSafeInteger(Number(capacity)) ||
-      Number(capacity) < 1
-    ) {
-      issues.push('invalidCapacity');
-    }
+    if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > 1000) issues.push('invalidCapacity');
     if (type !== 'study' && type !== 'meeting') issues.push('invalidType');
-    if (names.has(name.toLowerCase())) issues.push('duplicateRoom');
-    names.add(name.toLowerCase());
-    const result: CheckedRoom = {
-      row: index + 2,
-      name,
-      capacity,
-      type,
-      location,
-      issues,
+    if (id && ids.has(id)) issues.push('duplicateRoom');
+    if (id) ids.add(id);
+    let equipment: string[] = [];
+    try {
+      const value: unknown = JSON.parse(read('equipment'));
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) issues.push('invalidCsv');
+      else equipment = value;
+    } catch { issues.push('invalidCsv'); }
+    const result: CheckedRoom = { row: index + 2, name, capacity, type, location, issues: [...new Set(issues)] };
+    if (!issues.length) result.value = {
+      ...(id ? { id } : {}), name, location, capacity: Number(capacity),
+      type: type as RoomInput['type'], active: active === 'true', equipment,
     };
-    if (!issues.length) {
-      result.value = {
-        name,
-        location,
-        capacity: Number(capacity),
-        type: type as RoomInput['type'],
-        active: true,
-        equipment: [],
-      };
-    }
     return result;
   });
 }

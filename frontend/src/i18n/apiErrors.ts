@@ -2,6 +2,13 @@ import { ApiError } from '../api/http';
 import type { Language } from './languages';
 
 const messages: Record<string, Record<Language, string>> = {
+  STUDY_SESSION_REQUIRED: {"en": "Choose 08:00–12:00, 12:00–16:00 or 16:00–20:00 for study.", "fr": "Choisissez 08:00–12:00, 12:00–16:00 ou 16:00–20:00 pour étudier.", "ar": "اختر حصة الدراسة: 08:00–12:00 أو 12:00–16:00 أو 16:00–20:00."},
+  BOOKING_DAY_BLOCKED: {"en": "Late cancellation prevents new bookings on that campus day. Choose another day.", "fr": "Une annulation tardive bloque les réservations ce jour-là. Choisissez un autre jour.", "ar": "الإلغاء المتأخر يمنع الحجوزات الجديدة في ذلك اليوم. اختر يوماً آخر."},
+  ROOM_CAPACITY_CONFLICT: {"en": "Capacity cannot be lower than the number of confirmed students sharing a session.", "fr": "La capacité ne peut pas être inférieure au nombre d’étudiants confirmés dans une séance.", "ar": "لا يمكن تقليل السعة إلى أقل من عدد الطلبة المؤكدين في نفس الحصة."},
+  BOOKING_REQUEST_EXISTS: { en: 'You already requested this room and time. Check your pending requests.', fr: 'Vous avez déjà demandé cette salle à cette heure. Consultez vos demandes en attente.', ar: 'سبق أن طلبت هذه الغرفة في نفس الموعد. راجع طلباتك المعلقة.' },
+  BOOKING_REQUEST_NOT_PENDING: { en: 'This request has already been reviewed. Refresh the list.', fr: 'Cette demande a déjà été examinée. Actualisez la liste.', ar: 'تمت مراجعة هذا الطلب بالفعل. حدّث القائمة.' },
+  PRIMARY_ADMIN_PROTECTED: { en: 'The first administrator is protected from suspension, deletion and demotion.', fr: 'Le premier administrateur est protégé contre la suspension, la suppression et la rétrogradation.', ar: 'المسؤول الأول محمي من الإيقاف والحذف وإزالة دوره.' },
+  ADMIN_APPROVAL_REQUIRED: { en: 'Approve or reactivate this account before making it an administrator.', fr: 'Approuvez ou réactivez ce compte avant de le promouvoir.', ar: 'اقبل هذا الحساب أو أعد تفعيله قبل ترقيته إلى مسؤول.' },
   generic: { en: 'The request failed. Please try again.', fr: 'La demande a échoué. Réessayez.', ar: 'تعذر إتمام الطلب. حاول مجددًا.' },
   UNAUTHENTICATED: { en: 'Please sign in to continue.', fr: 'Connectez-vous pour continuer.', ar: 'سجّل الدخول للمتابعة.' },
   FORBIDDEN: { en: 'Your account cannot perform this action.', fr: 'Votre compte ne peut pas effectuer cette action.', ar: 'لا يستطيع حسابك تنفيذ هذا الإجراء.' },
@@ -17,7 +24,19 @@ const messages: Record<string, Record<Language, string>> = {
   BOOKING_LIMIT_REACHED: { en: 'Your booking limit has been reached.', fr: 'Vous avez atteint votre limite de réservations.', ar: 'بلغت الحد المسموح به للحجوزات.' },
   ROOM_INACTIVE: { en: 'This room is no longer accepting bookings.', fr: 'Cette salle n’accepte plus de réservations.', ar: 'هذه القاعة لم تعد تقبل الحجوزات.' },
   BOOKING_ALREADY_STARTED: { en: 'This reservation has already started.', fr: 'Cette réservation a déjà commencé.', ar: 'لقد بدأ هذا الحجز بالفعل.' },
+  BOOKING_OUTSIDE_WEEK: { en: "Choose a future time in the current campus week.", fr: "Choisissez une heure à venir dans la semaine en cours.", ar: "اختر وقتًا مستقبليًا خلال الأسبوع الحالي للحرم." },
+  BOOKING_CROSSES_DAY: { en: "The booking must finish by midnight that day.", fr: "La réservation doit se terminer avant la fin de cette journée.", ar: "يجب أن ينتهي الحجز بحلول منتصف الليل في نفس اليوم." },
+  DAILY_BOOKING_LIMIT: { en: "You already booked this room type on that day.", fr: "Vous avez déjà réservé ce type de salle ce jour-là.", ar: "حجزت هذا النوع من الغرف بالفعل في ذلك اليوم." },
+  WEEKLY_BOOKING_LIMIT: { en: "You have used the three weekly bookings for this room type.", fr: "Vous avez utilisé les trois réservations hebdomadaires de ce type.", ar: "استخدمت الحجوزات الأسبوعية الثلاثة لهذا النوع من الغرف." },
+  STUDENT_BOOKING_OVERLAP: { en: "You already have a booking during this period.", fr: "Vous avez déjà une réservation pendant cette période.", ar: "لديك حجز آخر خلال هذه الفترة." },
+  ROOM_SETUP_INCOMPLETE: { en: "Verify the room Wi-Fi and power sockets before accepting bookings.", fr: "Vérifiez le Wi-Fi et les prises avant d’accepter des réservations.", ar: "تحقق من توفر Wi-Fi والمقابس الكهربائية قبل قبول الحجوزات." },
+  ROOM_TYPE_CONFLICT: { en: "Finish or cancel upcoming bookings before changing the room type.", fr: "Terminez ou annulez les réservations à venir avant de changer le type.", ar: "انتظر انتهاء الحجوزات أو ألغِ المقبلة منها قبل تغيير نوع الغرفة." },
+  ROOM_IMPORT_CONFLICT: { en: "Another request created this room. Reload and retry the import.", fr: "Une autre demande a créé cette salle. Rechargez puis réessayez.", ar: "أُنشئت الغرفة في طلب آخر. حدّث القائمة وأعد الاستيراد." },
 };
+
+export function apiErrorMessage(code: string, language: Language) {
+  return messages[code]?.[language];
+}
 
 export function apiErrorText(error: unknown, language: Language, fallback = messages.generic[language]) {
   return (error instanceof ApiError && error.code && messages[error.code]?.[language]) || fallback;

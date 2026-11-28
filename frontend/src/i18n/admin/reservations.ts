@@ -1,4 +1,9 @@
 const en = {
+  approveRequest: "Approve request",
+  rejectRequest: "Reject request",
+  reviewHint: "Approval checks availability and student limits again. Competing requests for this time will be rejected.",
+  pending: "Awaiting approval",
+  rejected: "Rejected",
   accessDenied: 'Only approved administrators can view reservations.',
   apiBooking: 'API booking',
   actionError: 'The action failed. Please try again.',
@@ -31,6 +36,11 @@ const en = {
 type ReservationsText = typeof en;
 
 const fr: ReservationsText = {
+  approveRequest: "Approuver la demande",
+  rejectRequest: "Refuser la demande",
+  reviewHint: "La disponibilité et les limites sont revérifiées. Les demandes concurrentes pour ce créneau seront refusées.",
+  pending: "En attente",
+  rejected: "Refusée",
   accessDenied: 'Seuls les administrateurs approuvés peuvent consulter les réservations.',
   apiBooking: 'Réservation API',
   actionError: 'Échec de l’action. Veuillez réessayer.',
@@ -61,6 +71,11 @@ const fr: ReservationsText = {
 };
 
 const ar: ReservationsText = {
+  approveRequest: "قبول الطلب",
+  rejectRequest: "رفض الطلب",
+  reviewHint: "تُراجع الإتاحة وحدود الطالب عند القبول. تُرفض الطلبات المنافسة لنفس الموعد.",
+  pending: "بانتظار الموافقة",
+  rejected: "مرفوض",
   accessDenied: 'يمكن للمسؤولين المعتمدين فقط الاطلاع على الحجوزات.',
   apiBooking: 'حجز عبر API',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',

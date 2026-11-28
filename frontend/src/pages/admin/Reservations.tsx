@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Select, Table } from '../../components';
+import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
+import { apiErrorMessage } from '../../i18n/apiErrors';
 import { reservationsText } from '../../i18n/admin/reservations';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -16,6 +17,8 @@ import {
 import type { AdminRoom } from './adminData';
 
 const statusColors = {
+  pending: 'warning',
+  rejected: 'danger',
   confirmed: 'success',
   cancelled: 'secondary',
   completed: 'success',
@@ -40,6 +43,7 @@ export default function Reservations(properties: PageProps = {}) {
   const bookings = bookingsApi.data ?? [];
   const rooms = roomsApi.data ?? [];
   const users = usersApi.data?.users ?? [];
+  const studentEmails = new Map(users.map((user) => [user.id, user.email]));
   const loading = bookingsApi.loading || roomsApi.loading || usersApi.loading;
   const loadError = bookingsApi.error || roomsApi.error || usersApi.error;
   function reload() {
@@ -59,11 +63,11 @@ export default function Reservations(properties: PageProps = {}) {
   function errorMessage(code: string) {
     if (code === '401') return text.loginRequired;
     if (code === '403') return text.accessDenied;
-    return text.actionError;
+    return apiErrorMessage(code, language) || text.actionError;
   }
 
-  function bookingStatus(booking: Booking): 'confirmed' | 'cancelled' | 'completed' {
-    if (booking.status === 'cancelled') return 'cancelled';
+  function bookingStatus(booking: Booking): Booking['status'] | 'completed' {
+    if (booking.status !== 'confirmed') return booking.status;
     if (Date.parse(booking.endsAt) <= now) return 'completed';
     return 'confirmed';
   }
@@ -72,17 +76,9 @@ export default function Reservations(properties: PageProps = {}) {
     return booking.status === 'confirmed' && Date.parse(booking.startsAt) > now;
   }
 
-  function roomName(id: string) {
-    const room = rooms.find((room) => room.id === id);
-    if (!room) return '—';
-    return room.name;
-  }
-
   function studentEmail(booking: Booking) {
     if (booking.userId === null) return text.apiBooking;
-    const user = users.find((user) => user.id === booking.userId);
-    if (!user) return text.unknownStudent;
-    return user.email;
+    return studentEmails.get(booking.userId) ?? text.unknownStudent;
   }
 
   const invalidRange = Boolean(range.start && range.end && range.end < range.start);
@@ -111,7 +107,7 @@ export default function Reservations(properties: PageProps = {}) {
       rows.map((booking) => [
         booking.id,
         studentEmail(booking),
-        roomName(booking.roomId),
+        booking.room.name,
         booking.startsAt,
         booking.endsAt,
         bookingStatus(booking),
@@ -135,6 +131,43 @@ export default function Reservations(properties: PageProps = {}) {
     }
   }
 
+  async function review(booking: Booking, action: 'approve' | 'reject') {
+    if (busy || booking.status !== 'pending') return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await apiRequest(`bookings/${booking.id}/${action}`, { method: 'PATCH' });
+      setSelectedId('');
+      reload();
+    } catch (error) {
+      setActionError(errorCode(error));
+      reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function reviewActions(booking: Booking) {
+    if (booking.status !== 'pending') return null;
+    return (
+      <>
+        <Button
+          disabled={busy || Date.parse(booking.startsAt) <= now}
+          onClick={() => void review(booking, 'approve')}
+        >
+          {text.approveRequest}
+        </Button>
+        <Button
+          variant="outline-secondary"
+          disabled={busy}
+          onClick={() => void review(booking, 'reject')}
+        >
+          {text.rejectRequest}
+        </Button>
+      </>
+    );
+  }
+
   if (selected) {
     return (
       <AdminLayout
@@ -151,7 +184,7 @@ export default function Reservations(properties: PageProps = {}) {
       >
         <Card>
           <h2 className="h5">
-            {roomName(selected.roomId)} · <bdi>{studentEmail(selected)}</bdi>
+            {selected.room.name} · <bdi>{studentEmail(selected)}</bdi>
           </h2>
 
           <p className="small text-secondary">
@@ -161,6 +194,9 @@ export default function Reservations(properties: PageProps = {}) {
           <span className={`badge text-bg-${statusColors[bookingStatus(selected)]}`}>
             {text[bookingStatus(selected)]}
           </span>
+          {selected.status === 'pending' && (
+            <p className="mt-3 text-secondary">{text.reviewHint}</p>
+          )}
 
           {cancelling ? (
             <div className="mt-4">
@@ -185,6 +221,7 @@ export default function Reservations(properties: PageProps = {}) {
             </div>
           ) : (
             <div className="d-flex flex-wrap gap-2 mt-4">
+              {reviewActions(selected)}
               {canCancel(selected) && (
                 <Button variant="danger" onClick={() => setCancelling(true)}>
                   {text.cancelReservation}
@@ -200,6 +237,64 @@ export default function Reservations(properties: PageProps = {}) {
       </AdminLayout>
     );
   }
+
+  const columns: TableColumn<Booking>[] = [
+    {
+      key: 'id',
+      header: text.reservations,
+      render: (booking) => (
+        <>
+          <strong title={booking.id}>{booking.id.slice(0, 8)}</strong>
+          <p className="small text-secondary mb-0">{booking.room.name}</p>
+        </>
+      ),
+    },
+    {
+      key: 'student',
+      header: text.student,
+      render: (booking) => <bdi>{studentEmail(booking)}</bdi>,
+    },
+    {
+      key: 'start',
+      header: `${text.date} · Africa/Casablanca`,
+      render: (booking) => (
+        <>
+          <time dateTime={booking.startsAt}>{formatDate(booking.startsAt, language)}</time>
+          <br />
+          <time className="small text-secondary" dateTime={booking.endsAt}>
+            {formatDate(booking.endsAt, language)}
+          </time>
+        </>
+      ),
+    },
+    {
+      key: 'status',
+      header: text.status,
+      render: (booking) => (
+        <span className={`badge text-bg-${statusColors[bookingStatus(booking)]}`}>
+          {text[bookingStatus(booking)]}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: text.actions,
+      render: (booking) => (
+        <div className="d-flex gap-2 flex-wrap">
+          {reviewActions(booking)}
+          <Button variant="link" onClick={() => openBooking(booking)}>
+            {text.viewDetails}
+          </Button>
+
+          {canCancel(booking) && (
+            <Button variant="link" disabled={busy} onClick={() => openBooking(booking, true)}>
+              {text.cancelReservation}
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <AdminLayout
@@ -281,11 +376,13 @@ export default function Reservations(properties: PageProps = {}) {
             >
               <option value="">{text.allStatuses}</option>
 
-              {(['confirmed', 'cancelled', 'completed'] as const).map((value) => (
-                <option key={value} value={value}>
-                  {text[value]}
-                </option>
-              ))}
+              {(['pending', 'confirmed', 'cancelled', 'rejected', 'completed'] as const).map(
+                (value) => (
+                  <option key={value} value={value}>
+                    {text[value]}
+                  </option>
+                ),
+              )}
             </Select>
           </div>
         </div>
@@ -298,66 +395,7 @@ export default function Reservations(properties: PageProps = {}) {
           rows={rows}
           getRowKey={(booking) => booking.id}
           emptyMessage={text.noResults}
-          columns={[
-            {
-              key: 'id',
-              header: text.reservations,
-              render: (booking) => (
-                <>
-                  <strong title={booking.id}>{booking.id.slice(0, 8)}</strong>
-                  <p className="small text-secondary mb-0">{roomName(booking.roomId)}</p>
-                </>
-              ),
-            },
-            {
-              key: 'student',
-              header: text.student,
-              render: (booking) => <bdi>{studentEmail(booking)}</bdi>,
-            },
-            {
-              key: 'start',
-              header: `${text.date} · Africa/Casablanca`,
-              render: (booking) => (
-                <>
-                  <time dateTime={booking.startsAt}>{formatDate(booking.startsAt, language)}</time>
-                  <br />
-                  <time className="small text-secondary" dateTime={booking.endsAt}>
-                    {formatDate(booking.endsAt, language)}
-                  </time>
-                </>
-              ),
-            },
-            {
-              key: 'status',
-              header: text.status,
-              render: (booking) => (
-                <span className={`badge text-bg-${statusColors[bookingStatus(booking)]}`}>
-                  {text[bookingStatus(booking)]}
-                </span>
-              ),
-            },
-            {
-              key: 'actions',
-              header: text.actions,
-              render: (booking) => (
-                <div className="d-flex gap-2 flex-wrap">
-                  <Button variant="link" onClick={() => openBooking(booking)}>
-                    {text.viewDetails}
-                  </Button>
-
-                  {canCancel(booking) && (
-                    <Button
-                      variant="link"
-                      disabled={busy}
-                      onClick={() => openBooking(booking, true)}
-                    >
-                      {text.cancelReservation}
-                    </Button>
-                  )}
-                </div>
-              ),
-            },
-          ]}
+          columns={columns}
         />
       </Card>
     </AdminLayout>

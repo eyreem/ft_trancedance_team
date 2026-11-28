@@ -1,7 +1,7 @@
 import type { Key, ReactNode } from 'react';
 import EmptyState from './EmptyState';
 
-type TableColumn<T> = {
+export type TableColumn<T> = {
   key: string;
   header: ReactNode;
   render: (row: T) => ReactNode;

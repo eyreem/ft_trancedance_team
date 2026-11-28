@@ -16,7 +16,7 @@ export { default as Select } from './Select';
 export { default as Spinner } from './Spinner';
 export { default as StatCard } from './StatCard';
 export { default as Table } from './Table';
+export type { TableColumn } from './Table';
 export { default as Textarea } from './Textarea';
-export { default as ThemeToggle } from './ThemeToggle';
 
 export type { NavigationItem } from './AppLayout';

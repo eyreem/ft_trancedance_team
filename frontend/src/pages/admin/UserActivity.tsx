@@ -1,10 +1,19 @@
-import { BarChart, Button, Card, EmptyState, ProgressBar, StatCard, Table } from '../../components';
+import {
+  BarChart,
+  Button,
+  Card,
+  EmptyState,
+  ProgressBar,
+  StatCard,
+  Table,
+  type TableColumn,
+} from '../../components';
 import { userActivityText } from '../../i18n/admin/userActivity';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useNow, formatDate } from './adminHelpers';
-import type { AdminUser } from './adminData';
+import type { AdminUser, Reservation } from './adminData';
 import { useAdminData, getAllBookings, toReservation, type ApiBooking } from './adminApi';
 
 type UserActivityProps = PageProps & {
@@ -18,8 +27,9 @@ export default function UserActivity(properties: UserActivityProps) {
   const text = userActivityText[language];
   const now = useNow();
   const api = useAdminData<ApiBooking[]>(`bookings?userId=${user.id}`, getAllBookings);
+  const activity = useAdminData<{ cancellationRate: number }>(`analytics/users/${user.id}`);
   const liveBookings = api.data ?? [];
-  const roomList = liveBookings.map((booking) => booking.room);
+  const roomsById = new Map(liveBookings.map((booking) => [booking.roomId, booking.room]));
   const number = new Intl.NumberFormat(locales[language]);
   const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
@@ -33,7 +43,6 @@ export default function UserActivity(properties: UserActivityProps) {
     return startsAt >= now - 30 * 86400000 && startsAt <= now;
   });
   const completed = recent.filter((booking) => booking.status === 'completed');
-  const cancellations = recent.filter((booking) => booking.status === 'cancelled').length;
   const upcoming = bookings.filter(
     (booking) => booking.status === 'confirmed' && new Date(booking.startsAt).getTime() > now,
   ).length;
@@ -48,11 +57,13 @@ export default function UserActivity(properties: UserActivityProps) {
       }).length,
     };
   });
-  const used = recent.filter((booking) => booking.status !== 'cancelled');
+  const used = recent.filter(
+    (booking) => booking.status === 'confirmed' || booking.status === 'completed',
+  );
   const preferred = (['study', 'meeting'] as const).map((type) => ({
     label: text[type],
     value: used.filter(
-      (booking) => roomList.find((room) => room.id === booking.roomId)?.type === type,
+      (booking) => roomsById.get(booking.roomId)?.type === type,
     ).length,
   }));
 
@@ -60,8 +71,21 @@ export default function UserActivity(properties: UserActivityProps) {
     secondBooking.startsAt.localeCompare(firstBooking.startsAt),
   );
 
-  let cancellationRate = 0;
-  if (recent.length > 0) cancellationRate = cancellations / recent.length;
+  const cancellationRate = activity.data?.cancellationRate ?? 0;
+
+  const columns: TableColumn<Reservation>[] = [
+    {
+      key: 'date',
+      header: text.start,
+      render: (booking) => formatDate(booking.startsAt, language),
+    },
+    {
+      key: 'room',
+      header: text.room,
+      render: (booking) => roomsById.get(booking.roomId)?.name ?? '—',
+    },
+    { key: 'status', header: text.status, render: (booking) => text[booking.status] },
+  ];
 
   return (
     <AdminLayout
@@ -69,9 +93,12 @@ export default function UserActivity(properties: UserActivityProps) {
       {...page}
       language={language}
       onLanguageChange={setLanguage}
-      loading={page.loading || api.loading}
-      error={page.error || api.error}
-      onRetry={api.reload}
+      loading={page.loading || api.loading || activity.loading}
+      error={page.error || api.error || activity.error}
+      onRetry={() => {
+        api.reload();
+        activity.reload();
+      }}
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
       actions={
@@ -92,7 +119,7 @@ export default function UserActivity(properties: UserActivityProps) {
           <StatCard
             label={text.cancellationRate}
             value={percent.format(cancellationRate)}
-            hint={text.last30Days}
+            hint={text.currentWeek}
           />
         </div>
         <div className="col-12 col-md-4">
@@ -141,23 +168,7 @@ export default function UserActivity(properties: UserActivityProps) {
               caption={text.recentActivity}
               rows={sortedBookings}
               getRowKey={(booking) => booking.id}
-              columns={[
-                {
-                  key: 'date',
-                  header: text.start,
-                  render: (booking) => formatDate(booking.startsAt, language),
-                },
-                {
-                  key: 'room',
-                  header: text.room,
-                  render: (booking) => {
-                    const room = roomList.find((room) => room.id === booking.roomId);
-                    if (!room) return '—';
-                    return room.name;
-                  },
-                },
-                { key: 'status', header: text.status, render: (booking) => text[booking.status] },
-              ]}
+              columns={columns}
             />
           </Card>
         </>

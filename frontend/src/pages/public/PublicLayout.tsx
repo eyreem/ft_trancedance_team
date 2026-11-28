@@ -4,7 +4,7 @@ import { authText } from '../../i18n/auth';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { studentText } from '../../i18n/student';
 import { accountError, accountStatus, StudentSession } from '../student/StudentSession';
-import { Alert, Brand, Button, ThemeToggle } from '../../components';
+import { Alert, Brand, Button } from '../../components';
 import { publicText, type PublicLanguage } from '../../i18n/public';
 
 type PublicLayoutProps = {
@@ -58,7 +58,6 @@ export default function PublicLayout(properties: PublicLayoutProps) {
             </nav>
           )}
           <div className="public-header-actions">
-            <ThemeToggle language={language} />
             <div className="language-switch" role="group" aria-label={text.language}>
               {(['en', 'fr', 'ar'] as const).map((value) => (
                 <Button

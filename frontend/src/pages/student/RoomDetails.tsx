@@ -58,17 +58,18 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
-  const [selected, setSelected] = useState<BookingInterval>();
+  const [selected, setSelected] = useState<string>();
   const now = Date.parse(clock);
   const activePolicy = weekly && Date.parse(weekly.weekStartsAt) <= now && now < Date.parse(weekly.weekEndsAt)
     ? weekly : undefined;
   const today = activePolicy?.campusToday ?? campusDate(now);
-  const monday = activePolicy ? activePolicy.weekStartsAt.slice(0, 10) : campusMonday(now);
+  const monday = activePolicy ? campusDate(activePolicy.weekStartsAt) : campusMonday(now);
   const sunday = addDays(monday, 6);
   const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
   const canReview = room?.active && !availabilityLoading && !availabilityError && !reconnecting;
-  const choice = selected && room && canReview && activePolicy?.slots.includes(selected)
-    && canSelectInterval(selected, activePolicy, room.type, date, now) ? selected : undefined;
+  const interval = activePolicy?.slots.find((slot) => slot.startsAt === selected);
+  const choice = interval && room && canReview && activePolicy
+    && canSelectInterval(interval, activePolicy, room.type, date, now) ? interval : undefined;
   const schedule = (activePolicy?.date === date ? activePolicy.slots : undefined) ?? (room?.type === 'meeting' ? intervals.map((interval): BookingInterval => ({
     startsAt: interval.startsAt,
     endsAt: interval.endsAt,
@@ -85,8 +86,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   }
 
   function review() {
-    if (!choice || !room || !activePolicy || Date.parse(choice.startsAt) <= Date.now()
-      || Date.now() >= Date.parse(activePolicy.weekEndsAt)) return;
+    if (!choice || !room || !activePolicy) return;
     onReview({
       room, date, startsAt: choice.startsAt, endsAt: choice.endsAt,
       localStart: choice.localStart, localEnd: choice.localEnd,
@@ -221,9 +221,12 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                         return (
                           <button key={slot.startsAt} type="button" disabled={!eligible} aria-pressed={slot === choice}
                             className={`student-slot ${eligible ? '' : 'is-booked'} ${slot === choice ? 'is-selected' : ''}`}
-                            onClick={() => setSelected(slot)}>
+                            onClick={() => setSelected(slot.startsAt)}>
                             <strong><bdi>{label}</bdi></strong>
                             <span>{status}</span>
+                            {room.type === 'study' && slot.remainingPlaces !== undefined && (
+                              <small>{text.placesLeft.replace('{count}', String(slot.remainingPlaces))}</small>
+                            )}
                           </button>
                         );
                       })}

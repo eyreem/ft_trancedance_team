@@ -1,4 +1,5 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { io } from 'socket.io-client';
 import { logout, type ApiUser } from '../../api/auth';
 import { ApiError, request, sessionChangedEvent } from '../../api/http';
 
@@ -69,6 +70,25 @@ export function useStudentSession() {
       window.removeEventListener('pageshow', onPageShow);
     };
   }, [check, loadSession]);
+
+  const userId = state.user?.status === 'APPROVED' ? state.user.id : undefined;
+  useEffect(() => {
+    if (!userId) return;
+    const socket = io({ withCredentials: true });
+    const reload = () => setRevision((value) => value + 1);
+    socket.on('campus.sync', reload);
+    socket.on('notifications.changed', reload);
+    socket.on('booking.changed', reload);
+    socket.on('admin.changed', reload);
+    socket.on('account.changed', () => check(true));
+    socket.on('disconnect', (reason) => {
+      if (reason === 'io server disconnect') check(true);
+    });
+    socket.on('connect_error', (error) => {
+      if (error.message === 'UNAUTHENTICATED') check(true);
+    });
+    return () => { socket.removeAllListeners(); socket.disconnect(); };
+  }, [userId, check]);
 
   const signOut = useCallback(async () => { await logout(); }, []);
   return { ...state, revision, refresh, signOut };

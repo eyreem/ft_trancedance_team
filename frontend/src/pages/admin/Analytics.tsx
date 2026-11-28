@@ -1,3 +1,4 @@
+import type { ReportBooking } from './useCampusReport';
 import { useCampusReport } from './useCampusReport';
 import { usersText } from '../../i18n/admin/users';
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import {
   Select,
   StatCard,
   Table,
+  type TableColumn,
 } from '../../components';
 import { analyticsText } from '../../i18n/admin/analytics';
 import { locales } from '../../i18n/languages';
@@ -88,6 +90,33 @@ export default function Analytics(properties: PageProps = {}) {
     setRetry((value) => value + 1);
   }
 
+  const columns: TableColumn<ReportBooking>[] = [
+    {
+      key: 'id',
+      header: text.reservations,
+      render: (booking) => <span title={booking.id}>{booking.id.slice(0, 8)}</span>,
+    },
+    {
+      key: 'room',
+      header: text.room,
+      render: (booking) => {
+        const room = rooms.find((room) => room.id === booking.roomId);
+        if (!room) return '—';
+        return room.name;
+      },
+    },
+    {
+      key: 'date',
+      header: text.start,
+      render: (booking) => formatDate(booking.startsAt, language),
+    },
+    {
+      key: 'status',
+      header: text.status,
+      render: (booking) => text[booking.status],
+    },
+  ];
+
   return (
     <AdminLayout
       activePage="analytics"
@@ -104,6 +133,9 @@ export default function Analytics(properties: PageProps = {}) {
       }
     >
       <Card className="filters-card">
+        {!range.start && !range.end && (
+          <p className="small text-secondary">{text.defaultRangeHint}</p>
+        )}
         <div className="row g-3">
           <div className="col-12 col-md-6 col-lg-3">
             <Input
@@ -292,32 +324,7 @@ export default function Analytics(properties: PageProps = {}) {
               rows={snapshot?.bookings ?? []}
               getRowKey={(booking) => booking.id}
               emptyMessage={text.noResults}
-              columns={[
-                {
-                  key: 'id',
-                  header: text.reservations,
-                  render: (booking) => <span title={booking.id}>{booking.id.slice(0, 8)}</span>,
-                },
-                {
-                  key: 'room',
-                  header: text.room,
-                  render: (booking) => {
-                    const room = rooms.find((room) => room.id === booking.roomId);
-                    if (!room) return '—';
-                    return room.name;
-                  },
-                },
-                {
-                  key: 'date',
-                  header: text.start,
-                  render: (booking) => formatDate(booking.startsAt, language),
-                },
-                {
-                  key: 'status',
-                  header: text.status,
-                  render: (booking) => text[booking.status],
-                },
-              ]}
+              columns={columns}
             />
             {snapshot && (detailPage > 1 || snapshot.total > 20) && (
               <div className="d-flex gap-2">

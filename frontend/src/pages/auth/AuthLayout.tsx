@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import campusIllustration from '../../assets/campus-hero.png';
-import { Brand, Button, ThemeToggle } from '../../components';
+import { Brand, Button } from '../../components';
 import { authText, type AuthLanguage } from '../../i18n/auth';
 import { languageLabels } from '../../i18n/languages';
 
@@ -28,7 +28,6 @@ export default function AuthLayout(properties: AuthLayoutProps) {
         </div>
         <div className="auth-header-actions">
           <Link className="auth-home-link" to="/#home">{text.backToHome}</Link>
-          <ThemeToggle language={language} />
           <div className="language-switch" role="group" aria-label={languageLabels[language]}>
             {(['en', 'fr', 'ar'] as const).map((value) => (
               <Button

@@ -37,6 +37,7 @@ export default function UserForm(properties: UserFormProps = {}) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const ownAccount = Boolean(user && user.id === currentUserId);
+  const primaryAdmin = Boolean(user?.isPrimaryAdmin);
   const accessChanged = user ? values.role !== user.role : values.role === 'admin';
   const password = values.password ?? '';
   const passwordBytes = new TextEncoder().encode(password).length;
@@ -152,7 +153,7 @@ export default function UserForm(properties: UserFormProps = {}) {
                 <div className="row g-3">
                   <div className="col-sm-6">
                     <Select
-                      disabled={ownAccount}
+                      disabled={ownAccount || primaryAdmin}
                       id="user-role"
                       label={text.role}
                       value={values.role}
@@ -161,8 +162,11 @@ export default function UserForm(properties: UserFormProps = {}) {
                       }
                     >
                       <option value="student">{text.student}</option>
-                      <option value="admin">{text.admin}</option>
+                      <option value="admin" disabled={Boolean(user && user.status !== 'approved')}>
+                        {text.admin}
+                      </option>
                     </Select>
+                    {user && user.status !== 'approved' && <p className="form-text">{text.approvedRoleHint}</p>}
                   </div>
                   <div className="col-sm-6">
                     <p className="form-label mb-0">{text.status}</p>
@@ -173,7 +177,7 @@ export default function UserForm(properties: UserFormProps = {}) {
                 </div>
                 <Input
                   id="user-password"
-                  label={text.password}
+                  label={user ? text.newPassword : text.password}
                   type="password"
                   required={!user}
                   maxLength={72}
@@ -199,6 +203,7 @@ export default function UserForm(properties: UserFormProps = {}) {
         <div className="col-12 col-lg-4">
           <Card>
             <h2 className="h5">{text.userActions}</h2>
+            {primaryAdmin && <p className="small text-secondary">{text.primaryAdminHint}</p>}
             {user ? (
               <div className="d-grid gap-2">
                 <Button
@@ -208,7 +213,7 @@ export default function UserForm(properties: UserFormProps = {}) {
                 >
                   {text.viewActivity}
                 </Button>
-                {!ownAccount && user.status === 'approved' && (
+                {!ownAccount && !primaryAdmin && user.status === 'approved' && (
                   <Button
                     variant="outline-secondary"
                     disabled={busy}
@@ -228,7 +233,7 @@ export default function UserForm(properties: UserFormProps = {}) {
                     {text.reactivateAccount}
                   </Button>
                 )}
-                {!ownAccount && (
+                {!ownAccount && !primaryAdmin && (
                   <Button
                     variant="danger"
                     disabled={busy}

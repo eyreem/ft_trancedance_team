@@ -1,4 +1,7 @@
 const en = {
+  newPassword: 'New password (optional)',
+  approvedRoleHint: 'Only approved accounts can become administrators.',
+  primaryAdminHint: 'The first administrator cannot be suspended, deleted or demoted.',
   reactivateAccount: 'Reactivate account',
   deleteHint:
     'A running booking must finish first. Future bookings will be cancelled and booking history will be kept.',
@@ -42,6 +45,9 @@ const en = {
 type UserFormText = typeof en;
 
 const fr: UserFormText = {
+  newPassword: 'Nouveau mot de passe (facultatif)',
+  approvedRoleHint: 'Seuls les comptes approuvés peuvent devenir administrateurs.',
+  primaryAdminHint: 'Le premier administrateur ne peut être suspendu, supprimé ou rétrogradé.',
   reactivateAccount: 'Réactiver le compte',
   deleteHint:
     'Une réservation en cours doit se terminer. Les réservations futures seront annulées et l’historique sera conservé.',
@@ -84,6 +90,9 @@ const fr: UserFormText = {
 };
 
 const ar: UserFormText = {
+  newPassword: 'كلمة مرور جديدة (اختياري)',
+  approvedRoleHint: 'يمكن ترقية الحسابات المقبولة فقط إلى مسؤول.',
+  primaryAdminHint: 'لا يمكن إيقاف المسؤول الأول أو حذفه أو إزالة دوره.',
   reactivateAccount: 'إعادة تفعيل الحساب',
   deleteHint:
     'يجب انتظار نهاية الحجز الجاري. ستلغى الحجوزات المستقبلية مع الاحتفاظ بتاريخ الحجوزات.',

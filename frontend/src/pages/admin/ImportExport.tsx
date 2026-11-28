@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, FileUpload, Table } from '../../components';
+import { Alert, Button, Card, FileUpload, Table, type TableColumn } from '../../components';
 import { importExportText } from '../../assets/importExport';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
@@ -29,7 +29,7 @@ export default function ImportExport(properties: ImportExportProps = {}) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const valid = rows.length > 0 && rows.every((row) => row.issues.length === 0);
-  const headers = ['name', 'capacity', 'type', 'location'];
+  const headers = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'];
 
   // Validation is local: POST /rooms/import saves data, so it is not a validate-only API.
   async function validate() {
@@ -50,7 +50,7 @@ export default function ImportExport(properties: ImportExportProps = {}) {
 
     setReading(true);
     try {
-      setRows(validateRoomsCsv(await file.text(), source));
+      setRows(validateRoomsCsv(await file.text()));
     } catch (caught) {
       let key = '';
       if (caught instanceof Error) key = caught.message;
@@ -66,11 +66,6 @@ export default function ImportExport(properties: ImportExportProps = {}) {
 
   async function importRooms() {
     if (busy || !valid) return;
-    const existingNames = new Set(source.map((room) => room.name.trim().toLowerCase()));
-    if (rows.some((row) => existingNames.has(row.name.toLowerCase()))) {
-      setError('duplicateRoom');
-      return;
-    }
     const values: RoomInput[] = [];
     for (const row of rows) {
       if (row.value) values.push(row.value);
@@ -167,6 +162,48 @@ export default function ImportExport(properties: ImportExportProps = {}) {
     );
   }
 
+  const columns: TableColumn<CheckedRoom>[] = [
+    {
+      key: 'row',
+      header: text.row,
+      render: (row) => row.row,
+    },
+    {
+      key: 'name',
+      header: text.name,
+      render: (row) => row.name,
+    },
+    {
+      key: 'capacity',
+      header: text.capacity,
+      render: (row) => row.capacity,
+    },
+    {
+      key: 'type',
+      header: text.type,
+      render: (row) => row.type,
+    },
+    {
+      key: 'location',
+      header: text.location,
+      render: (row) => row.location,
+    },
+    {
+      key: 'issues',
+      header: text.validation,
+      render: (row) =>
+        row.issues.length ? (
+          <ul className="mb-0">
+            {row.issues.map((issue) => (
+              <li key={issue}>{text[issue]}</li>
+            ))}
+          </ul>
+        ) : (
+          text.valid
+        ),
+    },
+  ];
+
   return (
     <AdminLayout
       activePage="importExport"
@@ -212,7 +249,7 @@ export default function ImportExport(properties: ImportExportProps = {}) {
             variant="outline-secondary"
             onClick={() =>
               downloadCsv('bookit-room-template.csv', headers, [
-                ['New study room', 4, 'study', 'Building A'],
+                ['', 'New study room', 'study', 4, 'Building A', 'true', '["wifi","power"]'],
               ])
             }
           >
@@ -235,47 +272,7 @@ export default function ImportExport(properties: ImportExportProps = {}) {
               caption={text.validation}
               rows={rows}
               getRowKey={(row) => row.row}
-              columns={[
-                {
-                  key: 'row',
-                  header: text.row,
-                  render: (row) => row.row,
-                },
-                {
-                  key: 'name',
-                  header: text.name,
-                  render: (row) => row.name,
-                },
-                {
-                  key: 'capacity',
-                  header: text.capacity,
-                  render: (row) => row.capacity,
-                },
-                {
-                  key: 'type',
-                  header: text.type,
-                  render: (row) => row.type,
-                },
-                {
-                  key: 'location',
-                  header: text.location,
-                  render: (row) => row.location,
-                },
-                {
-                  key: 'issues',
-                  header: text.validation,
-                  render: (row) =>
-                    row.issues.length ? (
-                      <ul className="mb-0">
-                        {row.issues.map((issue) => (
-                          <li key={issue}>{text[issue]}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      text.valid
-                    ),
-                },
-              ]}
+              columns={columns}
             />
             <div className="mt-3">
               <div className="d-flex flex-wrap gap-2">

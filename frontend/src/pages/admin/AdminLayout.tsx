@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Alert, AppLayout, Avatar, Button, Card, Spinner, ThemeToggle } from '../../components';
+import { apiErrorMessage } from '../../i18n/apiErrors';
+import { Alert, AppLayout, Avatar, Button, Card, Spinner } from '../../components';
 import type { NavigationItem } from '../../components/AppLayout';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
@@ -78,6 +79,8 @@ export default function AdminLayout(properties: AdminLayoutProps) {
     }
   }
   function errorMessage(value: string) {
+    const translated = apiErrorMessage(value, language);
+    if (translated) return translated;
     if (value === '401') return text.loginRequired;
     if (value === '403') return text.accessDenied;
     if (value === '404') return text.notFound;
@@ -212,7 +215,6 @@ export default function AdminLayout(properties: AdminLayoutProps) {
       }}
       headerActions={
         <>
-          <ThemeToggle language={language} />
           <div className="language-switch">
             {(['en', 'fr', 'ar'] as const).map((value) => (
               <Button
