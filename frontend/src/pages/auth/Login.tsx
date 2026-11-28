@@ -4,6 +4,7 @@ import { Alert, Button, Input, Spinner } from '../../components';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
 import AuthLayout from './AuthLayout';
+import PasswordInput from './PasswordInput';
 import type { AuthPageProps, LoginValues } from './authTypes';
 import { validateLogin, type LoginErrors } from './authValidation';
 
@@ -52,8 +53,7 @@ export default function Login(properties: LoginProps) {
 
   return (
     <AuthLayout language={language} onLanguageChange={setLanguage}>
-      <div className="auth-heading">
-        <p className="eyebrow">{text.welcome}</p>
+      <div className="auth-heading auth-login-heading">
         <h1>{text.loginTitle}</h1>
         <p>{text.loginHint}</p>
       </div>
@@ -70,6 +70,7 @@ export default function Login(properties: LoginProps) {
           <Input
             id="login-email"
             type="email"
+            dir="ltr"
             label={text.email}
             value={values.email}
             error={errors.email}
@@ -82,9 +83,10 @@ export default function Login(properties: LoginProps) {
               setErrors({ ...errors, email: undefined });
             }}
           />
-          <Input
+          <PasswordInput
             id="login-password"
-            type="password"
+            showPassword={text.showPassword}
+            hidePassword={text.hidePassword}
             label={text.password}
             value={values.password}
             error={errors.password}
