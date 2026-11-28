@@ -10,8 +10,8 @@ import { PrismaService } from "../src/prisma.service.js";
 import { Clock } from "../src/bookings/clock.service.js";
 import { sessionFixture } from "./fixtures.js";
 
-const from = "2026-11-22T10:00:00Z";
-const to = "2026-11-22T12:00:00Z";
+const from = "2026-11-17T10:00:00Z";
+const to = "2026-11-17T12:00:00Z";
 const range = { from, to };
 
 describe("M5 campus features", () => {
@@ -23,6 +23,10 @@ describe("M5 campus features", () => {
   const http = () => request(app.getHttpServer());
   const book = (cookie: string, startsAt = from) =>
     http().post("/bookings").set("Cookie", cookie).send({ roomId, startsAt });
+  async function approved(cookie: string, startsAt = from) {
+    const created = await book(cookie, startsAt).expect(201);
+    return http().patch(`/bookings/${created.body.id}/approve`).set("Cookie", admin).expect(200);
+  }
   const availability = () =>
     http()
       .get(`/rooms/${roomId}/availability`)
@@ -54,7 +58,7 @@ describe("M5 campus features", () => {
   beforeAll(async () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(Clock)
-      .useValue({ now: () => new Date("2026-11-21T09:30:00Z") })
+      .useValue({ now: () => new Date("2026-11-16T09:30:00Z") })
       .compile();
     app = mod.createNestApplication();
     configureApp(app);
@@ -68,7 +72,13 @@ describe("M5 campus features", () => {
     other = (await sessionFixture(db)).cookie;
     roomId = (
       await db.room.create({
-        data: { name: "Lab", capacity: 3, location: "A", type: "study" },
+        data: {
+          name: "Lab",
+          capacity: 3,
+          location: "A",
+          type: "meeting",
+          equipment: ["wifi", "power"],
+        },
       })
     ).id;
   });
@@ -105,7 +115,7 @@ describe("M5 campus features", () => {
       next(a, "availability.changed"),
       next(b, "admin.changed"),
     ]);
-    const booking = await book(student).expect(201);
+    const booking = await approved(student);
     await listeners;
     a.disconnect();
     await book(other).expect(409);
@@ -126,7 +136,7 @@ describe("M5 campus features", () => {
       ).available,
     ).toBe(true);
     expect(updates).toEqual(
-      ["booking.created", "booking.cancelled"].map((kind) => ({
+      ["booking.created", "booking.updated", "booking.cancelled"].map((kind) => ({
         kind,
         roomId,
         bookingId: booking.body.id,
@@ -201,29 +211,35 @@ describe("M5 campus features", () => {
   });
 
   it("matches known counts, time boundaries, utilization, filters and both export formats", async () => {
-    const cancelled = await book(student).expect(201);
+    const cancelled = await approved(student);
     await http()
       .patch(`/bookings/${cancelled.body.id}/cancel`)
       .set("Cookie", student)
       .expect(200);
-    await book(other).expect(201);
-    await book(other, to).expect(201);
+    await approved(other);
+    await approved((await sessionFixture(db)).cookie, to);
     await db.room.create({
-      data: { name: "Unused", capacity: 4, location: "B", type: "meeting" },
+      data: {
+        name: "Unused",
+        capacity: 4,
+        location: "B",
+        type: "study",
+        equipment: ["wifi", "power"],
+      },
     });
     const get = (path: string, query: object) =>
       http()
         .get("/analytics/campus" + path)
         .set("Cookie", admin)
         .query(query);
-    const result = await get("", { ...range, type: "study" }).expect(200);
+    const result = await get("", { ...range, type: "meeting" }).expect(200);
     expect(result.body).toMatchObject({
       bookings: 2,
       cancelled: 1,
       confirmed: 1,
       occupiedHours: 1,
       utilization: 0.5,
-      daily: [{ date: "2026-11-22", bookings: 2 }],
+      daily: [{ date: "2026-11-17", bookings: 2 }],
     });
     expect(result.body.byRoom).toHaveLength(1);
     expect(
@@ -231,9 +247,9 @@ describe("M5 campus features", () => {
     ).toEqual(result.body);
     expect(
       (await get("/export.csv", { ...range, roomId }).expect(200)).text,
-    ).toContain("Lab,study,1,1,1,0.5");
+    ).toContain("Lab,meeting,1,1,1,0.5");
     expect(
-      (await get("", { ...range, type: "meeting" }).expect(200)).body.bookings,
+      (await get("", { ...range, type: "study" }).expect(200)).body.bookings,
     ).toBe(0);
     await get("", { from: to, to: from }).expect(400);
     await http().get("/analytics/campus").set("Cookie", student).expect(403);
@@ -246,7 +262,7 @@ describe("M5 campus features", () => {
       bookings: 1,
       cancelled: 1,
       cancellationRate: 1,
-      patterns: [{ type: "study", confirmed: 0, cancelled: 1 }],
+      patterns: [{ type: "meeting", confirmed: 0, cancelled: 1 }],
     });
     expect(own.body.recent.map((r: { id: string }) => r.id)).toEqual([
       cancelled.body.id,
@@ -288,7 +304,11 @@ describe("M5 campus features", () => {
       "image/png",
     ).expect(413);
     const file = await upload(admin, png, "photo.png", "image/png").expect(201);
-    await upload(admin, jpg, "photo.jpg", "image/jpeg").expect(201);
+    const cover = await upload(admin, jpg, "photo.jpg", "image/jpeg").expect(201);
+    const details = await http().get(`/rooms/${roomId}`).set("Cookie", student).expect(200);
+    expect(details.body.imageUrl).toBe(cover.body.url);
+    expect(details.body.files).toBeUndefined();
+    expect(details.body.content).toBeUndefined();
     const doc = await upload(
       admin,
       bytes,

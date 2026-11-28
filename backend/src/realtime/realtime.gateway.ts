@@ -125,7 +125,7 @@ export class RealtimeGateway
       }
       if (
         (change.kind === "booking.created" ||
-          change.kind === "booking.cancelled") &&
+          change.kind === "booking.cancelled" || change.kind === "booking.updated") &&
         change.userId === user.id
       ) {
         socket.emit("booking.changed", {

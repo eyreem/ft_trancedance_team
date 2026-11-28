@@ -165,8 +165,7 @@ curl -X POST http://localhost:3000/api/public/bookings \
 ```
 
 Response `201` contains the created booking. The shared booking service
-rejects invalid or past intervals with `400`, missing/inactive rooms with
-`404`, and overlapping bookings with `409`.
+rejects invalid or out-of-week times with `400`, missing rooms with `404`, and inactive rooms or booking conflicts with `409`. `endTime` is optional; when supplied it must match the server-derived duration (meeting: one hour, study: four hours). Booking keys require an approved student `userId` and share that student's daily/weekly quota.
 
 ### Get a booking
 
@@ -245,3 +244,23 @@ npm run test:e2e
 The tests cover login failures, pending/rejected/suspended accounts, session
 revocation, admin-only role changes, API-key scope enforcement, public endpoint
 delegation, booking conflicts, and booking ownership isolation.
+
+
+## Current weekly rules and availability
+
+Bookings use the current Monday–Sunday week in Africa/Casablanca, never a rolling window.
+A student may book each room type once per day and three times per week, with no personal overlap.
+Study sessions last four hours; meetings last one hour. The complete interval must finish by campus midnight.
+Cancelled bookings refund quota; completed confirmed bookings still count for that week.
+
+- `GET /api/public/booking-policy` (`rooms:read`) returns the current week and policy.
+- `GET /api/public/bookings/usage` (`bookings:read`) returns the bound student's used/remaining quota.
+- `GET /api/public/rooms/:id/availability?date=YYYY-MM-DD` (`bookings:read`) returns full-duration slots,
+  physical `available`, student `bookable`, and a `reason` code when booking is blocked.
+- `DELETE /api/public/bookings/:id` (`bookings:write`) cancels a future booking owned by that key.
+- `PUT /api/public/rooms/:id` (`rooms:write`) fully replaces editable fields; PATCH remains partial.
+
+Rooms require canonical equipment `wifi` and `power`. Public room-list `available` remains the legacy
+active flag; use the availability endpoint for time-specific availability and student eligibility.
+Room disable refuses a running booking, otherwise cancels future bookings and notifies students.
+New rules apply to API bookings identically to browser bookings. Legacy rows retain their original duration.

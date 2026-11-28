@@ -52,6 +52,7 @@ function fixture(user: Record<string, unknown> | null) {
     notifications as never,
     new LoginRateLimitService(),
     changes as never,
+    { now: () => new Date() } as never,
   );
   return { service, tx, notifications, changes };
 }
@@ -123,6 +124,22 @@ describe("AuthService security", () => {
     expect(tx.session.deleteMany).toHaveBeenCalledWith({
       where: { userId: student.id },
     });
+  });
+
+  it.each(["PENDING", "SUSPENDED", "REJECTED"])("does not promote a %s student", async (status) => {
+    const { service, tx } = fixture({ ...student, status });
+    await expect(service.updateUserRole(student.id, "ADMIN", admin.id))
+      .rejects.toMatchObject({ status: 409, code: "ADMIN_APPROVAL_REQUIRED" });
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it.each(["delete", "suspend", "demote"])("protects the first administrator from %s", async (action) => {
+    const target = { ...admin, id: "primary-admin", isPrimaryAdmin: true };
+    const { service } = fixture(target);
+    const operation = action === "delete" ? service.deleteUser(target.id, admin.id)
+      : action === "suspend" ? service.suspendAccount(target.id, admin.id)
+        : service.updateUserRole(target.id, "STUDENT", admin.id);
+    await expect(operation).rejects.toMatchObject({ status: 403, code: "PRIMARY_ADMIN_PROTECTED" });
   });
 
   it.each(["general edit", "role endpoint"])(

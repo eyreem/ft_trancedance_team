@@ -27,6 +27,7 @@ import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { recordAudit } from "../common/audit-log.js";
+import { CampusChanges } from "../bookings/campus-changes.js";
 
 const metadata = {
   id: true,
@@ -102,6 +103,7 @@ export class RoomFilesController {
     private readonly db: PrismaService,
     private readonly rooms: RoomsService,
     private readonly notifications: NotificationsService,
+    private readonly changes: CampusChanges,
   ) {}
 
   @Get()
@@ -181,6 +183,7 @@ export class RoomFilesController {
       return { file: created, recipients };
     });
     this.notifications.publishFor(result.recipients);
+    this.changes.publish({ kind: "room.changed", roomId });
     return describe(result.file);
   }
 
@@ -249,6 +252,7 @@ export class RoomFilesController {
     if (!removed)
       throw new AppException(404, ErrorCode.NOT_FOUND, "File not found");
     this.notifications.publishFor(removed.recipients);
+    this.changes.publish({ kind: "room.changed", roomId });
     return { id };
   }
 }

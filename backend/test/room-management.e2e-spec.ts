@@ -13,7 +13,7 @@ const roomData = {
   type: "study" as const,
   capacity: 6,
   location: "First floor",
-  equipment: ["wifi", "whiteboard"],
+  equipment: ["wifi", "power", "whiteboard"],
 };
 
 describe("M4 room management and data transfers", () => {
@@ -330,5 +330,21 @@ describe("M4 room management and data transfers", () => {
         bom: true,
       })[0].name,
     ).toBe("'=1+1");
+  });
+  it("handles simultaneous imports of the same new ID without an internal error", async () => {
+    const row = { ...roomData, id: "de000000-0000-4000-8000-000000000099" };
+    const results = await Promise.all(
+      [1, 2].map(() =>
+        request(app.getHttpServer())
+          .post("/rooms/import")
+          .set("Cookie", admin.cookie)
+          .send({ rooms: [row] }),
+      ),
+    );
+    expect(results.some((result) => result.status === 201)).toBe(true);
+    expect(
+      results.every((result) => result.status === 201 || result.status === 409),
+    ).toBe(true);
+    expect(await prisma.room.count()).toBe(1);
   });
 });

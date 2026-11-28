@@ -24,6 +24,7 @@ async function room(data = {}) {
       type: "study",
       capacity: 6,
       location: "Floor 1",
+      equipment: ["wifi", "power"],
       ...data,
     },
   });
@@ -43,6 +44,9 @@ async function booking(data = {}) {
   return prisma.booking.create({
     data: {
       roomId: r.id,
+      roomType: "study",
+      policyVersion: 1,
+      status: "confirmed",
       userId: u.id,
       startsAt: start,
       endsAt: new Date(start.getTime() + hour),
@@ -66,7 +70,7 @@ describe("M4 read-only database audit", () => {
       roomsScanned: 0,
       bookingsScanned: 0,
     });
-    expect(report.checks).toHaveLength(5);
+    expect(report.checks).toHaveLength(7);
     expect(report.checks.every((check) => check.affectedCount === 0)).toBe(
       true,
     );
@@ -108,9 +112,9 @@ describe("M4 read-only database audit", () => {
       ["x".repeat(51)],
       Array.from({ length: 21 }, (_, i) => `item-${i}`),
     ]) {
-      await room({ equipment });
+      await room({ equipment, active: false });
     }
-    await room({ equipment: ["wifi", "whiteboard"] });
+    await room({ equipment: ["wifi", "power", "whiteboard"] });
     expect((await findings("ROOM_EQUIPMENT")).affectedCount).toBe(4);
   });
 
@@ -124,58 +128,50 @@ describe("M4 read-only database audit", () => {
     );
   });
 
-  it("checks the creation window instead of treating historical bookings as invalid", async () => {
-    const start = new Date("2025-01-05T10:00:00Z");
-    await booking({
-      startsAt: start,
-      endsAt: new Date(start.getTime() + hour),
-      createdAt: new Date("2025-01-04T10:00:00Z"),
-    });
-    await booking({
-      startsAt: start,
-      endsAt: new Date(start.getTime() + hour),
-      createdAt: start,
-    });
-    await booking({
-      startsAt: start,
-      endsAt: new Date(start.getTime() + hour),
-      createdAt: new Date("2024-12-21T10:00:00Z"),
-    });
+  it("checks creation inside the same campus week and preserves legacy exemptions", async () => {
+    const startsAt = new Date("2026-04-21T10:00:00Z");
+    for (const createdAt of [
+      new Date("2026-04-20T08:00:00Z"),
+      startsAt,
+      new Date("2026-04-19T08:00:00Z"),
+    ]) {
+      await booking({
+        roomType: "meeting",
+        policyVersion: 2,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + hour),
+        createdAt,
+      });
+    }
+    await booking({ createdAt: new Date("2025-01-01T00:00:00Z") });
     expect((await findings("BOOKING_CREATION_WINDOW")).affectedCount).toBe(2);
   });
 
-  it("accepts the exact fourteen-day boundary", async () => {
-    const start = nextHour();
-    await booking({
-      startsAt: start,
-      endsAt: new Date(start.getTime() + hour),
-      createdAt: new Date(start.getTime() - 336 * hour),
-    });
-    expect((await findings("BOOKING_CREATION_WINDOW")).affectedCount).toBe(0);
-  });
-
-  it("counts only future confirmed bookings toward the per-owner limit", async () => {
+  it("counts completed and future bookings by campus day and week, excluding cancellations", async () => {
     const u = await owner();
-    await booking({ userId: u.id });
-    await booking({ userId: u.id });
+    const start = new Date("2026-04-20T10:00:00Z");
+    for (let day = 0; day < 4; day++) {
+      const time = new Date(start.getTime() + day * 24 * hour);
+      await booking({
+        userId: u.id,
+        roomType: "meeting",
+        policyVersion: 2,
+        startsAt: time,
+        endsAt: new Date(time.getTime() + hour),
+        createdAt: new Date("2026-04-20T08:00:00Z"),
+      });
+    }
+    expect((await findings("WEEKLY_BOOKING_LIMIT")).affectedCount).toBe(1);
+    expect((await findings("DAILY_BOOKING_LIMIT")).affectedCount).toBe(0);
     await booking({
       userId: u.id,
-      status: "cancelled",
-      cancelledAt: new Date(),
+      roomType: "meeting",
+      policyVersion: 2,
+      startsAt: new Date("2026-04-20T12:00:00Z"),
+      endsAt: new Date("2026-04-20T13:00:00Z"),
+      createdAt: new Date("2026-04-20T08:00:00Z"),
     });
-    const past = new Date("2025-01-02T10:00:00Z");
-    await booking({
-      userId: u.id,
-      startsAt: past,
-      endsAt: new Date(past.getTime() + hour),
-      createdAt: new Date("2025-01-01T10:00:00Z"),
-    });
-    expect((await findings("UPCOMING_BOOKING_LIMIT")).affectedCount).toBe(0);
-    await booking({ userId: u.id });
-    expect(await findings("UPCOMING_BOOKING_LIMIT")).toMatchObject({
-      affectedCount: 1,
-      sampleIds: [u.id],
-    });
+    expect((await findings("DAILY_BOOKING_LIMIT")).affectedCount).toBe(1);
   });
 
   it("leaves all inspected rows unchanged even when findings exist", async () => {

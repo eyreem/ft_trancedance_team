@@ -11,5 +11,7 @@ export class UserResponseDto {
   role: string;
   @ApiProperty({ enum: ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] })
   status: string;
+  @ApiProperty({ example: false })
+  isPrimaryAdmin: boolean;
   @ApiProperty({ example: "2026-11-01T18:00:00.000Z" }) createdAt: string;
 }

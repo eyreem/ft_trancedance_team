@@ -15,7 +15,7 @@ export async function cancelFutureUserBookings(
   >`
     SELECT b."id", b."roomId", r."name" AS "roomName"
     FROM "Booking" b JOIN "Room" r ON r."id" = b."roomId"
-    WHERE b."userId" = ${userId} AND b."status" = 'confirmed' AND b."startsAt" > ${now}
+    WHERE b."userId" = ${userId} AND b."status" IN ('confirmed', 'pending') AND b."startsAt" > ${now}
     ORDER BY b."id" FOR UPDATE OF b
   `;
   for (const booking of bookings) {

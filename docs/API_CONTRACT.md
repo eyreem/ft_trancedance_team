@@ -468,9 +468,7 @@ services:
 | `POST`   | `/api/public/bookings`     | `bookings:write` | Create a booking                   |
 | `GET`    | `/api/public/bookings/:id` | `bookings:read`  | Get an owned booking               |
 
-Booking creation accepts `roomId`, `startTime`, and `endTime` as ISO 8601
-values. It rejects past or reversed times, inactive/missing rooms, and
-overlapping bookings with `400`, `404`, or `409` responses. Booking reads are
+Booking creation accepts `roomId` and `startTime` (ISO timestamp with Z or an explicit UTC offset). Optional `endTime` must equal the end calculated by the server: one hour for meeting rooms, four hours for study rooms. Booking keys must be linked to an approved student through `userId`; browser requests and all keys share the student limits below. Invalid times return `400`, missing rooms `404`, and inactive, incomplete or conflicting rooms `409`. Booking reads are
 filtered by the authenticated API key, so one client cannot read another
 client's bookings. All public endpoints return `401` for invalid keys, `403` for
 missing scopes, and are subject to the documented per-key rate limit.
@@ -644,16 +642,14 @@ and list campus bookings.
   comma-separated `equipment`. Admins may additionally filter `active`.
 - `GET /rooms/:id` returns one room. Students receive `404` for inactive rooms.
 - `GET /rooms/:id/availability?date=YYYY-MM-DD` returns `{ roomId, date,
-timezone, slots }`; each slot includes ISO `startsAt`/`endsAt`, local times,
-  and an `available` boolean.
+timezone, slots, week, durationMinutes, usage }`; each slot includes ISO `startsAt`/`endsAt`, campus timestamps with offsets, `available` (physical room availability), `bookable` (student eligibility), and `reason` (an error code or null). Admins see physical availability and may supply `userId` to inspect an approved student; they cannot book as students. Dates outside the current campus week return no slots.
 - Admin-only `POST /rooms` creates a room; `PATCH /rooms/:id` updates it;
   `DELETE /rooms/:id` deactivates it without deleting booking history.
 
 #### Bookings
 
 - `POST /bookings` accepts `{ "roomId": "uuid", "startsAt": "ISO-8601" }`.
-  It creates a one-hour booking for an approved student. The response is the
-  created booking object.
+  It creates a one-hour meeting or four-hour study booking for an approved student. The server derives the end from the room type. The response includes the saved `roomType` and `policyVersion`.
 - `GET /bookings` returns `{ "items": [...], "total": 0, "page": 1,
 "pageSize": 20 }`. Students can list only their own bookings. Admins may
   filter by `userId`, `roomId`, `type`, `status`, `period`, `from`, and `to`.
@@ -674,6 +670,7 @@ ISO timestamps with `Z` or an explicit UTC offset. Invalid ranges return
 - `GET /analytics/campus` is admin-only and returns campus totals, per-room
   utilization, and daily booking counts. Optional `from`, `to`, `roomId`, and
   `type` filters are documented by the `CampusQuery` schema in Swagger.
+- `GET /analytics/users/:userId` is admin-only and returns that student's activity.
 - `GET /analytics/me` returns the current user's booking activity and recent
   bookings; callers cannot supply another user's ID.
 
@@ -876,3 +873,55 @@ The following points must be confirmed before considering this contract final:
 - This document must remain consistent with the implemented API.
 
 **End of API Contract – Version 1.0 (Draft)**
+
+
+### Weekly booking policy (M4/M5 update)
+
+- The booking window is the current Monday–Sunday week in `Africa/Casablanca`.
+  A new week is calculated from the current date; history is never reset or deleted.
+- Starts must be future full hours. Meetings last one elapsed hour; study sessions last four elapsed hours.
+  The interval must end by midnight on the selected campus day. Midnight is an exclusive end,
+  so a Sunday booking can finish exactly at the following Monday's midnight.
+- Each student may reserve each type once per campus day and three times per campus week.
+  Completed, running and future confirmed bookings count; cancelled bookings do not.
+  The two types may be booked on the same day if their intervals do not overlap.
+- Cancelling before the start refunds daily and weekly quota. Cancellation after the start is refused.
+- `GET /bookings/policy` returns timezone, week dates and boundaries, durations and limits.
+- `GET /bookings/usage` returns `userId`, policy fields, `used`, `remaining` and per-day counts.
+  Students see themselves; admins must provide `?userId=<student-id>`.
+- `GET /api/public/booking-policy` requires `rooms:read`.
+- `GET /api/public/bookings/usage` and `GET /api/public/rooms/:id/availability?date=YYYY-MM-DD`
+  require `bookings:read` and use the student linked to the key.
+- `DELETE /api/public/bookings/:id` requires `bookings:write`; it cancels only a booking owned by that key.
+- `PUT /api/public/rooms/:id` requires `rooms:write` and every editable room field.
+
+Room rules:
+
+- Wi-Fi and power sockets are mandatory. Canonical inventory values are `wifi` and `power`.
+  Known display labels such as `Wi-Fi` and `Power sockets` are normalized; other equipment labels are accepted.
+- An active legacy room missing required inventory remains visible but cannot accept new bookings
+  until an admin verifies and corrects the equipment. Migration never invents equipment.
+- Disabling a room with a running confirmed booking returns `409 ROOM_HAS_ACTIVE_BOOKING` with no changes.
+  The admin retries after it ends; there is no automatic scheduled disable.
+- Otherwise disabling cancels future confirmed bookings in the same transaction and notifies affected students.
+  Re-enabling never restores cancelled bookings. DELETE, PATCH, PUT and CSV/JSON import share these rules.
+- Room type changes are refused while running/future confirmed bookings exist (`ROOM_TYPE_CONFLICT`).
+  Historical bookings keep a type snapshot, so later room edits cannot reclassify old report counts.
+- Room imports identify existing rooms by `id`; names are not unique identifiers.
+  CSV columns: `id,name,type,capacity,location,active,equipment`.
+  `equipment` is a JSON array inside the CSV cell. Import is atomic.
+
+Additional errors: `BOOKING_OUTSIDE_WEEK`, `BOOKING_CROSSES_DAY`, `DAILY_BOOKING_LIMIT`,
+`WEEKLY_BOOKING_LIMIT`, `STUDENT_BOOKING_OVERLAP`, `ROOM_SETUP_INCOMPLETE`,
+`ROOM_HAS_ACTIVE_BOOKING`, `ROOM_TYPE_CONFLICT`, `ROOM_IMPORT_CONFLICT`.
+An availability slot may also return `ADMIN_CANNOT_BOOK` as its eligibility reason.
+
+Reports retain historical date ranges (maximum 366 days), separate confirmed and cancelled totals,
+and count cancellation even when it happened before the reserved time.
+Daily `bookings` includes both; daily `confirmed` and `cancelled` are available separately.
+Occupied hours count only confirmed intervals and are clipped to the requested report range.
+Room metadata in `byRoom` is current metadata; booking type filters use the saved booking type.
+
+Migrations preserve legacy intervals as `policyVersion: 1`; all normal new bookings use version 2.
+Legacy confirmed bookings still count toward current-week quotas and conflict checks.
+Legacy rows that could not satisfy the new rules are retained rather than rewritten.

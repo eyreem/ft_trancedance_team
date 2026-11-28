@@ -6,5 +6,6 @@ export type AuthenticatedUser = {
   email: string;
   role: UserRole;
   status: UserStatus;
+  isPrimaryAdmin?: boolean;
   createdAt: Date;
 };
