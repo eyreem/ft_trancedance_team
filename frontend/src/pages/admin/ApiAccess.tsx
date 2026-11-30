@@ -12,7 +12,7 @@ import {
 } from '../../components';
 import { apiAccessText } from '../../i18n/admin/apiAccess';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import { useNow, dateKey, formatDate, campusMidnight } from './adminHelpers';
 import { apiRequest, useAdminData, type ApiUser } from './adminApi';
 import type { ApiKey, ApiScope } from './adminData';
@@ -28,9 +28,8 @@ const scopeLabels = {
 } as const;
 const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
 
-export default function ApiAccess(properties: PageProps = {}) {
-  const { language: providedLanguage, onLanguageChange, ...page } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function ApiAccess() {
+  const { language, setLanguage } = useLanguage();
   const text = apiAccessText[language];
   const now = useNow();
   const today = dateKey(new Date(now).toISOString());
@@ -66,7 +65,7 @@ export default function ApiAccess(properties: PageProps = {}) {
     setBusy(true);
     setActionError('');
     try {
-      const result: { key: string } = await apiRequest('admin/api-keys', {
+      const result = await apiRequest<{ key: string }>('admin/api-keys', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
@@ -118,7 +117,6 @@ export default function ApiAccess(properties: PageProps = {}) {
     return (
       <AdminLayout
         activePage="apiAccess"
-        {...page}
         language={language}
         onLanguageChange={setLanguage}
         title={text.keyCreated}
@@ -163,7 +161,6 @@ export default function ApiAccess(properties: PageProps = {}) {
     return (
       <AdminLayout
         activePage="apiAccess"
-        {...page}
         language={language}
         onLanguageChange={setLanguage}
         title={text.createKey}
@@ -327,7 +324,6 @@ export default function ApiAccess(properties: PageProps = {}) {
   return (
     <AdminLayout
       activePage="apiAccess"
-      {...page}
       language={language}
       onLanguageChange={setLanguage}
       title={text.apiAccess}

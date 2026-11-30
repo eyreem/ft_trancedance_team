@@ -18,9 +18,9 @@ export type RoomEquipment =
   | 'tables'
   | 'chairs';
 
-export type LocalizedText = Record<StudentLanguage, string>;
+type LocalizedText = Record<StudentLanguage, string>;
 
-export type StudentRoomFile = {
+type StudentRoomFile = {
   id: string;
   name: LocalizedText;
   url?: string;
@@ -35,7 +35,6 @@ export type StudentRoom = {
   active: boolean;
   equipment: string[];
   image?: string;
-  description?: LocalizedText;
   files?: StudentRoomFile[];
 };
 
@@ -63,7 +62,6 @@ export type WeeklyAvailability = {
   date: string;
   quota: BookingQuota;
   slots: BookingInterval[];
-  cancellationGuidance?: 'beforeStart';
 };
 
 export type BookingInterval = {
@@ -85,24 +83,20 @@ export type ReservationSelection = {
   localEnd: string;
   weekEndsAt: string;
   quota: BookingQuota;
-  cancellationGuidance?: WeeklyAvailability['cancellationGuidance'];
 };
 
-export type StudentReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
+type StudentReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
 
 export type StudentReservation = {
   id: string;
-  reference: string;
   room: StudentRoom;
   startsAt: string;
   endsAt: string;
-  timezone: 'Africa/Casablanca';
   status: StudentReservationStatus;
   cancellationReason?: string | null;
-  quotaAfterBooking?: BookingQuota;
 };
 
-export type StudentNotificationKind =
+type StudentNotificationKind =
   | 'generic'
   | 'bookingConfirmed'
   | 'bookingRequested'
@@ -118,9 +112,7 @@ export type StudentNotificationKind =
 
 export type StudentNotificationDestination =
   | { type: 'room'; roomId: string }
-  | { type: 'booking'; bookingId: string }
-  | { type: 'bookings' }
-  | { type: 'rooms' };
+  | { type: 'booking'; bookingId: string };
 
 export type StudentNotification = {
   id: string;
@@ -130,11 +122,8 @@ export type StudentNotification = {
   createdAt: string;
   read: boolean;
   room?: Pick<StudentRoom, 'name'>;
-  reason?: string;
   startsAt?: string;
   endsAt?: string;
-  localStart?: string;
-  localEnd?: string;
   destination?: StudentNotificationDestination;
 };
 

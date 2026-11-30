@@ -1,3 +1,4 @@
+import { useNavigate, useParams } from 'react-router';
 import {
   BarChart,
   Button,
@@ -13,36 +14,62 @@ import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import { useNow, formatDate } from './adminHelpers';
-import type { AdminUser, Reservation } from './adminData';
-import { useAdminData, getAllBookings, toReservation, type ApiBooking } from './adminApi';
+import type { AdminUser } from './adminData';
+import { useAdminData, getAllBookings, toAdminUser, type ApiUser, type ApiBooking } from './adminApi';
 
 type UserActivityProps = PageProps & {
   user: AdminUser;
-  onBack?: () => void;
 };
 
-export default function UserActivity(properties: UserActivityProps) {
-  const { language: providedLanguage, onLanguageChange, user, onBack, ...page } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function UserActivity() {
+  const { userId } = useParams();
+  const { language, setLanguage } = useLanguage();
+  const api = useAdminData<{ users: ApiUser[] }>(userId ? 'admin/users' : '');
+  const record = api.data?.users.find((item) => item.id === userId);
+  if (api.error || !record) {
+    return (
+      <AdminLayout
+        activePage="users"
+        language={language}
+        onLanguageChange={setLanguage}
+        title={userActivityText[language].activity}
+        loading={api.loading && !api.data}
+        error={api.loading && !api.data ? undefined : api.error || '404'}
+        onRetry={api.reload}>
+        {null}
+      </AdminLayout>
+    );
+  }
+  return (
+    <UserActivityContent
+      key={userId ?? 'new'}
+      user={toAdminUser(record)}
+      language={language}
+      onLanguageChange={setLanguage}
+    />
+  );
+}
+
+function UserActivityContent(properties: UserActivityProps) {
+  const { language, onLanguageChange, user } = properties;
+  const navigate = useNavigate();
+  const onBack = () => navigate('/admin/users');
   const text = userActivityText[language];
   const now = useNow();
   const api = useAdminData<ApiBooking[]>(`bookings?userId=${user.id}`, getAllBookings);
   const activity = useAdminData<{ cancellationRate: number }>(`analytics/users/${user.id}`);
-  const liveBookings = api.data ?? [];
-  const roomsById = new Map(liveBookings.map((booking) => [booking.roomId, booking.room]));
+  const bookings = api.data ?? [];
   const number = new Intl.NumberFormat(locales[language]);
   const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
     maximumFractionDigits: 1,
   });
-  const bookings = liveBookings
-    .map((booking) => toReservation(booking, user.name))
-    .filter((booking) => booking.userId === user.id);
   const recent = bookings.filter((booking) => {
     const startsAt = new Date(booking.startsAt).getTime();
     return startsAt >= now - 30 * 86400000 && startsAt <= now;
   });
-  const completed = recent.filter((booking) => booking.status === 'completed');
+  const completed = recent.filter((booking) =>
+    booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now);
   const upcoming = bookings.filter(
     (booking) => booking.status === 'confirmed' && new Date(booking.startsAt).getTime() > now,
   ).length;
@@ -57,13 +84,11 @@ export default function UserActivity(properties: UserActivityProps) {
       }).length,
     };
   });
-  const used = recent.filter(
-    (booking) => booking.status === 'confirmed' || booking.status === 'completed',
-  );
+  const used = recent.filter((booking) => booking.status === 'confirmed');
   const preferred = (['study', 'meeting'] as const).map((type) => ({
     label: text[type],
     value: used.filter(
-      (booking) => roomsById.get(booking.roomId)?.type === type,
+      (booking) => booking.roomType === type,
     ).length,
   }));
 
@@ -73,7 +98,7 @@ export default function UserActivity(properties: UserActivityProps) {
 
   const cancellationRate = activity.data?.cancellationRate ?? 0;
 
-  const columns: TableColumn<Reservation>[] = [
+  const columns: TableColumn<ApiBooking>[] = [
     {
       key: 'date',
       header: text.start,
@@ -82,19 +107,22 @@ export default function UserActivity(properties: UserActivityProps) {
     {
       key: 'room',
       header: text.room,
-      render: (booking) => roomsById.get(booking.roomId)?.name ?? '—',
+      render: (booking) => booking.room.name,
     },
-    { key: 'status', header: text.status, render: (booking) => text[booking.status] },
+    {
+      key: 'status', header: text.status,
+      render: (booking) => booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now
+        ? text.completed : text[booking.status],
+    },
   ];
 
   return (
     <AdminLayout
       activePage="users"
-      {...page}
       language={language}
-      onLanguageChange={setLanguage}
-      loading={page.loading || api.loading || activity.loading}
-      error={page.error || api.error || activity.error}
+      onLanguageChange={onLanguageChange}
+      loading={api.loading || activity.loading}
+      error={api.error || activity.error}
       onRetry={() => {
         api.reload();
         activity.reload();
@@ -102,7 +130,7 @@ export default function UserActivity(properties: UserActivityProps) {
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
       actions={
-        <Button variant="outline-secondary" disabled={!onBack} onClick={onBack}>
+        <Button variant="outline-secondary" onClick={onBack}>
           {text.cancel}
         </Button>
       }

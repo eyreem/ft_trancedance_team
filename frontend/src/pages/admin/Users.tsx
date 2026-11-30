@@ -1,16 +1,12 @@
+import { useNavigate } from 'react-router';
 import { useState } from 'react';
 import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
 import { usersText } from '../../i18n/admin/users';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import type { AdminUser } from './adminData';
 import { useAdminData, toAdminUser, type ApiUser } from './adminApi';
 
-type UsersProps = PageProps & {
-  onCreate?: () => void;
-  onEdit?: (user: AdminUser) => void;
-  onActivity?: (user: AdminUser) => void;
-};
 const statusColors = {
   pending: 'warning',
   approved: 'success',
@@ -18,17 +14,12 @@ const statusColors = {
   suspended: 'danger',
 } as const;
 
-export default function Users(properties: UsersProps = {}) {
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    onCreate,
-    onEdit,
-    onActivity,
-    ...pageProps
-  } = properties;
-
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function Users() {
+  const navigate = useNavigate();
+  const { language, setLanguage } = useLanguage();
+  const onCreate = () => navigate('/admin/users/new');
+  const onEdit = (user: AdminUser) => navigate(`/admin/users/${user.id}/edit`);
+  const onActivity = (user: AdminUser) => navigate(`/admin/users/${user.id}/activity`);
   const text = usersText[language];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -68,15 +59,13 @@ export default function Users(properties: UsersProps = {}) {
   function actions(user: AdminUser) {
     return (
       <div className="d-flex flex-wrap gap-3">
-        <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(user)}>
+        <Button variant="link" onClick={() => onEdit(user)}>
           {text.edit}
           <i className="bi bi-arrow-right" style={{ fontSize: 13 }} aria-hidden="true" />
         </Button>
-        {onActivity && (
-          <Button variant="link" onClick={() => onActivity(user)}>
-            {text.activity}
-          </Button>
-        )}
+        <Button variant="link" onClick={() => onActivity(user)}>
+          {text.activity}
+        </Button>
       </div>
     );
   }
@@ -118,16 +107,15 @@ export default function Users(properties: UsersProps = {}) {
   return (
     <AdminLayout
       activePage="users"
-      {...pageProps}
       language={language}
       onLanguageChange={setLanguage}
       title={text.users}
       description={text.usersDescription}
-      loading={pageProps.loading || api.loading}
-      error={pageProps.error || api.error}
+      loading={api.loading}
+      error={api.error}
       onRetry={api.reload}
       actions={
-        <Button disabled={!onCreate} onClick={onCreate}>
+        <Button onClick={onCreate}>
           <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
           {text.createUser}
         </Button>

@@ -1,17 +1,13 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { logout, type ApiUser } from '../../api/auth';
-import { ApiError, request, sessionChangedEvent } from '../../api/http';
-
-const accountErrors = {
-  ACCOUNT_PENDING: 'pending',
-  ACCOUNT_REJECTED: 'rejected',
-  ACCOUNT_SUSPENDED: 'suspended',
-} as const;
+import { logout, type ApiUser } from './api/auth';
+import { ApiError, request, sessionChangedEvent } from './api/http';
 
 export function accountError(error: unknown) {
-  return error instanceof ApiError && error.code && Object.hasOwn(accountErrors, error.code)
-    ? accountErrors[error.code as keyof typeof accountErrors] : undefined;
+  if (!(error instanceof ApiError)) return;
+  if (error.code === 'ACCOUNT_PENDING') return 'pending';
+  if (error.code === 'ACCOUNT_REJECTED') return 'rejected';
+  if (error.code === 'ACCOUNT_SUSPENDED') return 'suspended';
 }
 
 export function accountStatus(user?: ApiUser) {
@@ -20,11 +16,12 @@ export function accountStatus(user?: ApiUser) {
   if (user?.status === 'SUSPENDED') return 'suspended';
 }
 
-export const StudentSession = createContext<ReturnType<typeof useStudentSession> | null>(null);
+export const SessionContext = createContext<ReturnType<typeof useSession> | null>(null);
 
-export function useStudentSession() {
+export function useSession() {
   const [state, setState] = useState<{ checking: boolean; user?: ApiUser; error?: unknown }>({ checking: true });
   const [revision, setRevision] = useState(0);
+  const [connected, setConnected] = useState(false);
   const pending = useRef<AbortController>(null);
 
   const loadSession = useCallback((refreshData = false) => {
@@ -39,13 +36,16 @@ export function useStudentSession() {
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        setState({ checking: false, error: error instanceof ApiError && error.status === 401 ? undefined : error });
+        let failure = error;
+        if (error instanceof ApiError && error.status === 401) failure = undefined;
+        setState({ checking: false, error: failure });
       },
     );
   }, []);
 
   const check = useCallback((clear = false, refreshData = false) => {
-    setState((previous) => clear ? { checking: true } : { ...previous, checking: true, error: undefined });
+    if (clear) setState({ checking: true });
+    else setState((previous) => ({ ...previous, checking: true, error: undefined }));
     loadSession(refreshData);
   }, [loadSession]);
 
@@ -75,21 +75,32 @@ export function useStudentSession() {
   useEffect(() => {
     if (!userId) return;
     const socket = io({ withCredentials: true });
+    let synchronized = false;
     const reload = () => setRevision((value) => value + 1);
-    socket.on('campus.sync', reload);
+    socket.on('campus.sync', () => {
+      setConnected(true);
+      if (synchronized) reload();
+      synchronized = true;
+    });
+    socket.on('availability.changed', reload);
     socket.on('notifications.changed', reload);
     socket.on('booking.changed', reload);
     socket.on('admin.changed', reload);
     socket.on('account.changed', () => check(true));
     socket.on('disconnect', (reason) => {
+      setConnected(false);
       if (reason === 'io server disconnect') check(true);
     });
     socket.on('connect_error', (error) => {
       if (error.message === 'UNAUTHENTICATED') check(true);
     });
-    return () => { socket.removeAllListeners(); socket.disconnect(); };
+    return () => {
+      socket.removeAllListeners();
+      socket.disconnect();
+      setConnected(false);
+    };
   }, [userId, check]);
 
   const signOut = useCallback(async () => { await logout(); }, []);
-  return { ...state, revision, refresh, signOut };
+  return { ...state, revision, connected, refresh, signOut };
 }

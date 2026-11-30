@@ -1,20 +1,18 @@
+import { useNavigate } from 'react-router';
 import { useState } from 'react';
 import { Alert, Button, Card, FileUpload, Table, type TableColumn } from '../../components';
 import { importExportText } from '../../assets/importExport';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import { validateRoomsCsv, type CheckedRoom, downloadCsv } from './adminHelpers';
 import type { AdminRoom, RoomInput } from './adminData';
 import { apiRequest, useAdminData, exportRooms } from './adminApi';
 
-type ImportExportProps = PageProps & {
-  onViewRooms?: () => void;
-};
 
-export default function ImportExport(properties: ImportExportProps = {}) {
-  const { language: providedLanguage, onLanguageChange, onViewRooms, ...page } = properties;
-
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function ImportExport() {
+  const navigate = useNavigate();
+  const { language, setLanguage } = useLanguage();
+  const onViewRooms = () => navigate('/admin/rooms');
   const text = importExportText[language];
   const api = useAdminData<AdminRoom[]>('rooms');
   const source = api.data ?? [];
@@ -119,7 +117,6 @@ export default function ImportExport(properties: ImportExportProps = {}) {
     return (
       <AdminLayout
         activePage="importExport"
-        {...page}
         language={language}
         onLanguageChange={setLanguage}
         title={text.importComplete}
@@ -134,7 +131,7 @@ export default function ImportExport(properties: ImportExportProps = {}) {
             <h2>{successMessage}</h2>
             <p className="small text-secondary">{file?.name}</p>
             <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
-              <Button disabled={!onViewRooms} onClick={onViewRooms}>
+              <Button onClick={onViewRooms}>
                 {text.viewRooms}
               </Button>
               <Button
@@ -207,7 +204,6 @@ export default function ImportExport(properties: ImportExportProps = {}) {
   return (
     <AdminLayout
       activePage="importExport"
-      {...page}
       language={language}
       onLanguageChange={setLanguage}
       title={text.importExport}

@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
 import { apiErrorText } from '../../i18n/apiErrors';
-import { StudentSession } from './StudentSession';
+import { SessionContext } from '../../Session';
 import type { MouseEvent, ReactNode } from 'react';
 import { Avatar, Brand, Button } from '../../components';
 import { authText } from '../../i18n/auth';
@@ -33,7 +33,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     unreadNotifications = 0,
     children,
   } = properties;
-  const session = useContext(StudentSession);
+  const session = useContext(SessionContext);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   async function signOut() {

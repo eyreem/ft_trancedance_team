@@ -1,3 +1,4 @@
+import { useNavigate, useParams } from 'react-router';
 import { useEffect, useState } from 'react';
 import { Button, Card, Checkbox, FileUpload, Input, Select } from '../../components';
 import { apiUrl } from '../../api/http';
@@ -13,9 +14,6 @@ import { campusDate, campusMonday, addDays } from '../student/studentAvailabilit
 
 type RoomFormProps = PageProps & {
   room?: AdminRoom;
-  onBack?: () => void;
-  onFiles?: () => void;
-  onAvailability?: () => void;
 };
 const equipmentLabels = {
   whiteboard: 'whiteboard',
@@ -33,17 +31,45 @@ const equipmentAliases: Record<string, string> = {
   Projector: 'projector',
 };
 
-export default function RoomForm(properties: RoomFormProps = {}) {
+export default function RoomForm() {
+  const { roomId } = useParams();
+  const { language, setLanguage } = useLanguage();
+  const api = useAdminData<AdminRoom>(roomId ? `rooms/${roomId}` : '');
+  const record = api.data;
+  if (roomId && (api.error || !record)) {
+    return (
+      <AdminLayout
+        activePage="rooms"
+        language={language}
+        onLanguageChange={setLanguage}
+        title={roomFormText[language].editRoom}
+        loading={api.loading && !api.data}
+        error={api.loading && !api.data ? undefined : api.error || '404'}
+        onRetry={api.reload}>
+        {null}
+      </AdminLayout>
+    );
+  }
+  return (
+    <RoomFormContent
+      key={roomId ?? 'new'}
+      room={record}
+      language={language}
+      onLanguageChange={setLanguage}
+    />
+  );
+}
+
+function RoomFormContent(properties: RoomFormProps) {
   const {
-    language: providedLanguage,
+    language,
     onLanguageChange,
     room,
-    onBack,
-    onFiles,
-    onAvailability,
-    ...page
   } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const navigate = useNavigate();
+  const onBack = () => navigate('/admin/rooms');
+  const onFiles = () => navigate(`/admin/rooms/${room?.id}/files`);
+  const onAvailability = () => navigate(`/admin/rooms/${room?.id}/disable`);
   const text = roomFormText[language];
   const [name, setName] = useState(room?.name ?? '');
   const [location, setLocation] = useState(room?.location ?? '');
@@ -108,7 +134,7 @@ export default function RoomForm(properties: RoomFormProps = {}) {
     setActionError('');
     let roomSaved = false;
     try {
-      const saved = await apiRequest(savedId ? `rooms/${savedId}` : 'rooms', {
+      const saved = await apiRequest<AdminRoom>(savedId ? `rooms/${savedId}` : 'rooms', {
         method: savedId ? 'PATCH' : 'POST',
         body: JSON.stringify(values),
       });
@@ -119,7 +145,7 @@ export default function RoomForm(properties: RoomFormProps = {}) {
         form.append('file', photo);
         await apiRequest(`rooms/${saved.id}/files`, { method: 'POST', body: form });
       }
-      onBack?.();
+      onBack();
     } catch (error) {
       let message = text.actionError;
       if (error instanceof Error) message = error.message;
@@ -133,9 +159,8 @@ export default function RoomForm(properties: RoomFormProps = {}) {
   return (
     <AdminLayout
       activePage="rooms"
-      {...page}
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       title={room ? `${text.editRoom}: ${room.name}` : text.addRoom}
       description={text.roomsDescription}
       actionError={actionError}
@@ -257,7 +282,7 @@ export default function RoomForm(properties: RoomFormProps = {}) {
                   <Button type="submit" loading={busy} disabled={!valid}>
                     {text.save}
                   </Button>
-                  <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
+                  <Button variant="outline-secondary" disabled={busy} onClick={onBack}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -304,7 +329,7 @@ export default function RoomForm(properties: RoomFormProps = {}) {
               <Button
                 variant="soft"
                 className="w-100"
-                disabled={!onAvailability || busy}
+                disabled={busy}
                 onClick={onAvailability}
               >
                 {room.active ? text.disableRoom : text.enableRoom}
@@ -316,7 +341,7 @@ export default function RoomForm(properties: RoomFormProps = {}) {
             <Button
               className="w-100"
               variant="outline-secondary"
-              disabled={!room || !onFiles || busy}
+              disabled={!room || busy}
               onClick={onFiles}
             >
               {text.manageFiles}

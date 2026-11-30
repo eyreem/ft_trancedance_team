@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Alert, Avatar, Button, Card, Checkbox, ConfirmDialog, EmptyState } from '../../components';
 import { applicationsText } from '../../i18n/admin/applications';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import { formatDate } from './adminHelpers';
 import type { AdminUser } from './adminData';
 import { apiRequest, useAdminData, toAdminUser, type ApiUser } from './adminApi';
@@ -15,10 +15,8 @@ const statusColors = {
   suspended: 'danger',
 } as const;
 
-export default function Applications(properties: PageProps = {}) {
-  const { language: providedLanguage, onLanguageChange, ...page } = properties;
-
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function Applications() {
+  const { language, setLanguage } = useLanguage();
   const text = applicationsText[language];
   const api = useAdminData<{ users: ApiUser[] }>('admin/users');
   const userList = api.data?.users.map(toAdminUser) ?? [];
@@ -54,8 +52,8 @@ export default function Applications(properties: PageProps = {}) {
       setRejecting(false);
       setSelectedId('');
       setVerified(false);
-    } catch {
-      setActionError(text.actionError);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
       setBusy(false);
     }
@@ -64,13 +62,12 @@ export default function Applications(properties: PageProps = {}) {
   return (
     <AdminLayout
       activePage="applications"
-      {...page}
       language={language}
       onLanguageChange={setLanguage}
       title={text.applications}
       description={text.applicationDescription}
-      loading={page.loading || api.loading}
-      error={page.error || api.error}
+      loading={api.loading}
+      error={api.error}
       onRetry={api.reload}
       actionError={actionError}
     >

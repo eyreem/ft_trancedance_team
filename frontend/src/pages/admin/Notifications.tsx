@@ -3,19 +3,15 @@ import { useState } from 'react';
 import { Button, EmptyState } from '../../components';
 import { notificationsText, notificationTitles } from '../../i18n/admin/notifications';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import { formatDate } from './adminHelpers';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminNotification } from './adminData';
 
-export default function Notifications({
-  language: providedLanguage,
-  onLanguageChange,
-  ...page
-}: PageProps = {}) {
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
-  const text = notificationsText[language];
+export default function Notifications() {
   const navigate = useNavigate();
+  const { language, setLanguage } = useLanguage();
+  const text = notificationsText[language];
   const api = useAdminData<{ notifications: AdminNotification[] }>('notifications');
   const source = api.data?.notifications ?? [];
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -31,10 +27,7 @@ export default function Notifications({
     setBusy(true);
     setActionError('');
     try {
-      const ids = id ? [id] : unread.map((item) => item.id);
-      await Promise.all(
-        ids.map((id) => apiRequest(`notifications/${id}/read`, { method: 'PATCH' })),
-      );
+      await apiRequest(id ? `notifications/${id}/read` : 'notifications/read-all', { method: 'PATCH' });
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -61,8 +54,8 @@ export default function Notifications({
     if (item.type === 'user.deleted') return '/admin/users';
     if (item.type === 'application.created') return '/admin/applications';
     if (item.targetType === 'user' && item.targetId) return `/admin/users/${item.targetId}/edit`;
-    if (item.targetType === 'booking' && item.targetId)
-      return `/admin/reservations?bookingId=${encodeURIComponent(item.targetId)}`;
+    if (item.targetType === 'booking')
+      return item.targetId ? `/admin/reservations?bookingId=${encodeURIComponent(item.targetId)}` : '/admin/reservations';
     if (item.targetType === 'room') {
       if (!item.targetId) return '/admin/rooms';
       return `/admin/rooms/${item.targetId}/${item.type?.startsWith('room-file.') ? 'files' : 'edit'}`;
@@ -83,7 +76,9 @@ export default function Notifications({
       .filter(Boolean)
       .join(' · ');
     const reason = data?.reason ? notificationTitles[language][data.reason] : '';
-    return [details, reason].filter(Boolean).join(' · ') || text.openDetails;
+    const total = data?.count ?? data?.cancelledCount ?? data?.rejectedRequests;
+    const count = total === undefined ? '' : text.count.replace('{count}', new Intl.NumberFormat(language).format(total));
+    return [details, reason, count].filter(Boolean).join(' · ') || item.message;
   }
 
   async function open(item: AdminNotification) {
@@ -104,7 +99,6 @@ export default function Notifications({
 
   return (
     <AdminLayout
-      {...page}
       activePage="notifications"
       language={language}
       onLanguageChange={setLanguage}

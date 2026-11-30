@@ -2,10 +2,7 @@ name: bookit
 
 services:
   backend:
-    container_name: bookit-backend
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: ./backend
     ports:
       - "127.0.0.1:3000:3000"
     env_file:
@@ -28,11 +25,12 @@ services:
       retries: 12
 
   db:
-    container_name: bookit-db
     image: postgres:16-alpine
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

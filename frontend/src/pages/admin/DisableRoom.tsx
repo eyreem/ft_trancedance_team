@@ -1,3 +1,4 @@
+import { useNavigate, useParams } from 'react-router';
 import { useState } from 'react';
 import { Alert, Button, Card, EmptyState } from '../../components';
 import { disableRoomText } from '../../i18n/admin/disableRoom';
@@ -9,20 +10,47 @@ import type { AdminRoom } from './adminData';
 
 type DisableRoomProps = PageProps & {
   room: AdminRoom;
-  onBack?: () => void;
 };
 
-export default function DisableRoom({
+export default function DisableRoom() {
+  const { roomId } = useParams();
+  const { language, setLanguage } = useLanguage();
+  const api = useAdminData<AdminRoom>(roomId ? `rooms/${roomId}` : '');
+  const record = api.data;
+  if (api.error || !record) {
+    return (
+      <AdminLayout
+        activePage="rooms"
+        language={language}
+        onLanguageChange={setLanguage}
+        title={disableRoomText[language].disableRoom}
+        loading={api.loading && !api.data}
+        error={api.loading && !api.data ? undefined : api.error || '404'}
+        onRetry={api.reload}>
+        {null}
+      </AdminLayout>
+    );
+  }
+  return (
+    <DisableRoomContent
+      key={roomId ?? 'new'}
+      room={record}
+      language={language}
+      onLanguageChange={setLanguage}
+    />
+  );
+}
+
+function DisableRoomContent({
   room,
-  onBack,
-  language: providedLanguage,
+  language,
   onLanguageChange,
-  ...page
 }: DisableRoomProps) {
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const navigate = useNavigate();
+  const onBack = () => navigate('/admin/rooms');
   const text = disableRoomText[language];
   const api = useAdminData<ApiBooking[]>(
-    `bookings?roomId=${room.id}`,
+    `bookings?roomId=${room.id}&period=upcoming&statuses=pending,confirmed`,
     getAllBookings,
   );
   const [busy, setBusy] = useState(false);
@@ -41,7 +69,7 @@ export default function DisableRoom({
         method: room.active ? 'DELETE' : 'PATCH',
         ...(room.active ? {} : { body: JSON.stringify({ active: true }) }),
       });
-      onBack?.();
+      onBack();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -51,10 +79,9 @@ export default function DisableRoom({
 
   return (
     <AdminLayout
-      {...page}
       activePage="rooms"
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       title={`${title}: ${room.name}`}
       description={text.roomsDescription}
       loading={api.loading}
@@ -83,7 +110,7 @@ export default function DisableRoom({
             <Button variant={room.active ? 'danger' : 'primary'} loading={busy} onClick={confirm}>
               {text.confirm} · {title}
             </Button>
-            <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
+            <Button variant="outline-secondary" disabled={busy} onClick={onBack}>
               {text.cancel}
             </Button>
           </div>

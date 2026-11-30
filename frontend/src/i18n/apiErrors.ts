@@ -9,6 +9,10 @@ const messages: Record<string, Record<Language, string>> = {
   BOOKING_REQUEST_NOT_PENDING: { en: 'This request has already been reviewed. Refresh the list.', fr: 'Cette demande a déjà été examinée. Actualisez la liste.', ar: 'تمت مراجعة هذا الطلب بالفعل. حدّث القائمة.' },
   PRIMARY_ADMIN_PROTECTED: { en: 'The first administrator is protected from suspension, deletion and demotion.', fr: 'Le premier administrateur est protégé contre la suspension, la suppression et la rétrogradation.', ar: 'المسؤول الأول محمي من الإيقاف والحذف وإزالة دوره.' },
   ADMIN_APPROVAL_REQUIRED: { en: 'Approve or reactivate this account before making it an administrator.', fr: 'Approuvez ou réactivez ce compte avant de le promouvoir.', ar: 'اقبل هذا الحساب أو أعد تفعيله قبل ترقيته إلى مسؤول.' },
+  ACTIVE_BOOKING_EXISTS: { en: 'Wait until the current booking finishes before deleting this account.', fr: 'Attendez la fin de la réservation en cours avant de supprimer ce compte.', ar: 'انتظر انتهاء الحجز الجاري قبل حذف هذا الحساب.' },
+  STUDENT_IDENTITY_REQUIRED: { en: 'Choose an approved student for this booking API key.', fr: 'Choisissez un étudiant approuvé pour cette clé de réservation.', ar: 'اختر طالباً معتمداً لمفتاح API الخاص بالحجز.' },
+  API_KEY_INVALID: { en: 'This API key is invalid or inactive.', fr: 'Cette clé API est invalide ou inactive.', ar: 'مفتاح API غير صالح أو غير نشط.' },
+  CONFLICT: { en: 'The data changed. Refresh and try again.', fr: 'Les données ont changé. Actualisez puis réessayez.', ar: 'تغيرت البيانات. حدّث الصفحة وحاول مجدداً.' },
   generic: { en: 'The request failed. Please try again.', fr: 'La demande a échoué. Réessayez.', ar: 'تعذر إتمام الطلب. حاول مجددًا.' },
   UNAUTHENTICATED: { en: 'Please sign in to continue.', fr: 'Connectez-vous pour continuer.', ar: 'سجّل الدخول للمتابعة.' },
   FORBIDDEN: { en: 'Your account cannot perform this action.', fr: 'Votre compte ne peut pas effectuer cette action.', ar: 'لا يستطيع حسابك تنفيذ هذا الإجراء.' },
@@ -35,7 +39,14 @@ const messages: Record<string, Record<Language, string>> = {
 };
 
 export function apiErrorMessage(code: string, language: Language) {
-  return messages[code]?.[language];
+  const statuses: Record<string, string> = {
+    '401': 'UNAUTHENTICATED', '403': 'FORBIDDEN', '404': 'NOT_FOUND',
+    '409': 'CONFLICT', '429': 'RATE_LIMIT_EXCEEDED',
+  };
+  if (/^5\d\d$/.test(code) || ['INTERNAL_SERVER_ERROR', 'Failed to fetch', 'network'].includes(code)) {
+    return messages.generic[language];
+  }
+  return messages[statuses[code] ?? code]?.[language];
 }
 
 export function apiErrorText(error: unknown, language: Language, fallback = messages.generic[language]) {

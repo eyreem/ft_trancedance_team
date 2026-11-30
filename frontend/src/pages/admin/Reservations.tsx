@@ -2,17 +2,17 @@ import { useSearchParams } from 'react-router';
 import { useState } from 'react';
 import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
 import { apiErrorMessage } from '../../i18n/apiErrors';
+import { usersText } from '../../i18n/admin/users';
 import { reservationsText } from '../../i18n/admin/reservations';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
-import { downloadCsv, formatDate, useNow, withinDates } from './adminHelpers';
+import AdminLayout from './AdminLayout';
+import { downloadCsv, formatDate, useNow, campusMidnight } from './adminHelpers';
 
 import {
   apiRequest,
   useAdminData,
   getAllBookings,
   type ApiBooking as Booking,
-  type ApiUser,
 } from './adminApi';
 import type { AdminRoom } from './adminData';
 
@@ -29,40 +29,47 @@ function errorCode(error: unknown) {
   return 'network';
 }
 
-export default function Reservations(properties: PageProps = {}) {
-  const { language: providedLanguage, onLanguageChange, ...page } = properties;
-
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function Reservations() {
+  const { language, setLanguage } = useLanguage();
   const text = reservationsText[language];
   const now = useNow();
-  const [params] = useSearchParams();
-
-  const bookingsApi = useAdminData<Booking[]>('bookings', getAllBookings);
-  const roomsApi = useAdminData<AdminRoom[]>('rooms');
-  const usersApi = useAdminData<{ users: ApiUser[] }>('admin/users');
-  const bookings = bookingsApi.data ?? [];
-  const rooms = roomsApi.data ?? [];
-  const users = usersApi.data?.users ?? [];
-  const studentEmails = new Map(users.map((user) => [user.id, user.email]));
-  const loading = bookingsApi.loading || roomsApi.loading || usersApi.loading;
-  const loadError = bookingsApi.error || roomsApi.error || usersApi.error;
-  function reload() {
-    bookingsApi.reload();
-    roomsApi.reload();
-    usersApi.reload();
-  }
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get('bookingId') ?? '';
   const [range, setRange] = useState({ start: '', end: '' });
   const [roomId, setRoomId] = useState('');
   const [status, setStatus] = useState('');
-  const [selectedId, setSelectedId] = useState(params.get('bookingId') ?? '');
-  const selected = bookings.find((booking) => booking.id === selectedId) ?? null;
+  const [pageNumber, setPageNumber] = useState(1);
   const [cancelling, setCancelling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const invalidRange = Boolean(range.start && range.end && range.end < range.start);
+  const query = new URLSearchParams({ page: String(pageNumber), pageSize: '20', order: 'desc' });
+  if (roomId) query.set('roomId', roomId);
+  if (range.start) query.set('from', campusMidnight(range.start));
+  if (range.end) query.set('to', campusMidnight(range.end, 1));
+  if (status) query.set('status', status === 'completed' ? 'confirmed' : status);
+  if (status === 'completed') query.set('period', 'past');
+  if (status === 'confirmed') query.set('period', 'active');
+  const bookingsApi = useAdminData<{ items: Booking[]; total: number }>(
+    selectedId || invalidRange ? '' : `bookings?${query}`,
+  );
+  const roomsApi = useAdminData<AdminRoom[]>(selectedId ? '' : 'rooms');
+  const selectedApi = useAdminData<Booking>(selectedId ? `bookings/${selectedId}` : '');
+  const selected = selectedApi.data;
+  const rows = bookingsApi.data?.items ?? [];
+  const total = bookingsApi.data?.total ?? 0;
+  const rooms = roomsApi.data ?? [];
+  const loading = selectedId ? selectedApi.loading : bookingsApi.loading || roomsApi.loading;
+  const loadError = selectedId ? selectedApi.error : bookingsApi.error || roomsApi.error;
+  function setSelectedId(id: string) {
+    setParams(id ? { bookingId: id } : {});
+  }
+  function reload() {
+    bookingsApi.reload();
+    selectedApi.reload();
+  }
 
   function errorMessage(code: string) {
-    if (code === '401') return text.loginRequired;
-    if (code === '403') return text.accessDenied;
     return apiErrorMessage(code, language) || text.actionError;
   }
 
@@ -77,22 +84,9 @@ export default function Reservations(properties: PageProps = {}) {
   }
 
   function studentEmail(booking: Booking) {
-    if (booking.userId === null) return text.apiBooking;
-    return studentEmails.get(booking.userId) ?? text.unknownStudent;
+    if (booking.userId === null) return text.unlinkedUser;
+    return booking.user?.email ?? text.unknownStudent;
   }
-
-  const invalidRange = Boolean(range.start && range.end && range.end < range.start);
-  const rows = bookings
-    .filter((booking) => {
-      if (invalidRange) return false;
-      const matchesRoom = roomId === '' || booking.roomId === roomId;
-      const matchesStatus = status === '' || bookingStatus(booking) === status;
-      const matchesDates = withinDates(booking.startsAt, range.start, range.end);
-      return matchesRoom && matchesStatus && matchesDates;
-    })
-    .sort((firstBooking, secondBooking) =>
-      secondBooking.startsAt.localeCompare(firstBooking.startsAt),
-    );
 
   function openBooking(booking: Booking, cancel = false) {
     setSelectedId(booking.id);
@@ -100,19 +94,20 @@ export default function Reservations(properties: PageProps = {}) {
     setActionError('');
   }
 
-  function exportRows() {
-    downloadCsv(
-      'bookit-reservations.csv',
-      ['id', 'student', 'room', 'startsAt', 'endsAt', 'status'],
-      rows.map((booking) => [
-        booking.id,
-        studentEmail(booking),
-        booking.room.name,
-        booking.startsAt,
-        booking.endsAt,
-        bookingStatus(booking),
-      ]),
-    );
+  async function exportRows() {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      const bookings = await getAllBookings(`bookings?${query}`);
+      downloadCsv('bookit-reservations.csv', ['id', 'student', 'room', 'startsAt', 'endsAt', 'status'],
+        bookings.map((booking) => [booking.id, studentEmail(booking), booking.room.name,
+          booking.startsAt, booking.endsAt, bookingStatus(booking)]));
+    } catch (error) {
+      setActionError(errorCode(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function cancel() {
@@ -123,6 +118,7 @@ export default function Reservations(properties: PageProps = {}) {
     try {
       await apiRequest(`bookings/${selected.id}/cancel`, { method: 'PATCH' });
       setSelectedId('');
+      setPageNumber(1);
       reload();
     } catch (error) {
       setActionError(errorCode(error));
@@ -138,6 +134,7 @@ export default function Reservations(properties: PageProps = {}) {
     try {
       await apiRequest(`bookings/${booking.id}/${action}`, { method: 'PATCH' });
       setSelectedId('');
+      setPageNumber(1);
       reload();
     } catch (error) {
       setActionError(errorCode(error));
@@ -168,11 +165,16 @@ export default function Reservations(properties: PageProps = {}) {
     );
   }
 
+  if (selectedId && !selected) {
+    return <AdminLayout activePage="reservations" language={language} onLanguageChange={setLanguage}
+      title={text.viewDetails} loading={loading} error={loadError} onRetry={selectedApi.reload}
+      actions={<Button variant="outline-secondary" onClick={() => setSelectedId('')}>{text.cancel}</Button>}>{null}</AdminLayout>;
+  }
+
   if (selected) {
     return (
       <AdminLayout
         activePage="reservations"
-        {...page}
         language={language}
         onLanguageChange={setLanguage}
         title={`${cancelling ? text.cancelReservation : text.viewDetails} #${selected.id.slice(0, 8)}`}
@@ -299,7 +301,6 @@ export default function Reservations(properties: PageProps = {}) {
   return (
     <AdminLayout
       activePage="reservations"
-      {...page}
       language={language}
       onLanguageChange={setLanguage}
       title={text.reservations}
@@ -311,7 +312,7 @@ export default function Reservations(properties: PageProps = {}) {
       actions={
         <Button
           variant="outline-secondary"
-          disabled={invalidRange || !rows.length}
+          disabled={busy || invalidRange || !rows.length}
           onClick={exportRows}
         >
           {text.exportCsv}
@@ -327,6 +328,7 @@ export default function Reservations(properties: PageProps = {}) {
               type="date"
               value={range.start}
               onChange={(event) => {
+                setPageNumber(1);
                 const start = event.target.value;
                 setRange({
                   start,
@@ -344,6 +346,7 @@ export default function Reservations(properties: PageProps = {}) {
               min={range.start || undefined}
               error={invalidRange ? text.dateError : undefined}
               onChange={(event) => {
+                setPageNumber(1);
                 setRange({
                   ...range,
                   end: event.target.value,
@@ -356,7 +359,7 @@ export default function Reservations(properties: PageProps = {}) {
               id="reservation-room"
               label={text.room}
               value={roomId}
-              onChange={(event) => setRoomId(event.target.value)}
+              onChange={(event) => { setRoomId(event.target.value); setPageNumber(1); }}
             >
               <option value="">{text.all}</option>
 
@@ -372,7 +375,7 @@ export default function Reservations(properties: PageProps = {}) {
               id="reservation-status"
               label={text.status}
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => { setStatus(event.target.value); setPageNumber(1); }}
             >
               <option value="">{text.allStatuses}</option>
 
@@ -398,6 +401,14 @@ export default function Reservations(properties: PageProps = {}) {
           columns={columns}
         />
       </Card>
+      {(pageNumber > 1 || total > 20) && (
+        <div className="d-flex justify-content-end gap-2 mt-3">
+          <Button variant="outline-secondary" disabled={loading || pageNumber === 1}
+            onClick={() => setPageNumber(pageNumber - 1)}>{usersText[language].previous}</Button>
+          <Button variant="outline-secondary" disabled={loading || pageNumber * 20 >= total}
+            onClick={() => setPageNumber(pageNumber + 1)}>{usersText[language].next}</Button>
+        </div>
+      )}
     </AdminLayout>
   );
 }

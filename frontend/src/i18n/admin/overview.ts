@@ -5,7 +5,6 @@ const en = {
   pendingMessage: '{count} student requests need a decision.',
   noPending: 'All student applications have been reviewed.',
   reviewRequests: 'Review requests',
-  reviewUnavailable: 'Applications navigation is not connected yet.',
   todayBookings: "Today's bookings",
   bookingsHint: 'Across all campus rooms, including cancellations',
   activeRooms: 'Active rooms',
@@ -25,12 +24,9 @@ const en = {
   loading: 'Loading campus overview…',
   errorTitle: 'Unable to load the overview',
   loadError: 'Could not load the overview. Please try again.',
-  loginRequired: 'Sign in to load the overview.',
   accessDenied: 'An approved administrator account is required.',
   apiBooking: 'API booking',
   meetingRoom: 'Meeting Room B',
-  studyRoomC: 'Study Room C',
-  studyRoomA: 'Study Room A',
 };
 
 type OverviewText = typeof en;
@@ -42,7 +38,6 @@ const fr: OverviewText = {
   pendingMessage: '{count} demandes étudiantes attendent une décision.',
   noPending: 'Toutes les demandes étudiantes ont été examinées.',
   reviewRequests: 'Examiner les demandes',
-  reviewUnavailable: 'La navigation vers les demandes n’est pas encore connectée.',
   todayBookings: 'Réservations du jour',
   bookingsHint: 'Dans toutes les salles du campus, annulations comprises',
   activeRooms: 'Salles actives',
@@ -63,12 +58,9 @@ const fr: OverviewText = {
   loading: 'Chargement de la vue d’ensemble…',
   errorTitle: 'Impossible de charger la vue d’ensemble',
   loadError: 'Impossible de charger les données. Veuillez réessayer.',
-  loginRequired: 'Connectez-vous pour charger la vue d’ensemble.',
   accessDenied: 'Un compte administrateur approuvé est nécessaire.',
   apiBooking: 'Réservation API',
   meetingRoom: 'Salle de réunion B',
-  studyRoomC: 'Salle d’étude C',
-  studyRoomA: 'Salle d’étude A',
 };
 
 const ar: OverviewText = {
@@ -78,7 +70,6 @@ const ar: OverviewText = {
   pendingMessage: 'طلبات الطلاب التي تنتظر قراراً: {count}.',
   noPending: 'تمت مراجعة جميع طلبات الطلبة.',
   reviewRequests: 'مراجعة الطلبات',
-  reviewUnavailable: 'لم يتم ربط التنقل إلى صفحة الطلبات بعد.',
   todayBookings: 'حجوزات اليوم',
   bookingsHint: 'في جميع قاعات الحرم، بما فيها الحجوزات الملغاة',
   activeRooms: 'القاعات النشطة',
@@ -98,12 +89,9 @@ const ar: OverviewText = {
   loading: 'جارٍ تحميل النظرة العامة…',
   errorTitle: 'تعذر تحميل النظرة العامة',
   loadError: 'تعذر تحميل البيانات. يرجى المحاولة مجدداً.',
-  loginRequired: 'سجّل الدخول لتحميل النظرة العامة.',
   accessDenied: 'يلزم حساب مسؤول معتمد.',
   apiBooking: 'حجز عبر API',
   meetingRoom: 'قاعة الاجتماعات ب',
-  studyRoomC: 'قاعة الدراسة ج',
-  studyRoomA: 'قاعة الدراسة أ',
 };
 
 export const overviewText = { en, fr, ar };

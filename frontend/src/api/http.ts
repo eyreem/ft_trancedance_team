@@ -1,4 +1,4 @@
-export type ErrorDetail = { field: string; rule: string; message: string };
+type ErrorDetail = { field: string; rule: string; message: string };
 
 export class ApiError extends Error {
   status: number;
@@ -16,7 +16,7 @@ export class ApiError extends Error {
 
 export const sessionChangedEvent = 'bookit:session-changed';
 
-export function signalSessionChange(acrossTabs = false) {
+function signalSessionChange(acrossTabs = false) {
   window.dispatchEvent(new Event(sessionChangedEvent));
   if (acrossTabs) {
     try {

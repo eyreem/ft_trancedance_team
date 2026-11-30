@@ -77,6 +77,12 @@ export class NotificationsController {
     );
   }
 
+  @Patch("read-all")
+  @ApiOperation({ summary: "Mark all current-user notifications as read" })
+  markAllRead(@CurrentUser() user: AuthenticatedUser) {
+    return this.notificationsService.markAllRead(user.id);
+  }
+
   @Patch(":id/read")
   @ApiOperation({ summary: "Mark an owned notification as read" })
   @ApiOkResponse({ schema: { example: { isRead: true } } })

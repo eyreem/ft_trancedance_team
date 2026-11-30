@@ -1,5 +1,5 @@
-export type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
-export type UserRole = 'student' | 'admin';
+type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+type UserRole = 'student' | 'admin';
 export type AdminUser = {
   id: string;
   name: string;
@@ -10,7 +10,7 @@ export type AdminUser = {
   createdAt: string;
 };
 
-export type RoomType = 'study' | 'meeting';
+type RoomType = 'study' | 'meeting';
 export type AdminRoom = {
   id: string;
   name: string;
@@ -67,16 +67,6 @@ export type ApiKey = {
   revokedAt: string | null;
 };
 
-export type Reservation = {
-  id: string;
-  userId: string;
-  student: string;
-  roomId: string;
-  startsAt: string;
-  endsAt: string;
-  createdAt: string;
-  status: 'pending' | 'confirmed' | 'cancelled' | 'rejected' | 'completed';
-};
 export type AdminNotification = {
   type?: string | null;
   targetType?: 'user' | 'booking' | 'room' | 'api-key' | null;
@@ -87,6 +77,9 @@ export type AdminNotification = {
     fileName?: string;
     keyName?: string;
     reason?: string;
+    count?: number;
+    cancelledCount?: number;
+    rejectedRequests?: number;
   };
   id: string;
   title: string;

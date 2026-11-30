@@ -187,13 +187,22 @@ export class BookingsService {
       upcoming: { startsAt: { gt: now } },
       past: { endsAt: { lte: now } },
       current: { startsAt: { lte: now }, endsAt: { gt: now } },
+      active: { endsAt: { gt: now } },
+      activity: {
+        OR: [
+          { createdAt: { gte: from, lt: to } },
+          { reviewedAt: { gte: from, lt: to } },
+          { cancelledAt: { gte: from, lt: to } },
+          { status: "confirmed", endsAt: { gte: from, lt: to } },
+        ],
+      },
     };
     const where: Prisma.BookingWhereInput = {
       userId: actor.role === "ADMIN" ? query.userId : actor.id,
       roomId: query.roomId,
       roomType: query.type,
-      status: query.status,
-      AND: [periods[query.period], { startsAt: { gte: from, lt: to } }],
+      status: query.status ?? (query.statuses ? { in: query.statuses } : undefined),
+      AND: [periods[query.period], ...(query.period === "activity" ? [] : [{ startsAt: { gte: from, lt: to } }])],
     };
     const [items, total] = await this.prisma.$transaction(
       [
@@ -201,8 +210,8 @@ export class BookingsService {
           where,
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
-          orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-          include: { room: { include: { files: roomPhoto } } },
+          orderBy: [{ startsAt: query.order }, { id: "asc" }],
+          include: { room: { include: { files: roomPhoto } }, user: { select: { name: true, email: true } } },
         }),
         this.prisma.booking.count({ where }),
       ],
@@ -214,6 +223,15 @@ export class BookingsService {
       page: query.page,
       pageSize: query.pageSize,
     };
+  }
+
+  async get(id: string, actor: AuthenticatedUser) {
+    const booking = await this.prisma.booking.findFirst({
+      where: { id, ...(actor.role === "ADMIN" ? {} : { userId: actor.id }) },
+      include: { room: { include: { files: roomPhoto } }, user: { select: { name: true, email: true } } },
+    });
+    if (!booking) throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
+    return { ...booking, room: this.rooms.withPhoto(booking.room) };
   }
 
   policy() {

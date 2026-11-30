@@ -1,6 +1,8 @@
-import { useContext, useEffect, useState } from 'react';
-import { StudentSession } from '../student/StudentSession';
-import type { AdminRoom, AdminUser, Reservation } from './adminData';
+import { useContext } from 'react';
+import { ApiError, request } from '../../api/http';
+import { useApiQuery } from '../../hooks/useApiQuery';
+import { SessionContext } from '../../Session';
+import type { AdminRoom, AdminUser } from './adminData';
 import { downloadFile } from './adminHelpers';
 
 export type ApiUser = {
@@ -17,6 +19,9 @@ export type ApiBooking = {
   id: string;
   userId: string | null;
   roomId: string;
+  roomType: 'study' | 'meeting';
+  apiKeyId?: string | null;
+  user?: { name: string; email: string } | null;
   startsAt: string;
   endsAt: string;
   createdAt: string;
@@ -25,62 +30,26 @@ export type ApiBooking = {
   room: AdminRoom;
 };
 
-export async function apiRequest(path: string, options: RequestInit = {}) {
-  const headers = new Headers(options.headers);
-  if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
-  const response = await fetch(`/campus-api/${path}`, {
-    ...options,
-    headers,
-    credentials: 'same-origin',
-    cache: 'no-store',
-  });
-  if (!response.ok) {
-    let message = String(response.status);
-    if (response.headers.get('content-type')?.includes('json')) {
-      const error = await response.json();
-      message = error.code || error.message || message;
-      if (response.status === 400 && error.details?.length) {
-        message = error.details.map((item: { message: string }) => item.message).join(' · ');
-      }
+export async function apiRequest<T>(path: string, options: RequestInit = {}) {
+  try {
+    return await request<T>(path, options);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    let message = error.code || String(error.status);
+    if (error.status === 400 && error.details.length) {
+      message = error.details.map((item) => item.message).join(' · ');
     }
     throw new Error(message);
   }
-  if (response.status === 204) return;
-  return response.json();
 }
 
-export function useAdminData<T>(path: string, load = apiRequest) {
-  const revision = useContext(StudentSession)?.revision ?? 0;
-  const [version, setVersion] = useState(0);
-  const [result, setResult] = useState<{
-    path: string;
-    data?: T;
-    error?: string;
-  }>();
-  const current = result?.path === path ? result : undefined;
-
-  useEffect(() => {
-    if (!path) return;
-    const controller = new AbortController();
-    load(path, { signal: controller.signal })
-      .then((result: T) => {
-        if (!controller.signal.aborted) setResult({ path, data: result });
-      })
-      .catch((error: Error) => {
-        if (!controller.signal.aborted) setResult({ path, error: error.message });
-      });
-    return () => controller.abort();
-  }, [path, version, revision, load]);
-
-  function reload() {
-    setVersion((value) => value + 1);
-  }
-  return {
-    data: current?.data,
-    loading: Boolean(path) && !current,
-    error: current?.error ?? '',
-    reload,
-  };
+export function useAdminData<T>(
+  path: string,
+  load: (path: string, options: RequestInit) => Promise<T> = apiRequest<T>,
+) {
+  const revision = useContext(SessionContext)?.revision ?? 0;
+  const result = useApiQuery<T>(path, load, revision);
+  return { ...result, error: result.error?.message ?? '' };
 }
 
 export function toAdminUser(user: ApiUser): AdminUser {
@@ -110,20 +79,10 @@ export async function getAllBookings(
   let result: { items: ApiBooking[]; total: number };
   do {
     query.set('page', String(page++));
-    result = await apiRequest(`bookings?${query}`, options);
+    result = await apiRequest<{ items: ApiBooking[]; total: number }>(`bookings?${query}`, options);
     bookings.push(...result.items);
   } while (result.items.length > 0 && bookings.length < result.total);
   return bookings;
-}
-
-export function toReservation(booking: ApiBooking, student = ''): Reservation {
-  const completed = booking.status === 'confirmed' && Date.parse(booking.endsAt) <= Date.now();
-  return {
-    ...booking,
-    userId: booking.userId ?? '',
-    student,
-    status: completed ? 'completed' : booking.status,
-  };
 }
 
 export async function exportRooms(format: 'csv' | 'json') {

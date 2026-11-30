@@ -5,10 +5,10 @@ import { apiErrorText } from '../../i18n/apiErrors';
 import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import AccountStatus from '../auth/AccountStatus';
-import { accountError, accountStatus, StudentSession } from './StudentSession';
+import { accountError, accountStatus, SessionContext } from '../../Session';
 
 export default function RequireStudent({ children }: { children: ReactNode }) {
-  const session = useContext(StudentSession)!;
+  const session = useContext(SessionContext)!;
   const { language } = useLanguage();
   const text = studentText[language];
   const user = session.user;

@@ -16,14 +16,13 @@ import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
-export type BookingTab = 'pending' | 'upcoming' | 'past' | 'cancelled' | 'rejected' | 'current';
+type BookingTab = 'pending' | 'upcoming' | 'past' | 'cancelled' | 'rejected' | 'current';
 
 type MyBookingsProps = StudentPageProps & {
   reservations: StudentReservation[];
   clock: string;
   onViewRoom?: (reservation: StudentReservation) => void;
   onCancel?: (reservation: StudentReservation) => void | Promise<void>;
-  initialTab?: BookingTab;
 };
 
 export default function MyBookings(properties: MyBookingsProps) {
@@ -38,11 +37,10 @@ export default function MyBookings(properties: MyBookingsProps) {
     loading = false,
     error,
     onRetry,
-    initialTab = 'pending',
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = bookingText[language];
-  const [tab, setTab] = useState<BookingTab>(initialTab);
+  const [tab, setTab] = useState<BookingTab>('pending');
   const [selected, setSelected] = useState<StudentReservation | null>(null);
   const busy = useRef(false);
   const [cancelling, setCancelling] = useState(false);

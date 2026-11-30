@@ -5,8 +5,6 @@ all: .env
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
 	@$(COMPOSE) exec -T frontend sh -c 'printf "BookIt: https://localhost:%s\n" "$$HTTPS_PORT"'
 
-walkin: all
-
 backend: .env
 	$(COMPOSE) up -d --build --wait --wait-timeout 300 backend
 
@@ -28,7 +26,7 @@ ps:
 re: fclean
 	$(MAKE) all
 
-.PHONY: all walkin backend db clean fclean logs ps re seed
+.PHONY: all backend db clean fclean logs ps re seed
 
 .env:
 	cp .env.example .env

@@ -81,29 +81,6 @@
   font-weight: 700;
 }
 
-.student-auth-links {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.student-auth-links a {
-  padding: 7px 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 7px;
-  color: var(--color-text);
-  font-size: 10px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.student-auth-links a.student-auth-primary {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-solid);
-}
-
 .student-notification-link {
   position: relative;
   display: grid;
@@ -304,10 +281,6 @@
   font-size: 11px;
 }
 
-.student-mobile-action {
-  display: none;
-}
-
 .student-pagination {
   justify-content: center;
   gap: 16px;
@@ -331,11 +304,6 @@
   display: none;
 }
 
-.student-placeholder {
-  max-width: 720px;
-  margin: 8vh auto 0;
-}
-
 .student-room-details > .alert {
   margin-bottom: 22px;
 }
@@ -356,10 +324,7 @@
 }
 
 .student-detail-heading,
-.student-availability-heading,
-.student-availability-labels,
-.student-selected-period,
-.student-room-file-preview {
+.student-selected-period {
   display: flex;
 }
 
@@ -440,8 +405,7 @@
   font-size: 24px;
 }
 
-.student-description-card p,
-.student-availability-heading p {
+.student-description-card p {
   margin: 0;
   color: var(--color-text-muted);
 }
@@ -461,25 +425,13 @@
   text-transform: uppercase;
 }
 
-.student-room-files a,
-.student-room-file-preview > span {
+.student-room-files a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
-}
-
-.student-room-file-preview {
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.student-room-file-preview small {
-  color: var(--color-text-muted);
-  font-size: 10px;
 }
 
 .student-availability-card {
@@ -491,89 +443,12 @@
   padding: 28px;
 }
 
-.student-availability-heading {
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.student-preview-pill {
-  flex: 0 0 auto;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.student-date-control {
-  display: grid;
-  grid-template-columns: 38px minmax(165px, 210px) 1fr 38px;
-  align-items: end;
-  gap: 10px;
-  margin: 24px 0 18px;
-  padding: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-}
-
-.student-date-control .btn {
-  align-self: center;
-  min-width: 38px;
-  padding-inline: 8px;
-  font-size: 24px;
-}
-
-.student-date-control .form-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.student-date-control .form-control {
-  min-height: 42px;
-}
-
-.student-date-control > strong {
-  align-self: center;
-  color: var(--color-text);
-  font-size: 12px;
-  text-align: center;
-}
-
-.student-availability-labels {
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
-  font-size: 11px;
-  text-transform: uppercase;
-}
-
-.student-availability-labels strong {
-  color: var(--color-primary);
-}
-
-.student-availability-labels span {
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
 .student-availability-card .alert {
   margin-bottom: 14px;
 }
 
 .student-availability-card .alert p {
   margin: 3px 0 0;
-}
-
-.student-availability-state {
-  min-height: 260px;
-  display: grid;
-  place-items: center;
 }
 
 .student-slot-grid {
@@ -686,10 +561,6 @@
   .student-detail-grid {
     grid-template-columns: minmax(0, 0.8fr) minmax(520px, 1.2fr);
   }
-
-  .student-date-control {
-    grid-template-columns: 34px minmax(145px, 180px) 1fr 34px;
-  }
 }
 
 @media (max-width: 767px) {
@@ -713,10 +584,6 @@
   .student-header-actions {
     gap: 8px;
     margin-inline-start: auto;
-  }
-
-  .student-auth-links a:last-child {
-    display: none;
   }
 
   .student-main {
@@ -835,31 +702,6 @@
     font-size: 22px;
   }
 
-  .student-availability-heading p,
-  .student-preview-pill,
-  .student-availability-labels {
-    display: none;
-  }
-
-  .student-date-control {
-    grid-template-columns: 32px 1fr 32px;
-    align-items: center;
-    margin-top: 18px;
-  }
-
-  .student-date-control > div {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .student-date-control > strong {
-    display: none;
-  }
-
-  .student-date-control > .btn:last-child {
-    grid-column: 3;
-  }
-
   .student-slot-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
@@ -875,19 +717,6 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-
-  .student-room-file-preview {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .student-desktop-action {
-    display: none;
-  }
-
-  .student-mobile-action {
-    display: inline;
   }
 
   .student-mobile-nav {

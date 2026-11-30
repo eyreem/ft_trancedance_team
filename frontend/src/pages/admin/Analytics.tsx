@@ -1,7 +1,8 @@
-import type { ReportBooking } from './useCampusReport';
-import { useCampusReport } from './useCampusReport';
+import { useContext, useState } from 'react';
+import { SessionContext } from '../../Session';
+import { useAdminData, type ApiBooking as ReportBooking } from './adminApi';
+import type { AdminRoom } from './adminData';
 import { usersText } from '../../i18n/admin/users';
-import { useState } from 'react';
 import {
   Alert,
   BarChart,
@@ -18,13 +19,23 @@ import {
 import { analyticsText } from '../../i18n/admin/analytics';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
-import { campusTimezone, formatDate } from './adminHelpers';
+import AdminLayout from './AdminLayout';
+import { campusTimezone, campusMidnight, formatDate } from './adminHelpers';
 
-export default function Analytics(properties: PageProps = {}) {
-  const { language: providedLanguage, onLanguageChange, ...page } = properties;
+type CampusReport = {
+  from: string;
+  to: string;
+  bookings: number;
+  cancelled: number;
+  cancellationRate: number;
+  occupiedHours: number;
+  utilization: number;
+  daily: { date: string; bookings: number }[];
+  byRoom: { id: string; name: string; utilization: number }[];
+};
 
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function Analytics() {
+  const { language, setLanguage } = useLanguage();
   const text = analyticsText[language];
   const locale = locales[language];
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -38,25 +49,21 @@ export default function Analytics(properties: PageProps = {}) {
   const [selectedDay, setSelectedDay] = useState('');
   const invalidRange = Boolean(range.start && range.end && range.start > range.end);
   const [detailPage, setDetailPage] = useState(1);
-  const [retry, setRetry] = useState(0);
-  const { snapshot, connected, failure, search } = useCampusReport(
-    !invalidRange,
-    range.start,
-    range.end,
-    type,
-    roomId,
-    selectedDay,
-    detailPage,
-    retry,
-  );
-  const report = snapshot?.report;
-  const rooms = snapshot?.rooms ?? [];
-  const filteredRooms = rooms.filter((room) => {
-    const matchesType = type === '' || room.type === type;
-    const matchesRoom = roomId === '' || room.id === roomId;
-
-    return matchesType && matchesRoom;
-  });
+  const { connected = false } = useContext(SessionContext) ?? {};
+  const query = new URLSearchParams();
+  if (range.start) query.set('from', campusMidnight(range.start));
+  if (range.end) query.set('to', campusMidnight(range.end, 1));
+  if (type) query.set('type', type);
+  if (roomId) query.set('roomId', roomId);
+  const reportApi = useAdminData<CampusReport>(invalidRange ? '' : `analytics/campus?${query}`);
+  const roomsApi = useAdminData<AdminRoom[]>('rooms');
+  const report = reportApi.data;
+  const rooms = roomsApi.data ?? [];
+  if (report) {
+    query.set('from', report.from);
+    query.set('to', report.to);
+  }
+  const search = query.toString();
 
   const days = report?.daily.map((row) => row.date) ?? [];
   const dayLabel = new Intl.DateTimeFormat(locale, {
@@ -70,6 +77,20 @@ export default function Analytics(properties: PageProps = {}) {
     value: item.bookings,
   }));
   const activeDay = days.includes(selectedDay) ? selectedDay : '';
+  const details = new URLSearchParams(search);
+  if (activeDay) {
+    const from = campusMidnight(activeDay);
+    const to = campusMidnight(activeDay, 1);
+    if (report && report.from < from) details.set('from', from);
+    if (report && report.to > to) details.set('to', to);
+  }
+  details.set('statuses', 'confirmed,cancelled');
+  details.set('page', String(detailPage));
+  const bookingsApi = useAdminData<{ items: ReportBooking[]; total: number }>(
+    report && !invalidRange ? `bookings?${details}` : '',
+  );
+  const snapshot = bookingsApi.data;
+  const failure = reportApi.error || roomsApi.error || bookingsApi.error;
   const bookings = report?.bookings ?? 0;
   const cancellations = report?.cancelled ?? 0;
   const cancellationRate = report?.cancellationRate ?? 0;
@@ -87,7 +108,9 @@ export default function Analytics(properties: PageProps = {}) {
   }
 
   function refresh() {
-    setRetry((value) => value + 1);
+    reportApi.reload();
+    roomsApi.reload();
+    bookingsApi.reload();
   }
 
   const columns: TableColumn<ReportBooking>[] = [
@@ -99,11 +122,7 @@ export default function Analytics(properties: PageProps = {}) {
     {
       key: 'room',
       header: text.room,
-      render: (booking) => {
-        const room = rooms.find((room) => room.id === booking.roomId);
-        if (!room) return '—';
-        return room.name;
-      },
+      render: (booking) => booking.room.name,
     },
     {
       key: 'date',
@@ -120,12 +139,14 @@ export default function Analytics(properties: PageProps = {}) {
   return (
     <AdminLayout
       activePage="analytics"
-      {...page}
       language={language}
       onLanguageChange={setLanguage}
       title={text.analytics}
       description={text.analyticsDescription}
-      actionError={failure ? text.actionError : undefined}
+      loading={!report && reportApi.loading}
+      error={!report ? failure : undefined}
+      actionError={report ? failure : undefined}
+      onRetry={refresh}
       actions={
         <Button variant="outline-secondary" onClick={refresh}>
           {text.refresh}
@@ -229,11 +250,6 @@ export default function Analytics(properties: PageProps = {}) {
         </div>
       </Card>
       {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
-      {failure === 'denied' && (
-        <p>
-          <a href="/#auth/login">{text.signIn}</a>
-        </p>
-      )}
       {!connected && !failure && <p role="status">{text.reconnecting}</p>}
       {report && (
         <>
@@ -282,7 +298,7 @@ export default function Analytics(properties: PageProps = {}) {
             <div className="col-12 col-lg-4">
               <Card className="h-100">
                 <h2 className="h6 mb-4">{text.roomUsage}</h2>
-                {filteredRooms.length === 0 ? (
+                {report.byRoom.length === 0 ? (
                   <EmptyState title={text.noActivity} />
                 ) : (
                   report.byRoom.map((room) => {
@@ -321,7 +337,7 @@ export default function Analytics(properties: PageProps = {}) {
             <h2 className="h6 mt-3">{detailTitle}</h2>
             <Table
               caption={text.reservations}
-              rows={snapshot?.bookings ?? []}
+              rows={snapshot?.items ?? []}
               getRowKey={(booking) => booking.id}
               emptyMessage={text.noResults}
               columns={columns}

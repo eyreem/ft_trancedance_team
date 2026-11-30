@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { authText } from '../../i18n/auth';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { studentText } from '../../i18n/student';
-import { accountError, accountStatus, StudentSession } from '../student/StudentSession';
+import { accountError, accountStatus, SessionContext } from '../../Session';
 import { Alert, Brand, Button } from '../../components';
 import { publicText, type PublicLanguage } from '../../i18n/public';
 
@@ -19,7 +19,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
   const { language, onLanguageChange, activePage, homeSection, children } = properties;
   const text = publicText[language];
 
-  const session = useContext(StudentSession)!;
+  const session = useContext(SessionContext)!;
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState<unknown>();
   const user = session.user;

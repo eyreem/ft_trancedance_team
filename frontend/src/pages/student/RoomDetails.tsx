@@ -91,7 +91,6 @@ export default function RoomDetails(properties: RoomDetailsProps) {
       room, date, startsAt: choice.startsAt, endsAt: choice.endsAt,
       localStart: choice.localStart, localEnd: choice.localEnd,
       weekEndsAt: activePolicy.weekEndsAt, quota: activePolicy.quota,
-      cancellationGuidance: activePolicy.cancellationGuidance,
     });
   }
 
@@ -159,7 +158,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
 
                 <Card className="student-description-card">
                   <h2>{text.aboutRoom}</h2>
-                  <p>{room.description?.[language] ?? text.roomDescriptionFallback}</p>
+                  <p>{text.roomDescriptionFallback}</p>
                   {properties.filesError && (
                     <Alert variant="danger" role="alert">
                       {properties.filesError} <Button onClick={properties.onFilesRetry}>{text.retry}</Button>

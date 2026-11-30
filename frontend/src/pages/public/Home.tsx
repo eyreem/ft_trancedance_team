@@ -4,7 +4,7 @@ import campusIllustration from '../../assets/campus-hero.png';
 import { authText } from '../../i18n/auth';
 import { publicText, type PublicLanguage } from '../../i18n/public';
 import { useLanguage } from '../../i18n/useLanguage';
-import { accountError, accountStatus, StudentSession } from '../student/StudentSession';
+import { accountError, accountStatus, SessionContext } from '../../Session';
 import PublicLayout from './PublicLayout';
 
 type HomeProps = {
@@ -30,7 +30,7 @@ export default function Home(properties: HomeProps = {}) {
     else heading?.scrollIntoView({ block: 'start' });
   }, [activeSection, hash, key]);
 
-  const session = useContext(StudentSession)!;
+  const session = useContext(SessionContext)!;
   const user = session.user;
   const status = accountStatus(user) ?? accountError(session.error);
   const destination = status ? { href: '#account/' + status, label: authText[language].accountAccess }

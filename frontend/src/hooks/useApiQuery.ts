@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { request } from '../api/http';
 
-export function useApiQuery<T>(path: string, load: (path: string, options: RequestInit) => Promise<T> = request, refreshKey: number | string = 0) {
+type QueryResult<T> = {
+  path: string;
+  version: number;
+  refreshKey: number | string;
+  data?: T;
+  error?: Error;
+};
+
+export function useApiQuery<T>(
+  path: string,
+  load: (path: string, options: RequestInit) => Promise<T> = request,
+  refreshKey: number | string = 0,
+) {
   const [version, setVersion] = useState(0);
-  const [result, setResult] = useState<{ path: string; version: number; refreshKey: number | string; data?: T; error?: Error }>();
+  const [result, setResult] = useState<QueryResult<T>>();
   const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
@@ -20,12 +32,18 @@ export function useApiQuery<T>(path: string, load: (path: string, options: Reque
     return () => controller.abort();
   }, [load, path, refreshKey, version]);
 
-  const current = path && result?.path === path ? result : undefined;
-  const latest = current && current.version === version && current.refreshKey === refreshKey;
+  let current: QueryResult<T> | undefined;
+  if (path && result?.path === path) current = result;
+
+  let loading = false;
+  if (path) {
+    loading = !current || current.version !== version || current.refreshKey !== refreshKey;
+  }
+
   return {
-    data: current ? current.data : undefined,
-    error: latest ? current.error : undefined,
-    loading: Boolean(path) && !latest,
+    data: current?.data,
+    error: loading ? undefined : current?.error,
+    loading,
     reload,
   };
 }

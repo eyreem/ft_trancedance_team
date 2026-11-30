@@ -1,12 +1,12 @@
 import { fileUrl, type Availability, type ApiNotification, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics, type RoomFile } from '../../api/student';
 import { locales } from '../../i18n/languages';
-import { campusDate, campusTimezone } from './studentAvailability';
+import { campusDate, campusTimezone, campusMonday, addDays } from './studentAvailability';
 import { apiUrl } from '../../api/http';
 import studyImage from '../../assets/rooms/study-room.jpg';
 import meetingImage from '../../assets/rooms/meeting-room.jpg';
 import type { StudentActivityData, StudentActivityEvent, StudentNotification, StudentReservation, StudentRoom, WeeklyAvailability, BookingAvailabilityReason } from './studentTypes';
 
-export function sameText(value: string) {
+function sameText(value: string) {
   return { en: value, fr: value, ar: value };
 }
 
@@ -18,7 +18,7 @@ const equipmentAliases: Record<string, string> = {
   conferencescreen: 'conferenceScreen',
 };
 
-export function equipmentKey(value: string) {
+function equipmentKey(value: string) {
   const key = value.trim().toLowerCase();
   if (Object.hasOwn(equipmentAliases, key)) return equipmentAliases[key];
   return ['wifi', 'whiteboard', 'display', 'quiet', 'power', 'projector', 'tables', 'chairs'].includes(key) ? key : value;
@@ -36,7 +36,7 @@ export function toStudentRoom(room: ApiRoom, files?: RoomFile[]): StudentRoom {
 }
 
 export function toStudentReservation(booking: Booking, room: StudentRoom): StudentReservation {
-  return { ...booking, room, reference: booking.id, timezone: campusTimezone };
+  return { ...booking, room };
 }
 
 export function toStudentNotification(item: ApiNotification): StudentNotification {
@@ -72,26 +72,21 @@ export function toStudentActivity(
   const from = Date.parse(report.from);
   const to = Date.parse(report.to);
   const completed = bookings.filter((booking) => booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now);
-  const sessionsOverTime = Array.from({ length: 4 }, (_, index) => {
-    const length = (to - from) / 4;
-    const start = from + index * length;
-    const end = start + length;
+  const sessionsOverTime = Array.from({ length: 7 }, (_, index) => {
+    const day = addDays(campusMonday(clock), index);
     const label = (locale: string) => new Intl.DateTimeFormat(locale, {
-      timeZone: campusTimezone, month: 'short', day: 'numeric',
-    }).format(start);
+      timeZone: campusTimezone, weekday: 'short',
+    }).format(new Date(day + 'T12:00:00Z'));
     return {
       label: { en: label(locales.en), fr: label(locales.fr), ar: label(locales.ar) },
-      value: completed.filter((booking) => {
-        const instant = Date.parse(booking.startsAt);
-        return instant >= start && instant < end;
-      }).length,
+      value: completed.filter((booking) => campusDate(booking.startsAt) === day).length,
     };
   });
 
   const recentActivity = bookings.flatMap((booking) => {
     const room = toStudentRoom(booking.room);
     const events: StudentActivityEvent[] = [
-      { id: booking.id + ':created', kind: booking.status === 'pending' || booking.status === 'rejected' || booking.reviewedAt ? 'requested' : 'booked', occurredAt: booking.createdAt, room },
+      { id: booking.id + ':created', kind: booking.policyVersion >= 3 || booking.status === 'pending' || booking.status === 'rejected' || booking.reviewedAt ? 'requested' : 'booked', occurredAt: booking.createdAt, room },
     ];
     if (booking.reviewedAt) {
       events.push({ id: booking.id + ':reviewed', kind: booking.status === 'rejected' ? 'rejected' : 'booked', occurredAt: booking.reviewedAt, room });
@@ -145,7 +140,6 @@ export function toWeeklyAvailability(value: Availability, clock: string): Weekly
     campusToday: campusDate(clock),
     date: value.date,
     quota: { meeting: quota('meeting'), study: quota('study') },
-    cancellationGuidance: 'beforeStart',
     slots: value.slots.map((slot) => ({ ...slot, eligible: slot.bookable,
       reason: slot.reason ? reasons[slot.reason] ?? 'roomUnavailable' : undefined })),
   };

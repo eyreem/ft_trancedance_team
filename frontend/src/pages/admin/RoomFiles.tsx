@@ -1,3 +1,4 @@
+import { useNavigate, useParams } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -17,12 +18,41 @@ import { apiRequest, useAdminData } from './adminApi';
 
 type RoomFilesProps = PageProps & {
   room: AdminRoom;
-  onBack?: () => void;
 };
 
-export default function RoomFiles(properties: RoomFilesProps) {
-  const { language: providedLanguage, onLanguageChange, room, onBack, ...page } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function RoomFiles() {
+  const { roomId } = useParams();
+  const { language, setLanguage } = useLanguage();
+  const api = useAdminData<AdminRoom>(roomId ? `rooms/${roomId}` : '');
+  const record = api.data;
+  if (api.error || !record) {
+    return (
+      <AdminLayout
+        activePage="rooms"
+        language={language}
+        onLanguageChange={setLanguage}
+        title={roomFilesText[language].files}
+        loading={api.loading && !api.data}
+        error={api.loading && !api.data ? undefined : api.error || '404'}
+        onRetry={api.reload}>
+        {null}
+      </AdminLayout>
+    );
+  }
+  return (
+    <RoomFilesContent
+      key={roomId ?? 'new'}
+      room={record}
+      language={language}
+      onLanguageChange={setLanguage}
+    />
+  );
+}
+
+function RoomFilesContent(properties: RoomFilesProps) {
+  const { language, onLanguageChange, room } = properties;
+  const navigate = useNavigate();
+  const onBack = () => navigate('/admin/rooms');
   const text = roomFilesText[language];
   const [selected, setSelected] = useState<File[]>([]);
   const [inputKey, setInputKey] = useState(0);
@@ -128,17 +158,16 @@ export default function RoomFiles(properties: RoomFilesProps) {
   return (
     <AdminLayout
       activePage="rooms"
-      {...page}
-      loading={page.loading || api.loading}
-      error={page.error || api.error}
+      loading={api.loading}
+      error={api.error}
       onRetry={api.reload}
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       title={`${text.files} / ${room.name}`}
       description={text.filesDescription}
       actionError={actionError}
       actions={
-        <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
+        <Button variant="outline-secondary" disabled={busy} onClick={onBack}>
           {text.cancel}
         </Button>
       }

@@ -16,7 +16,6 @@ type NotificationTab = 'all' | 'unread';
 type StudentNotificationsProps = StudentPageProps & {
   notifications: StudentNotification[];
   clock: string;
-  initialTab?: NotificationTab;
   onMarkRead?: (id: string) => void | Promise<void>;
   onMarkAllRead?: () => void | Promise<void>;
   onOpen?: (destination: StudentNotificationDestination) => void;
@@ -45,7 +44,6 @@ export default function StudentNotifications(properties: StudentNotificationsPro
     unreadNotifications,
     notifications,
     clock,
-    initialTab = 'all',
     onMarkRead,
     onMarkAllRead,
     onOpen,
@@ -55,7 +53,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = engagementText[language];
-  const [tab, setTab] = useState<NotificationTab>(initialTab);
+  const [tab, setTab] = useState<NotificationTab>('all');
   const updating = useRef(false);
   const [busy, setBusy] = useState<string | 'all' | null>(null);
   const [actionError, setActionError] = useState('');
@@ -165,7 +163,6 @@ function NotificationItem(properties: {
     && Number.isFinite(Date.parse(notification.startsAt)) && Number.isFinite(Date.parse(notification.endsAt))
     ? formatInterval({
       startsAt: notification.startsAt, endsAt: notification.endsAt,
-      localStart: notification.localStart, localEnd: notification.localEnd,
     }, language, true) : undefined;
   const timestamp = notificationRelativeTime(notification, clock, language, text);
 
@@ -176,8 +173,8 @@ function NotificationItem(properties: {
         <h2>{title}</h2>
         {room && <p>{room}</p>}
         {interval && <p><bdi>{interval}</bdi></p>}
-        {(notification.kind === 'generic' ? notification.message : notification.reason) && (
-          <p>{notification.kind === 'generic' ? notification.message : notification.reason}</p>
+        {notification.kind === 'generic' && notification.message && (
+          <p>{notification.message}</p>
         )}
         <time dateTime={notification.createdAt}>{timestamp}</time>
       </div>
@@ -200,8 +197,6 @@ function validDestination(destination: StudentNotificationDestination) {
   switch (destination.type) {
     case 'room': return uuid.test(destination.roomId);
     case 'booking': return uuid.test(destination.bookingId);
-    case 'rooms':
-    case 'bookings': return true;
     default: return false;
   }
 }

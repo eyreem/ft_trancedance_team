@@ -1,34 +1,23 @@
+import { useNavigate } from 'react-router';
 import { useState } from 'react';
 import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
 import { roomsText } from '../../i18n/admin/rooms';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import { downloadCsv, downloadJson } from './adminHelpers';
 import type { AdminRoom } from './adminData';
 import { useAdminData } from './adminApi';
 
-type RoomsProps = PageProps & {
-  onCreate?: () => void;
-  onImport?: () => void;
-  onEdit?: (room: AdminRoom) => void;
-  onFiles?: (room: AdminRoom) => void;
-  onAvailability?: (room: AdminRoom) => void;
-};
 
-export default function Rooms(properties: RoomsProps = {}) {
-  const {
-    language: providedLanguage,
-    onLanguageChange,
-    onCreate,
-    onImport,
-    onEdit,
-    onFiles,
-    onAvailability,
-    ...page
-  } = properties;
-
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function Rooms() {
+  const navigate = useNavigate();
+  const { language, setLanguage } = useLanguage();
+  const onCreate = () => navigate('/admin/rooms/new');
+  const onEdit = (room: AdminRoom) => navigate(`/admin/rooms/${room.id}/edit`);
+  const onFiles = (room: AdminRoom) => navigate(`/admin/rooms/${room.id}/files`);
+  const onAvailability = (room: AdminRoom) => navigate(`/admin/rooms/${room.id}/disable`);
+  const onImport = () => navigate('/admin/importExport');
   const text = roomsText[language];
   const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
@@ -86,13 +75,13 @@ export default function Rooms(properties: RoomsProps = {}) {
       header: text.actions,
       render: (room) => (
         <div className="d-flex flex-wrap gap-2">
-          <Button variant="link" disabled={!onEdit} onClick={() => onEdit?.(room)}>
+          <Button variant="link" onClick={() => onEdit(room)}>
             {text.edit}
           </Button>
-          <Button variant="link" disabled={!onFiles} onClick={() => onFiles?.(room)}>
+          <Button variant="link" onClick={() => onFiles(room)}>
             {text.files}
           </Button>
-          <Button variant="link" disabled={!onAvailability} onClick={() => onAvailability?.(room)}>
+          <Button variant="link" onClick={() => onAvailability(room)}>
             {room.active ? text.disableRoom : text.enableRoom}
           </Button>
         </div>
@@ -103,16 +92,15 @@ export default function Rooms(properties: RoomsProps = {}) {
   return (
     <AdminLayout
       activePage="rooms"
-      {...page}
       language={language}
       onLanguageChange={setLanguage}
       title={text.rooms}
       description={text.roomsDescription}
-      loading={page.loading || api.loading}
-      error={page.error || api.error}
+      loading={api.loading}
+      error={api.error}
       onRetry={api.reload}
       actions={
-        <Button disabled={!onCreate} onClick={onCreate}>
+        <Button onClick={onCreate}>
           {text.addRoom}
         </Button>
       }
@@ -165,7 +153,7 @@ export default function Rooms(properties: RoomsProps = {}) {
         />
       </Card>
       <div className="d-flex flex-wrap gap-2 mt-3">
-        <Button variant="outline-secondary" disabled={!onImport} onClick={onImport}>
+        <Button variant="outline-secondary" onClick={onImport}>
           <i className="bi bi-upload" style={{ fontSize: 14 }} aria-hidden="true" />
           {text.importRooms}
         </Button>
@@ -175,8 +163,8 @@ export default function Rooms(properties: RoomsProps = {}) {
           onClick={() =>
             downloadCsv(
               'bookit-rooms.csv',
-              ['name', 'capacity', 'type', 'location'],
-              rows.map((room) => [room.name, room.capacity, room.type, room.location]),
+              ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'],
+              rows.map((room) => [room.id, room.name, room.type, room.capacity, room.location, room.active, JSON.stringify(room.equipment)]),
             )
           }
         >
@@ -185,7 +173,10 @@ export default function Rooms(properties: RoomsProps = {}) {
         <Button
           variant="outline-secondary"
           disabled={!rows.length}
-          onClick={() => downloadJson('bookit-rooms.json', rows)}
+          onClick={() => downloadJson('bookit-rooms.json', rows.map((room) => ({
+            id: room.id, name: room.name, type: room.type, capacity: room.capacity,
+            location: room.location, active: room.active, equipment: room.equipment,
+          })))}
         >
           {text.exportJson}
         </Button>

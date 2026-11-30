@@ -3,7 +3,6 @@ import { bookingText } from '../../i18n/bookings';
 import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
-import { QuotaSummary } from './RoomDetails';
 import { bookingDuration, canCancelReservation, formatInterval } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
@@ -39,8 +38,7 @@ export default function BookingSuccess({ reservation, clock, onViewBookings, ...
             <p>{reservation.room.location[language]} · {reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom}</p>
             <p><bdi>{formatInterval(reservation, language, true)}</bdi> · {bookingDuration(reservation, language)}</p>
             <p>{text.timezoneSession}</p>
-            {reservation.quotaAfterBooking && <QuotaSummary quota={reservation.quotaAfterBooking} language={language} />}
-            <small className="text-break">{text.reference} <bdi>{reservation.reference}</bdi></small>
+            <small className="text-break">{text.reference} <bdi>{reservation.id}</bdi></small>
             {canCancelReservation(reservation, clock) && <small>{text.liveFreeToCancel}</small>}
             <Button onClick={onViewBookings}>{text.viewBookings}</Button>
           </Card>

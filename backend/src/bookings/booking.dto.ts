@@ -1,5 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import type { BookingStatus } from "@prisma/client";
 import {
+  ArrayNotEmpty,
+  IsArray,
   IsIn,
   IsISO8601,
   IsString,
@@ -58,12 +62,24 @@ export class BookingQueryDto extends PageQueryDto {
   @IsIn(["pending", "confirmed", "cancelled", "rejected"])
   status?: "pending" | "confirmed" | "cancelled" | "rejected";
 
+  @ApiPropertyOptional({ type: String, description: "Comma-separated booking statuses" })
+  @ValidateIf((_, value) => value !== undefined)
+  @Transform(({ value }) => typeof value === "string" ? value.split(",") : value)
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsIn(["pending", "confirmed", "cancelled", "rejected"], { each: true })
+  statuses?: BookingStatus[];
+
+  @ApiPropertyOptional({ enum: ["asc", "desc"], default: "asc" })
+  @IsIn(["asc", "desc"])
+  order: "asc" | "desc" = "asc";
+
   @ApiPropertyOptional({
-    enum: ["all", "upcoming", "past", "current"],
+    enum: ["all", "upcoming", "past", "current", "active", "activity"],
     default: "all",
   })
-  @IsIn(["all", "upcoming", "past", "current"])
-  period: "all" | "upcoming" | "past" | "current" = "all";
+  @IsIn(["all", "upcoming", "past", "current", "active", "activity"])
+  period: "all" | "upcoming" | "past" | "current" | "active" | "activity" = "all";
 
   @ApiPropertyOptional({ format: "date-time" })
   @ValidateIf((_, v) => v !== undefined)

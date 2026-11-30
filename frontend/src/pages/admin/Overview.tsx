@@ -1,17 +1,15 @@
+import { useNavigate } from 'react-router';
 import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
 import { overviewText } from '../../i18n/admin/overview';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
+import AdminLayout from './AdminLayout';
 import { dateKey, campusMidnight as midnight } from './adminHelpers';
 import type { OverviewData } from './adminData';
 import { apiRequest, useAdminData } from './adminApi';
 
 const timezone = 'Africa/Casablanca';
 
-type OverviewProps = PageProps & {
-  onReviewRequests?: () => void;
-};
 
 type Room = { active: boolean };
 type User = { id: string; name: string; email: string; role: string; status: string };
@@ -42,10 +40,10 @@ async function loadOverview(_path: string, options: RequestInit = {}): Promise<O
   });
 
   const [roomData, userData, reportData, bookingData] = await Promise.all([
-    apiRequest('rooms', options),
-    apiRequest('admin/users', options),
-    apiRequest(`analytics/campus?${query}`, options),
-    apiRequest('bookings?period=upcoming&status=confirmed&pageSize=5', options),
+    apiRequest<Room[]>('rooms', options),
+    apiRequest<{ users: User[] }>('admin/users', options),
+    apiRequest<{ daily: { date: string; bookings: number }[] }>(`analytics/campus?${query}`, options),
+    apiRequest<{ items: Booking[] }>('bookings?period=upcoming&status=confirmed&pageSize=5', options),
   ]);
   const rooms: Room[] = roomData;
   const users: User[] = userData.users;
@@ -77,29 +75,24 @@ async function loadOverview(_path: string, options: RequestInit = {}): Promise<O
   };
 }
 
-export default function Overview(properties: OverviewProps = {}) {
-  const { language: providedLanguage, onLanguageChange, onReviewRequests, ...page } = properties;
-
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+export default function Overview() {
+  const navigate = useNavigate();
+  const { language, setLanguage } = useLanguage();
+  const onReviewRequests = () => navigate('/admin/applications');
   const text = overviewText[language];
   const api = useAdminData<OverviewData>('analytics/campus', loadOverview);
   const summary = api.data;
 
-  let errorMessage = text.loadError;
-  if (api.error === '401') errorMessage = text.loginRequired;
-  if (api.error === '403') errorMessage = text.accessDenied;
-
   if (!summary) {
     return (
       <AdminLayout
-        {...page}
         activePage="overview"
         language={language}
         onLanguageChange={setLanguage}
         title={text.pageTitle}
         loading={api.loading}
         loadingLabel={text.loading}
-        error={api.error ? errorMessage : undefined}
+        error={api.error}
         errorTitle={text.errorTitle}
         onRetry={api.reload}
       >
@@ -183,7 +176,6 @@ export default function Overview(properties: OverviewProps = {}) {
 
   return (
     <AdminLayout
-      {...page}
       activePage="overview"
       language={language}
       onLanguageChange={setLanguage}
@@ -216,14 +208,11 @@ export default function Overview(properties: OverviewProps = {}) {
             </div>
             <div>
               <Button
-                disabled={!onReviewRequests || summary.pendingApplications === 0}
+                disabled={summary.pendingApplications === 0}
                 onClick={onReviewRequests}
               >
                 {text.reviewRequests}
               </Button>
-              {!onReviewRequests && (
-                <p className="small opacity-75 mb-0 mt-2">{text.reviewUnavailable}</p>
-              )}
             </div>
           </div>
         </Card>

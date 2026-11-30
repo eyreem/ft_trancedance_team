@@ -37,6 +37,7 @@ import {
   BookingUsageDto,
   BookingListResponseDto,
   BookingResponseDto,
+  BookingWithRoomResponseDto,
 } from "./booking-response.dto.js";
 
 @ApiTags("bookings")
@@ -102,6 +103,13 @@ export class BookingsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.bookings.list(query, user);
+  }
+
+  @Get(":id")
+  @ApiOkResponse({ type: BookingWithRoomResponseDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  get(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.bookings.get(id, user);
   }
 
   @Patch(":id/cancel")

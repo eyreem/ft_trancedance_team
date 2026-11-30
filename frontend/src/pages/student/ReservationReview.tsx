@@ -69,7 +69,7 @@ export default function ReservationReview({ selection, clock, onConfirm, onChang
                 <Button variant="outline-secondary" disabled={confirming} onClick={() => onChangeTime(selection)}>
                   {text.changeTime}
                 </Button>
-                {selection.cancellationGuidance === 'beforeStart' && <small>{text.liveFreeToCancel}</small>}
+                <small>{text.liveFreeToCancel}</small>
               </Card>
             </div>
           </>

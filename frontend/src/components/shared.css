@@ -118,16 +118,6 @@
   --bs-btn-disabled-color: var(--palette-ink);
 }
 
-.preview-note {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 18px 0 0;
-  color: var(--color-text-muted);
-  font-size: 11px;
-}
-
 .form-check {
   display: flex;
   align-items: flex-start;
@@ -796,14 +786,6 @@ textarea.form-control.is-invalid:dir(rtl) {
   border-inline-start: 4px solid var(--color-primary);
 }
 
-.room-preview {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-bottom: 14px;
-}
-
 .equipment-options {
   display: flex;
   flex-wrap: wrap;
@@ -828,20 +810,4 @@ textarea.form-control.is-invalid:dir(rtl) {
 
 .utilization-item .bookit-progress {
   height: 5px;
-}
-
-.policy-option {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 14px;
-  margin-bottom: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.policy-option:has(input:checked) {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
 }

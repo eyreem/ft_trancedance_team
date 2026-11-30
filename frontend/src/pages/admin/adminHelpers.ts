@@ -2,18 +2,8 @@ import { useEffect, useState } from 'react';
 import type { RoomInput } from './adminData';
 import { locales, type Language } from '../../i18n/languages';
 
-export const campusTimezone = 'Africa/Casablanca';
-
-export function campusMidnight(day: string, daysLater = 0) {
-  const utc = Date.parse(`${day}T00:00:00Z`) + daysLater * 86400000;
-  const targetDay = new Date(utc).toISOString().slice(0, 10);
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: campusTimezone, timeZoneName: 'longOffset',
-  }).formatToParts(utc);
-  const offset = parts.find((part) => part.type === 'timeZoneName')!.value;
-  const zone = offset === 'GMT' ? 'Z' : offset.replace('GMT', '');
-  return new Date(`${targetDay}T00:00:00${zone}`).toISOString();
-}
+import { campusTimezone } from '../../campusTime';
+export { campusDate as dateKey, campusTimezone, campusMidnight } from '../../campusTime';
 
 export function useNow()
 {
@@ -50,24 +40,6 @@ export function formatDate(value: string, language: Language)
   return new Intl.DateTimeFormat(locales[language], options).format(date);
 }
 
-export function dateKey(value: string)
-{
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: campusTimezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(value));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
-
-export function withinDates(value: string, start: string, end: string)
-{
-  const date = dateKey(value);
-  return (!start || date >= start) && (!end || date <= end);
-}
-
 type Cell = string | number | boolean;
 function csvCell(value: Cell)
 {
@@ -76,7 +48,7 @@ function csvCell(value: Cell)
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export function toCsv(headers: string[], rows: Cell[][])
+function toCsv(headers: string[], rows: Cell[][])
 {
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
@@ -103,7 +75,7 @@ export function downloadJson(name: string, data: unknown)
   downloadFile(name, JSON.stringify(data, null, 2), 'application/json');
 }
 
-export function parseCsv(input: string): string[][]
+function parseCsv(input: string): string[][]
 {
   const text = input.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
@@ -152,7 +124,7 @@ export function parseCsv(input: string): string[][]
   return rows;
 }
 
-export type CsvIssue =
+type CsvIssue =
   'required' | 'invalidCapacity' | 'invalidType' | 'duplicateRoom' | 'invalidCsv';
 export type CheckedRoom = {
   row: number;

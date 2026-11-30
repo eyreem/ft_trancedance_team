@@ -1,29 +1,56 @@
-import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { useContext, useState } from 'react';
 import { Alert, Button, Card, ConfirmDialog, Input, Select } from '../../components';
 import { userFormText } from '../../i18n/admin/userForm';
 import { useLanguage } from '../../i18n/useLanguage';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import type { AdminUser, UserInput } from './adminData';
-import { apiRequest } from './adminApi';
+import { apiRequest, useAdminData, toAdminUser, type ApiUser } from './adminApi';
+import { SessionContext } from '../../Session';
 
 type UserFormProps = PageProps & {
   user?: AdminUser;
-  currentUserId?: string;
-  onBack?: () => void;
-  onActivity?: () => void;
 };
 
-export default function UserForm(properties: UserFormProps = {}) {
+export default function UserForm() {
+  const { userId } = useParams();
+  const { language, setLanguage } = useLanguage();
+  const api = useAdminData<{ users: ApiUser[] }>(userId ? 'admin/users' : '');
+  const record = api.data?.users.find((item) => item.id === userId);
+  if (userId && (api.error || !record)) {
+    return (
+      <AdminLayout
+        activePage="users"
+        language={language}
+        onLanguageChange={setLanguage}
+        title={userFormText[language].editUser}
+        loading={api.loading && !api.data}
+        error={api.loading && !api.data ? undefined : api.error || '404'}
+        onRetry={api.reload}>
+        {null}
+      </AdminLayout>
+    );
+  }
+  return (
+    <UserFormContent
+      key={userId ?? 'new'}
+      user={record ? toAdminUser(record) : undefined}
+      language={language}
+      onLanguageChange={setLanguage}
+    />
+  );
+}
+
+function UserFormContent(properties: UserFormProps) {
   const {
-    language: providedLanguage,
+    language,
     onLanguageChange,
     user,
-    currentUserId,
-    onBack,
-    onActivity,
-    ...page
   } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const navigate = useNavigate();
+  const onBack = () => navigate('/admin/users');
+  const session = useContext(SessionContext);
+  const onActivity = () => navigate(`/admin/users/${user?.id}/activity`);
   const text = userFormText[language];
   const [values, setValues] = useState<UserInput>({
     name: user?.name ?? '',
@@ -36,7 +63,7 @@ export default function UserForm(properties: UserFormProps = {}) {
   >(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const ownAccount = Boolean(user && user.id === currentUserId);
+  const ownAccount = Boolean(user && user.id === session?.user?.id);
   const primaryAdmin = Boolean(user?.isPrimaryAdmin);
   const accessChanged = user ? values.role !== user.role : values.role === 'admin';
   const password = values.password ?? '';
@@ -65,7 +92,7 @@ export default function UserForm(properties: UserFormProps = {}) {
         body: JSON.stringify(body),
       });
       setConfirmation(null);
-      onBack?.();
+      onBack();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -89,7 +116,7 @@ export default function UserForm(properties: UserFormProps = {}) {
           : `admin/users/${user.id}/${confirmation}`;
       await apiRequest(path, { method: confirmation === 'delete' ? 'DELETE' : 'PATCH' });
       setConfirmation(null);
-      onBack?.();
+      onBack();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -105,9 +132,8 @@ export default function UserForm(properties: UserFormProps = {}) {
   return (
     <AdminLayout
       activePage="users"
-      {...page}
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       title={user ? text.editUser : text.createUser}
       description={text.usersDescription}
       actionError={actionError}
@@ -192,7 +218,7 @@ export default function UserForm(properties: UserFormProps = {}) {
                   <Button type="submit" loading={busy} disabled={!valid}>
                     {text.save}
                   </Button>
-                  <Button variant="outline-secondary" disabled={!onBack || busy} onClick={onBack}>
+                  <Button variant="outline-secondary" disabled={busy} onClick={onBack}>
                     {text.cancel}
                   </Button>
                 </div>
@@ -208,7 +234,7 @@ export default function UserForm(properties: UserFormProps = {}) {
               <div className="d-grid gap-2">
                 <Button
                   variant="outline-secondary"
-                  disabled={!onActivity || busy}
+                  disabled={busy}
                   onClick={onActivity}
                 >
                   {text.viewActivity}

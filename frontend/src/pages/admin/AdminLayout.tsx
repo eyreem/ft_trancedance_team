@@ -7,7 +7,7 @@ import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
 import { apiRequest } from './adminApi';
 
-export type AdminSection =
+type AdminSection =
   | 'overview'
   | 'applications'
   | 'users'
@@ -19,15 +19,15 @@ export type AdminSection =
   | 'notifications';
 
 export type PageProps = {
-  language?: Language;
+  language: Language;
   onLanguageChange?: (language: Language) => void;
+};
+
+type AdminLayoutProps = PageProps & {
   pendingApplications?: number;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
-};
-
-type AdminLayoutProps = PageProps & {
   activePage: AdminSection;
   title: string;
   description?: string;
@@ -42,7 +42,7 @@ type AdminLayoutProps = PageProps & {
 export default function AdminLayout(properties: AdminLayoutProps) {
   const {
     activePage,
-    language = 'en',
+    language,
     onLanguageChange,
     pendingApplications,
     title,
@@ -79,25 +79,7 @@ export default function AdminLayout(properties: AdminLayoutProps) {
     }
   }
   function errorMessage(value: string) {
-    const translated = apiErrorMessage(value, language);
-    if (translated) return translated;
-    if (value === '401') return text.loginRequired;
-    if (value === '403') return text.accessDenied;
-    if (value === '404') return text.notFound;
-    if (value === 'UNAUTHENTICATED') return text.loginRequired;
-    if (value === 'FORBIDDEN') return text.accessDenied;
-    if (value === 'NOT_FOUND') return text.notFound;
-    if (value === 'ACTIVE_BOOKING_EXISTS') return text.activeBooking;
-    if (value === 'STUDENT_IDENTITY_REQUIRED') return text.studentIdentity;
-    if (value === 'ACCOUNT_STATUS_CONFLICT' || value === 'CONFLICT' || value === '409')
-      return text.conflict;
-    if (value === 'EMAIL_ALREADY_EXISTS') return text.duplicateEmail;
-    if (value === 'RATE_LIMIT_EXCEEDED') return text.rateLimit;
-    if (value === 'API_KEY_INVALID') return text.invalidKey;
-    if (value === 'INTERNAL_SERVER_ERROR' || value === 'Failed to fetch' || value === 'network')
-      return text.loadError;
-    if (/^5\d\d$/.test(value)) return text.loadError;
-    return value;
+    return apiErrorMessage(value, language) || value;
   }
 
   let direction: 'ltr' | 'rtl' = 'ltr';

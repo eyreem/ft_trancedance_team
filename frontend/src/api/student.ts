@@ -41,6 +41,7 @@ export type RoomFile = { id: string; roomId: string; name: string; type: string;
 
 export type Booking = {
   id: string;
+  policyVersion: number;
   roomId: string;
   startsAt: string;
   endsAt: string;
@@ -92,6 +93,10 @@ export type ApiNotification = {
   targetId?: string | null;
   data?: { roomName?: string; reason?: string; startsAt?: string; endsAt?: string };
 };
+
+export function markAllNotificationsRead() {
+  return request('notifications/read-all', { method: 'PATCH' });
+}
 
 export function markNotificationRead(id: string) {
   return request<ApiNotification>('notifications/' + encodeURIComponent(id) + '/read', { method: 'PATCH' });

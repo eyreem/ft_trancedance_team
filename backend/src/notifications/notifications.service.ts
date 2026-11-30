@@ -111,6 +111,15 @@ export class NotificationsService {
     };
   }
 
+  async markAllRead(userId: string) {
+    const result = await this.prisma.notification.updateMany({
+      where: { userId, isRead: false },
+      data: { isRead: true },
+    });
+    if (result.count) this.publishFor([userId]);
+    return { count: result.count };
+  }
+
   async markRead(
     notificationId: string,
     userId: string,

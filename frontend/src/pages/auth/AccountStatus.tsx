@@ -3,7 +3,7 @@ import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
 import { languageLabels } from '../../i18n/languages';
 
-export type AccountStatusKind =
+type AccountStatusKind =
   | 'pending'
   | 'rejected'
   | 'suspended'

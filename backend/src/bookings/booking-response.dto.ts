@@ -59,9 +59,17 @@ export class BookingResponseDto {
   reviewReason: string | null;
 }
 
+class BookingStudentDto {
+  @ApiProperty() name: string;
+  @ApiProperty() email: string;
+}
+
 export class BookingWithRoomResponseDto extends BookingResponseDto {
   @ApiProperty({ type: RoomResponseDto })
   room: RoomResponseDto;
+
+  @ApiProperty({ type: BookingStudentDto, nullable: true })
+  user: BookingStudentDto | null;
 }
 
 export class BookingListResponseDto {
