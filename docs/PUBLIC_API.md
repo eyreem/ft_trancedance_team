@@ -260,7 +260,7 @@ Cancelled bookings refund quota; completed confirmed bookings still count for th
 - `DELETE /api/public/bookings/:id` (`bookings:write`) cancels a future booking owned by that key.
 - `PUT /api/public/rooms/:id` (`rooms:write`) fully replaces editable fields; PATCH remains partial.
 
-Rooms require canonical equipment `wifi` and `power`. Public room-list `available` remains the legacy
+Room equipment is optional; canonical names for Wi-Fi and power sockets are `wifi` and `power`. Public room-list `available` remains the legacy
 active flag; use the availability endpoint for time-specific availability and student eligibility.
 Room disable refuses a running booking, otherwise cancels future bookings and notifies students.
 New rules apply to API bookings identically to browser bookings. Legacy rows retain their original duration.

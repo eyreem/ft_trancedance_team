@@ -377,7 +377,7 @@ describe("Weekly bookings, availability and concurrent writes", () => {
         .roomType,
     ).toBe("meeting");
   });
-  it("normalizes verified equipment labels and rejects rooms missing mandatory equipment", async () => {
+  it("normalizes equipment labels and accepts rooms with missing equipment", async () => {
     const create = (equipment: string[]) =>
       http().post("/rooms").set("Cookie", admin.cookie).send({
         name: "New",
@@ -386,7 +386,8 @@ describe("Weekly bookings, availability and concurrent writes", () => {
         capacity: 8,
         equipment,
       });
-    await create(["wifi"]).expect(409);
+    expect((await create([]).expect(201)).body.equipment).toEqual([]);
+    expect((await create(["wifi"]).expect(201)).body.equipment).toEqual(["wifi"]);
     expect(
       (await create(["Wi-Fi", "Power sockets", "Whiteboard"]).expect(201)).body
         .equipment,
@@ -395,7 +396,7 @@ describe("Weekly bookings, availability and concurrent writes", () => {
       .patch(`/rooms/${meeting}`)
       .set("Cookie", admin.cookie)
       .send({ equipment: ["wifi"] })
-      .expect(409);
+      .expect(200);
   });
   it("applies disable policy to atomic JSON imports", async () => {
     await confirmed();
