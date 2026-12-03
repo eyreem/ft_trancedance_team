@@ -1,113 +1,82 @@
-import { useNavigate, useParams } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  ConfirmDialog,
-  FileUpload,
-  ProgressBar,
-  Table,
-  type TableColumn,
-} from '../../components';
+import { useParams } from 'react-router';
+import { Button, ProgressBar } from '../../components';
 import { roomFilesText } from '../../i18n/admin/roomFiles';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
-import type { AdminRoom, RoomFile } from './adminData';
 import { apiRequest, useAdminData } from './adminApi';
+import type { AdminRoom, RoomFile } from './adminData';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Dialog from './ui/Dialog';
+import Dropzone from './ui/Dropzone';
+import Empty from './ui/Empty';
+import Panel from './ui/Panel';
 
 type RoomFilesProps = PageProps & {
   room: AdminRoom;
 };
 
-export default function RoomFiles() {
+export default function RoomFiles({ language }: PageProps) {
   const { roomId } = useParams();
-  const { language, setLanguage } = useLanguage();
   const api = useAdminData<AdminRoom>(roomId ? `rooms/${roomId}` : '');
   const record = api.data;
   if (api.error || !record) {
     return (
       <AdminLayout
-        activePage="rooms"
         language={language}
-        onLanguageChange={setLanguage}
+        back
+        activePage="rooms"
         title={roomFilesText[language].files}
         loading={api.loading && !api.data}
         error={api.loading && !api.data ? undefined : api.error || '404'}
-        onRetry={api.reload}>
-        {null}
-      </AdminLayout>
+        onRetry={api.reload}
+      />
     );
   }
-  return (
-    <RoomFilesContent
-      key={roomId ?? 'new'}
-      room={record}
-      language={language}
-      onLanguageChange={setLanguage}
-    />
-  );
+  return <RoomFilesContent key={roomId ?? 'new'} room={record} language={language} />;
 }
 
 function RoomFilesContent(properties: RoomFilesProps) {
-  const { language, onLanguageChange, room } = properties;
-  const navigate = useNavigate();
-  const onBack = () => navigate('/admin/rooms');
+  const { language, room } = properties;
   const text = roomFilesText[language];
-  const [selected, setSelected] = useState<File[]>([]);
+  const [selected, setSelected] = useState<File>();
   const [inputKey, setInputKey] = useState(0);
   const [progress, setProgress] = useState(0);
   const [deleting, setDeleting] = useState<RoomFile | null>(null);
-  const controller = useRef<AbortController | null>(null);
+  const uploadRequest = useRef<XMLHttpRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const api = useAdminData<RoomFile[]>(`rooms/${room.id}/files`);
   const rows = api.data ?? [];
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => () => uploadRequest.current?.abort(), []);
 
-  function uploadFile(file: File, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const request = new XMLHttpRequest();
-      request.open('POST', `/campus-api/rooms/${room.id}/files`);
-      request.upload.onprogress = (event) => {
-        if (event.lengthComputable) setProgress(Math.round((event.loaded / event.total) * 100));
-      };
-      request.onload = () => {
-        if (request.status >= 200 && request.status < 300) resolve();
-        else reject(new Error(String(request.status)));
-      };
-      request.onerror = () => reject(new Error('network'));
-      request.onabort = () => reject(new Error('aborted'));
-      const abort = () => request.abort();
-      signal.addEventListener('abort', abort, { once: true });
-      request.onloadend = () => signal.removeEventListener('abort', abort);
-      const form = new FormData();
-      form.append('file', file);
-      request.send(form);
-    });
-  }
-
-  async function upload() {
-    if (busy || selected.length === 0) return;
-    const uploadController = new AbortController();
-    controller.current = uploadController;
+  function upload() {
+    if (busy || !selected) return;
     setBusy(true);
     setActionError('');
     setProgress(0);
-    try {
-      await uploadFile(selected[0], uploadController.signal);
-      if (!uploadController.signal.aborted) {
-        setSelected([]);
-        setInputKey((value) => value + 1);
-        setProgress(100);
+    const request = new XMLHttpRequest();
+    uploadRequest.current = request;
+    request.open('POST', `/campus-api/rooms/${room.id}/files`);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100));
+    };
+    request.onload = () => {
+      if (request.status < 200 || request.status >= 300) {
+        setActionError(text.actionError);
+        return;
       }
-    } catch {
-      if (!uploadController.signal.aborted) setActionError(text.actionError);
-    } finally {
+      setSelected(undefined);
+      setInputKey((value) => value + 1);
+      setProgress(100);
+    };
+    request.onerror = () => setActionError(text.actionError);
+    request.onloadend = () => {
       api.reload();
-      controller.current = null;
+      uploadRequest.current = null;
       setBusy(false);
-    }
+    };
+    const form = new FormData();
+    form.append('file', selected);
+    request.send(form);
   }
 
   async function remove() {
@@ -118,6 +87,7 @@ function RoomFilesContent(properties: RoomFilesProps) {
       await apiRequest(`rooms/${room.id}/files/${deleting.id}`, { method: 'DELETE' });
       api.reload();
       setDeleting(null);
+
     } catch {
       setActionError(text.actionError);
     } finally {
@@ -125,123 +95,125 @@ function RoomFilesContent(properties: RoomFilesProps) {
     }
   }
 
-  const columns: TableColumn<RoomFile>[] = [
-    { key: 'name', header: text.fileName, render: (file) => file.name },
-    { key: 'type', header: text.fileType, render: (file) => file.type },
-    {
-      key: 'size',
-      header: text.size,
-      render: (file) =>
-        `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(file.size / 1024)} KB`,
-    },
-    {
-      key: 'actions',
-      header: text.actions,
-      render: (file) => (
-        <div className="d-flex flex-wrap gap-2">
-          <a
-            className="btn btn-outline-secondary"
-            href={`/campus-api/rooms/${room.id}/files/${file.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {text.previewFile}
-          </a>
-          <Button variant="danger" disabled={busy} onClick={() => setDeleting(file)}>
-            {text.delete}
-          </Button>
-        </div>
-      ),
-    },
-  ];
-
   return (
     <AdminLayout
+      language={language}
+      back
       activePage="rooms"
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
-      language={language}
-      onLanguageChange={onLanguageChange}
       title={`${text.files} / ${room.name}`}
       description={text.filesDescription}
       actionError={actionError}
-      actions={
-        <Button variant="outline-secondary" disabled={busy} onClick={onBack}>
-          {text.cancel}
-        </Button>
-      }
     >
-      <Card>
-        <FileUpload
-          key={inputKey}
-          id="room-files"
-          label={text.chooseFiles}
-          accept=".png,.jpg,.jpeg,.pdf"
-          maxSizeMB={10}
-          disabled={busy}
-          onFilesChange={setSelected}
-          helpText={text.fileHelp}
-          errorMessages={{
-            type: text.fileError,
-            size: text.fileTooLarge.replace('{size}', new Intl.NumberFormat(language).format(10)),
-          }}
-        />
-        <div className="d-flex gap-2 flex-wrap mt-3">
-          <Button
-            disabled={busy || selected.length === 0}
-            loading={busy && !deleting}
-            onClick={upload}
-          >
-            {text.upload}
-          </Button>
-          {busy && !deleting && (
-            <Button variant="outline-secondary" onClick={() => controller.current?.abort()}>
-              {text.cancelUpload}
+      <Panel>
+        <div className="admin-form">
+          <Dropzone
+            key={inputKey}
+            id="room-files"
+            label={text.chooseFiles}
+            accept=".png,.jpg,.jpeg,.pdf"
+            maxSizeMB={10}
+            disabled={busy}
+            onFileChange={setSelected}
+            helpText={text.fileHelp}
+            errorMessages={{
+              type: text.fileError,
+              size: text.fileTooLarge.replace('{size}', new Intl.NumberFormat(language).format(10)),
+            }}
+          />
+          {busy && !deleting && <ProgressBar label={text.uploading} value={progress} />}
+          <div className="admin-form-actions">
+            <Button
+              disabled={busy || !selected}
+              loading={busy && !deleting}
+              onClick={upload}
+            >
+              {text.upload}
             </Button>
-          )}
+            {busy && !deleting && (
+              <Button variant="outline-secondary" onClick={() => uploadRequest.current?.abort()}>
+                {text.cancelUpload}
+              </Button>
+            )}
+          </div>
         </div>
-        {selected.length > 0 && (
-          <ul className="small mt-3">
-            {selected.map((file, index) => (
-              <li key={`${file.name}-${index}`}>{file.name}</li>
-            ))}
-          </ul>
-        )}
-        {busy && !deleting && (
-          <div className="mt-3">
-            <ProgressBar label={text.uploading} value={progress} />
+      </Panel>
+      <Panel flush>
+        {rows.length === 0 ? (
+          <Empty icon="folder2-open" title={text.noFiles} />
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table" role="table">
+              <caption className="visually-hidden">{text.files}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="is-main">{text.fileName}</th>
+                  <th role="columnheader" scope="col">{text.fileType}</th>
+                  <th role="columnheader" scope="col" className="is-number">{text.size}</th>
+                  <th role="columnheader" scope="col" className="is-actions">{text.actions}</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {rows.map((file) => (
+                  <tr key={file.id} role="row">
+                    <td role="cell" className="is-main" data-label={text.fileName}>
+                      <div className="admin-person">
+                        <span className="admin-tile">
+                          <i
+                            className={file.type.startsWith('image/') ? 'bi bi-image' : 'bi bi-file-earmark-pdf'}
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span><strong><bdi>{file.name}</bdi></strong></span>
+                      </div>
+                    </td>
+                    <td role="cell" data-label={text.fileType}><bdi dir="ltr">{file.type}</bdi></td>
+                    <td role="cell" className="is-number" data-label={text.size}>{`${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(file.size / 1024)} KB`}</td>
+                    <td role="cell" className="is-actions" data-label={text.actions}>
+                      <div className="admin-row-actions">
+                        <a
+                          className="btn btn-soft"
+                          href={`/campus-api/rooms/${room.id}/files/${file.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
+                          {text.previewFile}
+                        </a>
+                        <Button
+                          variant="outline-secondary"
+                          className="admin-btn-danger"
+                          disabled={busy}
+                          onClick={() => setDeleting(file)}
+                        >
+                          <i className="bi bi-trash3" aria-hidden="true" />
+                          {text.delete}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </Card>
-      <div className="mt-3">
-        <Card>
-          <Table
-            caption={text.files}
-            rows={rows}
-            getRowKey={(file) => file.id}
-            emptyMessage={text.noFiles}
-            columns={columns}
-          />
-        </Card>
-      </div>
-      <ConfirmDialog
+      </Panel>
+      <Dialog
+        language={language}
         open={deleting !== null}
         title={text.delete}
         onCancel={() => setDeleting(null)}
         onConfirm={remove}
         busy={busy}
+        error={actionError}
         confirmLabel={text.delete}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
-        <p>{deleting?.name}</p>
-        {actionError && (
-          <Alert variant="danger" role="alert">
-            {actionError}
-          </Alert>
-        )}
-      </ConfirmDialog>
+        <p><strong><bdi>{deleting?.name}</bdi></strong></p>
+      </Dialog>
     </AdminLayout>
   );
 }

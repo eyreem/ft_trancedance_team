@@ -1,8 +1,12 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import campusIllustration from '../../assets/campus-hero.png';
+import meetingRoomPhoto from '../../assets/rooms/meeting-room.jpg';
+import studyRoomPhoto from '../../assets/rooms/study-room.jpg';
 import { authText } from '../../i18n/auth';
+import { bookingText } from '../../i18n/bookings';
+import { locales } from '../../i18n/languages';
 import { publicText, type PublicLanguage } from '../../i18n/public';
+import { equipmentText, studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import { accountError, accountStatus, SessionContext } from '../../Session';
 import PublicLayout from './PublicLayout';
@@ -13,90 +17,182 @@ type HomeProps = {
 };
 
 const stepIcons = ['person-check', 'search', 'calendar-event', 'journal-check'];
-const spaceIcons = ['people', 'laptop'];
-
+const homeSections = ['.home-hero', '.home-steps', '.home-spaces'] as const;
+const sectionKeys = ['home', 'how-it-works', 'spaces'] as const;
+const spaceVisuals = [
+  { icon: 'people', photo: meetingRoomPhoto, width: 978, height: 794 },
+  { icon: 'laptop', photo: studyRoomPhoto, width: 914, height: 516 },
+];
 export default function Home(properties: HomeProps = {}) {
   const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
   const text = publicText[language];
   const { hash, search, key } = useLocation();
   const section = new URLSearchParams(search).get('section');
   const activeSection = section === 'how-it-works' || section === 'spaces' ? section : 'home';
+  const [visibleSection, setVisibleSection] = useState<(typeof sectionKeys)[number]>(activeSection);
+
+  useEffect(() => {
+    function updateSection() {
+      let current: (typeof sectionKeys)[number] = 'home';
+      for (let index = 0; index < homeSections.length; index++) {
+        const element = document.querySelector(homeSections[index]);
+        if (element && element.getBoundingClientRect().top <= window.innerHeight / 2) {
+          current = sectionKeys[index];
+        }
+      }
+      setVisibleSection(current);
+    }
+    window.addEventListener('scroll', updateSection);
+    return () => window.removeEventListener('scroll', updateSection);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const footer = document.querySelector<HTMLElement>('.site-footer');
+    function resize() {
+      if (footer) root.style.setProperty('--home-footer', `${footer.offsetHeight}px`);
+    }
+    root.classList.add('home-snap');
+    resize();
+    window.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('resize', resize);
+      root.classList.remove('home-snap');
+      root.style.removeProperty('--home-footer');
+    };
+  }, [language]);
 
   useEffect(() => {
     if (!hash && activeSection === 'home') return;
     const heading = document.getElementById('homepage-' + activeSection);
     heading?.focus({ preventScroll: true });
     if (activeSection === 'home') window.scrollTo(0, 0);
-    else heading?.scrollIntoView({ block: 'start' });
+    else (heading?.closest('section') ?? heading)?.scrollIntoView({ block: 'start' });
   }, [activeSection, hash, key]);
 
   const session = useContext(SessionContext)!;
   const user = session.user;
   const status = accountStatus(user) ?? accountError(session.error);
-  const destination = status ? { href: '#account/' + status, label: authText[language].accountAccess }
+  const destination = status ? { href: '/#account/' + status, label: authText[language].accountAccess }
     : user?.role === 'ADMIN' ? { href: '/admin/overview', label: text.adminDashboard }
-    : user?.status === 'APPROVED' ? { href: '#rooms', label: text.myRooms }
-    : { href: '#auth/register', label: text.createAccount };
+    : user?.status === 'APPROVED' ? { href: '/#rooms', label: text.myRooms }
+    : { href: '/#auth/register', label: text.createAccount };
 
   return (
-    <PublicLayout language={language} onLanguageChange={setLanguage} activePage="home" homeSection={activeSection}>
-      <div className="public-home">
-        <section className="public-hero" aria-labelledby="homepage-home">
-          <div className="public-hero-copy">
-            <p className="public-hero-label">{text.campusSpaces}</p>
-            <h1 id="homepage-home" tabIndex={-1}>
-              <span>{text.homeTitleLead}</span>{' '}
-              <span>{text.homeTitleAccent}</span>
-            </h1>
-            <p className="public-hero-description">{text.homeDescription}</p>
-            <div className="public-hero-actions">
-              <Link className="btn btn-primary" to="/#rooms">{text.exploreSpaces}</Link>
-              {!session.checking && (!session.error || status) && destination.href !== '#rooms' && (
-                <Link className="btn btn-outline-secondary" to={destination.href}>{destination.label}</Link>
-              )}
-            </div>
+    <PublicLayout language={language} onLanguageChange={setLanguage} activePage="home" homeSection={visibleSection}>
+      <section className="home-hero" aria-labelledby="homepage-home">
+        <div className="site-container home-hero-inner">
+          <p className="home-eyebrow">{text.homeEyebrow}</p>
+          <h1 id="homepage-home" className="home-hero-title" tabIndex={-1}>
+            <span>{text.homeTitleLead}</span>{' '}
+            <span className="home-hero-accent">{text.homeTitleAccent}</span>
+          </h1>
+          <p className="home-hero-lead">{text.homeDescription}</p>
+          <div className="home-hero-actions">
+            <Link className="btn btn-primary site-btn" to="/#rooms">{text.exploreSpaces}</Link>
+            {!session.checking && (!session.error || status) && destination.href !== '/#rooms' && (
+              <Link className="btn site-btn site-btn-secondary" to={destination.href}>{destination.label}</Link>
+            )}
           </div>
-          <img className="public-hero-image" src={campusIllustration} alt="" width={1568} height={1003} />
-        </section>
+        </div>
+        <HeroHighlights language={language} />
+        <Link className="home-scroll-cue" to="/?section=how-it-works#home" aria-label={text.stepsTitle}>
+          <i className="bi bi-chevron-down" aria-hidden="true" />
+        </Link>
+      </section>
 
-        <section className="public-steps" aria-labelledby="homepage-how-it-works">
-          <h2 id="homepage-how-it-works" tabIndex={-1}>{text.stepsTitle}</h2>
-          <ol role="list">
+      <section className="home-steps" aria-labelledby="homepage-how-it-works">
+        <div className="site-container home-steps-inner">
+          <h2 id="homepage-how-it-works" className="home-section-title" tabIndex={-1}>{text.stepsTitle}</h2>
+          <ol className="home-step-list" role="list">
             {text.steps.map((step, index) => (
-              <li key={step.title}>
-                <span className="public-step-number" aria-hidden="true">
-                  {(index + 1).toLocaleString(language)}
+              <li key={stepIcons[index]} className="home-step">
+                <span className="home-step-tile" aria-hidden="true">
+                  <i className={`bi bi-${stepIcons[index]}`} />
+                  <span className="home-step-number">{(index + 1).toLocaleString(language)}</span>
                 </span>
-                <i className={`bi bi-${stepIcons[index]}`} aria-hidden="true" />
-                <div>
+                <div className="home-step-copy">
                   <h3>{step.title}</h3>
                   <p>{step.body}</p>
                 </div>
               </li>
             ))}
           </ol>
-        </section>
+        </div>
+        <Link className="home-scroll-cue" to="/?section=spaces#home" aria-label={text.spacesNav}>
+          <i className="bi bi-chevron-down" aria-hidden="true" />
+        </Link>
+      </section>
 
-        <section className="public-spaces" aria-labelledby="homepage-spaces">
-          <h2 id="homepage-spaces" tabIndex={-1}>{text.spacesTitle}</h2>
-          <ul role="list">
+      <section className="home-spaces" aria-labelledby="homepage-spaces">
+        <div className="site-container">
+          <h2 id="homepage-spaces" className="home-section-title" tabIndex={-1}>{text.spacesTitle}</h2>
+          <ul className="home-space-list" role="list">
             {text.spaces.map((space, index) => (
-              <li key={space.title}>
-                <Link className="public-space-card" to="/#rooms">
-                  <i className={`bi bi-${spaceIcons[index]}`} aria-hidden="true" />
-                  <div>
+              <li key={spaceVisuals[index].icon}>
+                <Link className="home-space-card" to="/#rooms">
+                  <img
+                    className="home-space-photo"
+                    src={spaceVisuals[index].photo}
+                    alt=""
+                    width={spaceVisuals[index].width}
+                    height={spaceVisuals[index].height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="home-space-details">
+                    <i className={`bi bi-${spaceVisuals[index].icon}`} aria-hidden="true" />
                     <h3>{space.title}</h3>
                     <p>{space.body}</p>
+                    <span className="home-space-action">
+                      {text.explore}
+                      <i className="bi bi-arrow-right" aria-hidden="true" />
+                    </span>
                   </div>
-                  <span className="public-space-action">
-                    {text.explore} <i className="bi bi-arrow-right" aria-hidden="true" />
-                  </span>
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
-      </div>
+        </div>
+      </section>
     </PublicLayout>
+  );
+}
+
+
+/* Decorative cards around the hero, built from seeded rooms and real app labels.
+   Hidden from assistive technology; they float beside the text on wide screens and sit under the buttons otherwise. */
+function HeroHighlights({ language }: { language: PublicLanguage }) {
+  const student = studentText[language];
+  const equipment = equipmentText[language];
+  const booking = bookingText[language];
+  const seats = (count: number) => student.people.replace('{count}', count.toLocaleString(locales[language]));
+
+  return (
+    <div className="home-hero-decor" aria-hidden="true">
+      <div className="home-float home-float-room">
+        <img src={studyRoomPhoto} alt="" width={914} height={516} />
+        <span>
+          <strong>Study Room A</strong>
+          <small><i className="bi bi-people" />{seats(6)}</small>
+        </span>
+      </div>
+      <div className="home-float home-float-slot">
+        <span className="home-float-dot" />
+        <strong dir="ltr">12:00–16:00</strong>
+        <small>{student.available}</small>
+      </div>
+      <div className="home-float home-float-equipment">
+        <span><i className="bi bi-wifi" />{equipment.wifi}</span>
+        <span><i className="bi bi-easel" />{equipment.whiteboard}</span>
+      </div>
+      <div className="home-float home-float-booking">
+        <span className="home-float-icon"><i className="bi bi-check-lg" /></span>
+        <span>
+          <strong>Meeting Room A</strong>
+          <small><span className="home-float-status">{booking.confirmed}</span> · {seats(10)}</small>
+        </span>
+      </div>
+    </div>
   );
 }

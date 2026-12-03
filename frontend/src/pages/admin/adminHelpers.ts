@@ -40,6 +40,20 @@ export function formatDate(value: string, language: Language)
   return new Intl.DateTimeFormat(locales[language], options).format(date);
 }
 
+export function formatDay(value: string, language: Language)
+{
+  return new Intl.DateTimeFormat(locales[language], {
+    timeZone: campusTimezone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(value));
+}
+
+export function formatTime(value: string, language: Language)
+{
+  return new Intl.DateTimeFormat(locales[language], {
+    timeZone: campusTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(value));
+}
+
 type Cell = string | number | boolean;
 function csvCell(value: Cell)
 {

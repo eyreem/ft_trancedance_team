@@ -1,28 +1,42 @@
-import { useRef, useState } from 'react';
-import { Alert, Avatar, Button, Card, Checkbox, ConfirmDialog, EmptyState } from '../../components';
+import { useEffect, useState } from 'react';
+import { Alert, Avatar, Button, Checkbox } from '../../components';
 import { applicationsText } from '../../i18n/admin/applications';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
-import { formatDate } from './adminHelpers';
-import type { AdminUser } from './adminData';
+import { apiErrorMessage } from '../../i18n/apiErrors';
+import { locales } from '../../i18n/languages';
 import { apiRequest, useAdminData, toAdminUser, type ApiUser } from './adminApi';
+import type { AdminUser } from './adminData';
+import { formatDate } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Dialog from './ui/Dialog';
+import Empty from './ui/Empty';
+import Panel from './ui/Panel';
+import Sheet from './ui/Sheet';
 
 const statuses = ['pending', 'approved', 'rejected'] as const;
-const statusColors = {
+const statusTones = {
   pending: 'warning',
   approved: 'success',
   rejected: 'danger',
   suspended: 'danger',
 } as const;
 
-export default function Applications() {
-  const { language, setLanguage } = useLanguage();
+export default function Applications({ language }: PageProps) {
   const text = applicationsText[language];
+  const number = new Intl.NumberFormat(locales[language]);
   const api = useAdminData<{ users: ApiUser[] }>('admin/users');
   const userList = api.data?.users.map(toAdminUser) ?? [];
   const source = userList.filter((user) => user.role === 'student');
-  const reviewPanel = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<(typeof statuses)[number]>('pending');
+  const count = (value: AdminUser['status']) => source.filter((user) => user.status === value).length;
+  const [compact, setCompact] = useState(() => window.innerWidth < 1100);
+
+  useEffect(() => {
+    function resize() {
+      setCompact(window.innerWidth < 1100);
+    }
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [selectedId, setSelectedId] = useState('');
   const [verified, setVerified] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -34,9 +48,6 @@ export default function Applications() {
   function selectUser(user: AdminUser) {
     setSelectedId(user.id);
     setVerified(false);
-    if (window.matchMedia('(max-width: 991px)').matches) {
-      reviewPanel.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    }
   }
 
   async function review(decision: 'approved' | 'rejected') {
@@ -49,6 +60,7 @@ export default function Applications() {
       const action = decision === 'approved' ? 'approve' : 'reject';
       await apiRequest(`admin/users/${selected.id}/${action}`, { method: 'PATCH' });
       api.reload();
+
       setRejecting(false);
       setSelectedId('');
       setVerified(false);
@@ -59,24 +71,67 @@ export default function Applications() {
     }
   }
 
+  const locked = busy || api.loading;
+  const reviewPanel = selected && (
+    <div className="admin-review">
+      <div className="admin-person">
+        <Avatar name={selected.name} size={56} />
+        <span>
+          <strong><bdi>{selected.name}</bdi></strong>
+          <small><bdi>{selected.email}</bdi></small>
+        </span>
+      </div>
+      <p className="admin-review-meta">
+        <span className={`admin-status is-${statusTones[selected.status]}`}>{text[selected.status]}</span>
+        <span>{text.submitted}: {formatDate(selected.createdAt, language)}</span>
+      </p>
+      {selected.status === 'pending' && (
+        <>
+          <Alert variant="warning">{text.eligibilityHint}</Alert>
+          <div className="admin-check">
+            <Checkbox
+              id="eligibility"
+              label={text.eligibility}
+              checked={verified}
+              disabled={busy}
+              onChange={(event) => setVerified(event.target.checked)}
+            />
+          </div>
+          {actionError && compact && <Alert variant="danger" role="alert">{apiErrorMessage(actionError, language) || actionError}</Alert>}
+          <div className="admin-stack">
+            <Button disabled={!verified || locked} loading={busy && !rejecting} onClick={() => review('approved')}>
+              {text.approve}
+            </Button>
+            <Button
+              variant="outline-secondary"
+              className="admin-btn-danger"
+              disabled={locked}
+              onClick={() => setRejecting(true)}
+            >
+              {text.reject}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <AdminLayout
-      activePage="applications"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="applications"
       title={text.applications}
       description={text.applicationDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actionError={actionError}
     >
-      <div className="filter-tabs">
+      <div className="admin-segmented" role="group" aria-label={text.status}>
         {statuses.map((value) => (
           <button
             key={value}
             type="button"
-            className={status === value ? 'active' : ''}
             aria-pressed={status === value}
             disabled={busy}
             onClick={() => {
@@ -84,118 +139,72 @@ export default function Applications() {
               setSelectedId('');
             }}
           >
-            {text[value]} (
-            {new Intl.NumberFormat(language).format(
-              source.filter((user) => user.status === value).length,
-            )}
-            )
+            {text[value]}
+            <span className="admin-segmented-count">{number.format(count(value))}</span>
           </button>
         ))}
       </div>
-      <div className="row g-3">
-        <div className="col-12 col-lg-6">
-          <Card>
-            <h2 className="h6">{text[status]}</h2>
-            {rows.length === 0 ? (
-              <EmptyState title={text.noResults} />
-            ) : (
-              rows.map((user) => (
-                <div className="applicant" key={user.id}>
-                  <Avatar name={user.name} size={34} />
-                  <div className="applicant-info">
-                    <strong>
-                      <bdi>{user.name}</bdi>
-                    </strong>
-                    <p>
-                      {text.submitted}: {formatDate(user.createdAt, language)}
-                    </p>
-                  </div>
-                  <Button
-                    variant="link"
+      <div className="admin-split is-even">
+        <Panel flush>
+          {rows.length === 0 ? (
+            <Empty icon={status === 'pending' ? 'check-lg' : 'person-check'} title={text.noResults} />
+          ) : (
+            <ul className="admin-list" role="list" aria-label={text[status]}>
+              {rows.map((user) => (
+                <li key={user.id}>
+                  <button
+                    type="button"
+                    className="admin-list-item"
                     disabled={busy}
-                    className={selectedId === user.id ? 'active' : ''}
                     aria-pressed={selectedId === user.id}
                     onClick={() => selectUser(user)}
                   >
-                    {text.review}
-                  </Button>
-                </div>
-              ))
-            )}
-          </Card>
-        </div>
-        <div className="col-12 col-lg-6" ref={reviewPanel} style={{ scrollMarginTop: 80 }}>
-          <Card className="h-100">
-            <p className="eyebrow mb-2">{text.reviewApplication}</p>
-            {!selected ? (
-              <EmptyState title={text.selectApplication} />
-            ) : (
-              <>
-                <span className={`badge text-bg-${statusColors[selected.status]}`}>
-                  {text[selected.status]}
-                </span>
-                <h2 className="h4 mt-4">
-                  <bdi>{selected.name}</bdi>
-                </h2>
-                <p className="text-secondary mb-2">
-                  <bdi>{selected.email}</bdi>
-                </p>
-                <p className="small text-secondary mb-4">
-                  {text.submitted}: {formatDate(selected.createdAt, language)}
-                </p>
-                {selected.status === 'pending' && (
-                  <>
-                    <Alert variant="warning">{text.eligibilityHint}</Alert>
-                    <Checkbox
-                      id="eligibility"
-                      label={text.eligibility}
-                      checked={verified}
-                      disabled={busy}
-                      onChange={(event) => setVerified(event.target.checked)}
-                    />
-                    <div className="review-actions">
-                      <Button
-                        disabled={!verified}
-                        loading={busy}
-                        onClick={() => review('approved')}
-                      >
-                        {text.approve}
-                      </Button>
-                      <Button
-                        variant="outline-secondary"
-                        disabled={busy}
-                        onClick={() => setRejecting(true)}
-                      >
-                        {text.reject}
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </>
-            )}
-          </Card>
-        </div>
+                    <Avatar name={user.name} size={44} />
+                    <span className="admin-list-text">
+                      <strong><bdi>{user.name}</bdi></strong>
+                      <small>{text.submitted}: {formatDate(user.createdAt, language)}</small>
+                    </span>
+                    <span className="admin-list-action">
+                      {text.review}
+                      <i className="bi bi-chevron-right" aria-hidden="true" />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        {compact ? (
+          <Sheet
+            open={Boolean(selected)}
+            title={text.reviewApplication}
+            closeLabel={text.close}
+            busy={busy}
+            onClose={() => setSelectedId('')}
+          >
+            {reviewPanel}
+          </Sheet>
+        ) : (
+          <Panel title={text.reviewApplication} className="admin-sticky">
+            {reviewPanel ?? <Empty icon="person-lines-fill" title={text.selectApplication} />}
+          </Panel>
+        )}
       </div>
-      <ConfirmDialog
+      <Dialog
+        language={language}
         open={rejecting}
         title={text.reject}
         onCancel={() => setRejecting(false)}
         onConfirm={() => review('rejected')}
         busy={busy}
+        error={actionError}
         confirmDisabled={!selected}
         confirmLabel={text.reject}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
-        <p>
-          <bdi>{selected?.name}</bdi>
-        </p>
-        {actionError && (
-          <Alert variant="danger" role="alert">
-            {actionError}
-          </Alert>
-        )}
-      </ConfirmDialog>
+        <p><strong><bdi>{selected?.name}</bdi></strong></p>
+      </Dialog>
     </AdminLayout>
   );
 }

@@ -170,7 +170,6 @@ export class RoomAvailabilityDto {
   @ApiProperty({ format: "date" }) date!: string;
   @ApiProperty() timezone!: string;
   @ApiProperty() roomActive!: boolean;
-  @ApiProperty() equipmentComplete!: boolean;
   @ApiProperty({ example: 240 }) durationMinutes!: number;
   @ApiProperty({ type: BookingWeekDto }) week!: BookingWeekDto;
   @ApiProperty() withinBookingWeek!: boolean;

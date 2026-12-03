@@ -1,8 +1,11 @@
-import { apiErrorText } from '../../i18n/apiErrors';
+import { Link } from 'react-router';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Input, Spinner } from '../../components';
+import { ApiError } from '../../api/http';
+import { Button, Input } from '../../components';
+import { apiErrorText } from '../../i18n/apiErrors';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
+import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
 import PasswordInput from './PasswordInput';
 import type { AuthPageProps, LoginValues } from './authTypes';
@@ -20,6 +23,7 @@ export default function Login(properties: LoginProps) {
   const [errors, setErrors] = useState<LoginErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<unknown>();
+  const [credentialsRejected, setCredentialsRejected] = useState(false);
   const busy = loading || submitting;
 
   function validate() {
@@ -32,81 +36,93 @@ export default function Login(properties: LoginProps) {
       tooLong: text.passwordTooLong,
     });
     setErrors(next);
-    return Object.keys(next).length === 0;
+    const firstInvalid = (['email', 'password'] as const).find((field) => next[field]);
+    if (firstInvalid) document.getElementById(`login-${firstInvalid}`)?.focus();
+    return !firstInvalid;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !validate()) {
-      return;
-    }
+    if (busy || !validate()) return;
     setSubmitting(true);
     setSubmissionError(undefined);
+    setCredentialsRejected(false);
     try {
       await onSubmit({ email: values.email.trim(), password: values.password });
-    } catch (error) {
-      setSubmissionError(error);
+    } catch (failure) {
+      setSubmissionError(failure);
+      setCredentialsRejected(failure instanceof ApiError && failure.code === 'INVALID_CREDENTIALS');
     } finally {
       setSubmitting(false);
     }
   }
 
+  const wrongCredentials = submissionError instanceof ApiError && submissionError.code === 'INVALID_CREDENTIALS';
+  const errorMessage = error
+    || (wrongCredentials ? text.invalidCredentials : submissionError ? apiErrorText(submissionError, language) : undefined);
+
   return (
     <AuthLayout language={language} onLanguageChange={setLanguage}>
-      <div className="auth-heading auth-login-heading">
+      <div className="auth-heading">
         <h1>{text.loginTitle}</h1>
         <p>{text.loginHint}</p>
       </div>
 
-      {(error || Boolean(submissionError)) && (
-        <Alert variant="danger" role="alert">
-          <strong>{text.liveErrorTitle}</strong>
-          <p>{error || apiErrorText(submissionError, language)}</p>
-        </Alert>
+      {errorMessage && (
+        <SiteCallout tone="danger" role="alert" id="login-error" title={text.errorTitle}>
+          {errorMessage}
+        </SiteCallout>
       )}
 
       <form className="auth-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
-          <Input
-            id="login-email"
-            type="email"
-            dir="ltr"
-            label={text.email}
-            value={values.email}
-            error={errors.email}
-            required
-            maxLength={254}
-            autoComplete="email"
-            inputMode="email"
-            onChange={(event) => {
-              setValues({ ...values, email: event.target.value });
-              setErrors({ ...errors, email: undefined });
-            }}
-          />
-          <PasswordInput
-            id="login-password"
-            showPassword={text.showPassword}
-            hidePassword={text.hidePassword}
-            label={text.password}
-            value={values.password}
-            error={errors.password}
-            required
-            autoComplete="current-password"
-            onChange={(event) => {
-              setValues({ ...values, password: event.target.value });
-              setErrors({ ...errors, password: undefined });
-            }}
-          />
-          <Button className="auth-submit" type="submit" loading={busy}>
-            {busy ? text.liveLoadingLogin : text.goToLogin}
+          <div className="auth-fields">
+            <Input
+              id="login-email"
+              type="email"
+              dir="ltr"
+              label={text.email}
+              value={values.email}
+              error={errors.email}
+              invalid={credentialsRejected}
+              aria-describedby={credentialsRejected ? 'login-error' : undefined}
+              required
+              maxLength={254}
+              autoComplete="email"
+              inputMode="email"
+              onChange={(event) => {
+                setValues({ ...values, email: event.target.value });
+                setErrors({ ...errors, email: undefined });
+                setCredentialsRejected(false);
+              }}
+            />
+            <PasswordInput
+              id="login-password"
+              showPassword={text.showPassword}
+              hidePassword={text.hidePassword}
+              label={text.password}
+              value={values.password}
+              error={errors.password}
+              invalid={credentialsRejected}
+              aria-describedby={credentialsRejected ? 'login-error' : undefined}
+              required
+              autoComplete="current-password"
+              onChange={(event) => {
+                setValues({ ...values, password: event.target.value });
+                setErrors({ ...errors, password: undefined });
+                setCredentialsRejected(false);
+              }}
+            />
+          </div>
+          <Button className="site-btn site-btn-lg site-btn-block" type="submit" loading={busy}>
+            {busy ? text.loginLoading : text.loginSubmit}
           </Button>
         </fieldset>
       </form>
 
       <p className="auth-switch">
-        {text.newToBookIt} <a href="#auth/register">{text.goToRegister}</a>
+        {text.newToBookIt} <Link to="/#auth/register">{text.goToRegister}</Link>
       </p>
-      {loading && <Spinner label={text.liveLoadingLogin} />}
     </AuthLayout>
   );
 }

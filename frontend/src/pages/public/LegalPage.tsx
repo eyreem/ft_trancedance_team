@@ -16,8 +16,8 @@ export default function LegalPage(properties: LegalPageProps) {
 
   return (
     <PublicLayout language={language} onLanguageChange={setLanguage} activePage={properties.kind}>
-      <article className="public-legal">
-        <header className="public-legal-heading"><h1>{title}</h1></header>
+      <article className="site-container legal-page">
+        <h1>{title}</h1>
         <Alert variant="warning">{text.legalPending}</Alert>
       </article>
     </PublicLayout>

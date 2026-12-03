@@ -9,6 +9,7 @@ import './pages/student/booking.css';
 import './pages/student/engagement.css';
 import './pages/auth/auth.css';
 import './pages/public/public.css';
+import './pages/public/motion.css';
 import App from './App';
 
 const root = document.getElementById('root');

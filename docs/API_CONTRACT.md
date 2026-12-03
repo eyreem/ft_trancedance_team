@@ -897,10 +897,9 @@ The following points must be confirmed before considering this contract final:
 
 Room rules:
 
-- Wi-Fi and power sockets are mandatory. Canonical inventory values are `wifi` and `power`.
+- Equipment is optional. Canonical inventory values for Wi-Fi and power sockets are `wifi` and `power`.
   Known display labels such as `Wi-Fi` and `Power sockets` are normalized; other equipment labels are accepted.
-- An active legacy room missing required inventory remains visible but cannot accept new bookings
-  until an admin verifies and corrects the equipment. Migration never invents equipment.
+- Missing equipment never blocks saving or booking a room. Migration never invents equipment.
 - Disabling a room with a running confirmed booking returns `409 ROOM_HAS_ACTIVE_BOOKING` with no changes.
   The admin retries after it ends; there is no automatic scheduled disable.
 - Otherwise disabling cancels future confirmed bookings in the same transaction and notifies affected students.
@@ -912,7 +911,7 @@ Room rules:
   `equipment` is a JSON array inside the CSV cell. Import is atomic.
 
 Additional errors: `BOOKING_OUTSIDE_WEEK`, `BOOKING_CROSSES_DAY`, `DAILY_BOOKING_LIMIT`,
-`WEEKLY_BOOKING_LIMIT`, `STUDENT_BOOKING_OVERLAP`, `ROOM_SETUP_INCOMPLETE`,
+`WEEKLY_BOOKING_LIMIT`, `STUDENT_BOOKING_OVERLAP`,
 `ROOM_HAS_ACTIVE_BOOKING`, `ROOM_TYPE_CONFLICT`, `ROOM_IMPORT_CONFLICT`.
 An availability slot may also return `ADMIN_CANNOT_BOOK` as its eligibility reason.
 

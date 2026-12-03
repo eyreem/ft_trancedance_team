@@ -1,0 +1,751 @@
+/* ------------------------------------------------------------------ */
+/* Motion layer for the home, sign-in and account status pages.        */
+/* Every rule is opt-in: people who ask for reduced motion get the     */
+/* static design. Delete this file and its import to remove it all.    */
+/* ------------------------------------------------------------------ */
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+@keyframes motion-lift {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes motion-drop {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+    scale: 0.98;
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+
+@keyframes motion-card-in {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+    scale: 0.985;
+  }
+}
+
+@keyframes motion-from-start {
+  from {
+    opacity: 0;
+    translate: var(--motion-from-start, -28px) 0;
+  }
+}
+
+@keyframes motion-from-end {
+  from {
+    opacity: 0;
+    translate: var(--motion-from-end, 28px) 0;
+  }
+}
+
+@keyframes motion-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  20% {
+    translate: -6px 0;
+  }
+
+  40% {
+    translate: 5px 0;
+  }
+
+  60% {
+    translate: -3px 0;
+  }
+
+  80% {
+    translate: 2px 0;
+  }
+}
+
+@keyframes motion-tick {
+  0% {
+    scale: 0.4;
+  }
+
+  60% {
+    scale: 1.25;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes motion-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@keyframes motion-dots-pan {
+  to {
+    translate: 24px 24px;
+  }
+}
+
+@keyframes motion-hourglass {
+  0%,
+  40% {
+    rotate: 0deg;
+  }
+
+  50%,
+  90% {
+    rotate: 180deg;
+  }
+
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@keyframes motion-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+
+  50% {
+    scale: 1.1;
+  }
+}
+
+@keyframes motion-sway {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+
+  50% {
+    rotate: -8deg;
+  }
+}
+
+@keyframes motion-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 40%, transparent);
+  }
+
+  80%,
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-primary) 0%, transparent);
+  }
+}
+
+@keyframes motion-grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+
+/* Two names so swapping the icon class restarts the animation. */
+@keyframes motion-icon-a {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    rotate: -90deg;
+  }
+}
+
+@keyframes motion-icon-b {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    rotate: 90deg;
+  }
+}
+
+@keyframes motion-blink-a {
+  from {
+    scale: 1 0.1;
+  }
+}
+
+@keyframes motion-blink-b {
+  from {
+    scale: 1 0.1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  [dir='rtl'] {
+    --motion-from-start: 28px;
+    --motion-from-end: -28px;
+  }
+
+  /* ---------------- Header ---------------- */
+
+  .site-nav-link,
+  .site-drawer-link,
+  .site-menu-toggle {
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .site-menu-toggle .bi-x {
+    animation: motion-icon-a 0.25s var(--motion-ease);
+  }
+
+  .site-menu-toggle .bi-list {
+    animation: motion-icon-b 0.25s var(--motion-ease);
+  }
+
+  .site-drawer:not([hidden]) {
+    animation: motion-lift 0.3s var(--motion-ease);
+  }
+
+  .site-drawer:not([hidden]) .site-drawer-link,
+  .site-drawer:not([hidden]) .site-drawer-actions > * {
+    animation: motion-lift 0.35s var(--motion-ease) both;
+  }
+
+  .site-drawer-link:nth-child(2) {
+    animation-delay: 0.04s;
+  }
+
+  .site-drawer-link:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+
+  .site-drawer-actions > :nth-child(1) {
+    animation-delay: 0.12s;
+  }
+
+  .site-drawer-actions > :nth-child(2) {
+    animation-delay: 0.16s;
+  }
+
+  .site-drawer-actions > :nth-child(3) {
+    animation-delay: 0.2s;
+  }
+
+  /* Language switcher: one thumb slides between EN, FR and AR. */
+  @supports selector(:has(*)) {
+    .site-language {
+      position: relative;
+    }
+
+    .site-language::before {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      width: 44px;
+      inset-inline-start: 1px;
+      border-radius: 999px;
+      background: var(--color-primary);
+      content: '';
+      transition: translate 0.35s var(--motion-ease);
+    }
+
+    .site-language-option {
+      position: relative;
+      z-index: 1;
+      transition: color 0.25s ease;
+    }
+
+    .site-language-option[aria-pressed='true'] {
+      background: var(--color-transparent);
+    }
+
+    .site-language:has(> [lang='fr'][aria-pressed='true'])::before {
+      translate: 47px 0;
+    }
+
+    .site-language:has(> [lang='ar'][aria-pressed='true'])::before {
+      translate: 94px 0;
+    }
+
+    [dir='rtl'] .site-language:has(> [lang='fr'][aria-pressed='true'])::before {
+      translate: -47px 0;
+    }
+
+    [dir='rtl'] .site-language:has(> [lang='ar'][aria-pressed='true'])::before {
+      translate: -94px 0;
+    }
+  }
+
+  /* ---------------- Buttons and links ---------------- */
+
+  /* No overflow clipping here: it would let header buttons shrink and cut their label. */
+  .btn.site-btn {
+    position: relative;
+    isolation: isolate;
+    transition:
+      translate 0.2s var(--motion-ease),
+      scale 0.12s ease,
+      box-shadow 0.25s ease,
+      color 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .btn.site-btn:not(:disabled):active {
+    scale: 0.97;
+  }
+
+  .site-footer a {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + 11px) / 0 1px;
+    transition: background-size 0.3s var(--motion-ease);
+  }
+
+  [dir='rtl'] .site-footer a {
+    background-position-x: 100%;
+  }
+
+  .site-footer a:hover {
+    background-size: 100% 1px;
+    text-decoration: none;
+  }
+
+  .site-link .bi-arrow-left,
+  .home-space-action .bi {
+    transition: translate 0.25s var(--motion-ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn.site-btn:not(:disabled):hover {
+      translate: 0 -2px;
+      box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--color-primary) 80%, transparent);
+    }
+
+    /* A band of light crosses primary buttons on hover. It moves inside the button's own box
+       (background-position), so nothing overflows. */
+    .btn.btn-primary.site-btn::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(115deg, transparent 40%, color-mix(in srgb, var(--color-on-solid) 35%, transparent) 50%, transparent 60%) no-repeat 100% 0 / 250% 100%;
+      content: '';
+      transition: background-position 0.7s var(--motion-ease);
+    }
+
+    .btn.btn-primary.site-btn:not(:disabled):hover::after {
+      background-position: 0% 0;
+    }
+
+    /* In Arabic the light follows the reading direction, right to left. */
+    [dir='rtl'] .btn.btn-primary.site-btn::after {
+      background-position: 0% 0;
+    }
+
+    [dir='rtl'] .btn.btn-primary.site-btn:not(:disabled):hover::after {
+      background-position: 100% 0;
+    }
+
+    .site-nav-link:not([aria-current]):hover {
+      background: color-mix(in srgb, var(--color-primary-soft) 70%, transparent);
+    }
+
+    .site-link:hover .bi-arrow-left {
+      translate: -3px 0;
+    }
+
+    [dir='rtl'] .site-link:hover .bi-arrow-left {
+      translate: 3px 0;
+    }
+  }
+
+  /* ---------------- Home: hero ---------------- */
+
+  .home-eyebrow {
+    animation: motion-rise 0.7s var(--motion-ease) 0.05s both;
+  }
+
+  .home-hero-title > span:first-child {
+    animation: motion-rise 0.8s var(--motion-ease) 0.15s both;
+  }
+
+  /* Accent line: rises in, then a light sweeps across it now and then. */
+  .home-hero-accent {
+    background: linear-gradient(
+        100deg,
+        var(--color-primary) 40%,
+        color-mix(in srgb, var(--color-primary) 70%, var(--color-on-solid)) 50%,
+        var(--color-primary) 60%
+      )
+      100% 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: var(--color-transparent);
+    animation:
+      motion-rise 0.8s var(--motion-ease) 0.3s both,
+      motion-shimmer 7s linear 1.4s infinite;
+  }
+
+  .home-hero-lead {
+    animation: motion-rise 0.8s var(--motion-ease) 0.45s both;
+  }
+
+  .home-hero-actions {
+    animation: motion-rise 0.8s var(--motion-ease) 0.6s both;
+  }
+
+  .home-float {
+    animation: motion-pop 0.7s var(--motion-spring) 0.8s both;
+  }
+
+  .home-float-slot {
+    animation-delay: 0.9s;
+  }
+
+  .home-float-booking {
+    animation-delay: 1s;
+  }
+
+  .home-scroll-cue {
+    animation:
+      motion-fade 0.8s ease 1.3s both,
+      home-cue 2.4s ease-in-out 2.1s infinite;
+  }
+
+  /* Dotted backdrop drifts slowly; a soft light follows the cursor (see usePointerVars). */
+  .home-hero::before,
+  .home-steps::before {
+    inset: -24px;
+    animation: motion-dots-pan 20s linear infinite;
+  }
+
+  .home-spaces {
+    position: relative;
+    isolation: isolate;
+  }
+
+  @media (min-width: 1280px) {
+    .home-float {
+      animation:
+        motion-pop 0.8s var(--motion-spring) both,
+        home-float 7s ease-in-out infinite;
+      transition: transform 0.6s var(--motion-ease);
+    }
+
+    .home-float-room {
+      animation-delay: 0.75s, 0s;
+    }
+
+    .home-float-slot {
+      animation-delay: 0.95s, -2.5s;
+    }
+
+    .home-float-equipment {
+      animation-delay: 0.85s, -4.5s;
+    }
+
+    .home-float-booking {
+      animation-delay: 1.05s, -1s;
+    }
+  }
+
+  .home-space-card {
+    transition:
+      box-shadow 0.35s ease,
+      translate 0.35s var(--motion-ease);
+  }
+
+  .home-space-photo {
+    transition: scale 0.7s var(--motion-ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .home-space-card:hover {
+      translate: 0 -4px;
+      box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--color-text) 45%, transparent);
+    }
+
+    .home-space-card:hover .home-space-photo {
+      scale: 1.06;
+    }
+
+    .home-space-card:hover .home-space-action .bi {
+      translate: 4px 0;
+    }
+
+    [dir='rtl'] .home-space-card:hover .home-space-action .bi {
+      translate: -4px 0;
+    }
+  }
+
+  /* ---------------- Sign in and create account ---------------- */
+
+  .auth-stage,
+  .status-stage {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .auth-back-link {
+    animation: motion-fade 0.5s ease 0.1s both;
+  }
+
+  .auth-card {
+    animation: motion-card-in 0.7s var(--motion-ease) 0.05s both;
+    transition:
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .auth-card:focus-within {
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+    box-shadow: 0 24px 60px -36px color-mix(in srgb, var(--color-primary) 55%, transparent);
+  }
+
+  .auth-card > * {
+    animation: motion-rise 0.6s var(--motion-ease) 0.15s both;
+  }
+
+  .auth-card > form {
+    animation-name: motion-fade;
+    animation-delay: 0.2s;
+  }
+
+  .auth-card > .auth-switch {
+    animation-delay: 0.7s;
+  }
+
+  .auth-card > .site-callout {
+    animation: motion-drop 0.45s var(--motion-spring) both;
+  }
+
+  .auth-fields > *,
+  .auth-form fieldset > :not(.auth-fields) {
+    animation: motion-lift 0.5s var(--motion-ease) both;
+  }
+
+  .auth-fields > :nth-child(1) {
+    animation-delay: 0.25s;
+  }
+
+  .auth-fields > :nth-child(2) {
+    animation-delay: 0.31s;
+  }
+
+  .auth-fields > :nth-child(3) {
+    animation-delay: 0.37s;
+  }
+
+  .auth-fields > :nth-child(4) {
+    animation-delay: 0.43s;
+  }
+
+  .auth-fields > :nth-child(5) {
+    animation-delay: 0.49s;
+  }
+
+  .auth-form fieldset > :nth-child(2) {
+    animation-delay: 0.5s;
+  }
+
+  .auth-form fieldset > :nth-child(3) {
+    animation-delay: 0.56s;
+  }
+
+  .auth-form fieldset > :nth-child(4) {
+    animation-delay: 0.62s;
+  }
+
+  .auth-form .form-label {
+    transition: color 0.2s ease;
+  }
+
+  .auth-form div:focus-within > .form-label {
+    color: var(--color-primary);
+  }
+
+  .auth-form .form-control {
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.25s ease,
+      background-color 0.2s ease;
+  }
+
+  /* Invalid fields shake once; the eye button shakes with its password input.
+     (Never animate .auth-password itself: it owns the entrance animation, which would replay.) */
+  .auth-form .form-control.is-invalid,
+  .auth-password:has(.is-invalid) .auth-password-toggle {
+    animation: motion-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  .auth-form .invalid-feedback,
+  .auth-inline-error {
+    animation: motion-drop 0.3s var(--motion-ease) both;
+  }
+
+  .auth-password-toggle .bi-eye {
+    animation: motion-blink-a 0.3s var(--motion-ease);
+  }
+
+  .auth-password-toggle .bi-eye-slash {
+    animation: motion-blink-b 0.3s var(--motion-ease);
+  }
+
+  .auth-rules li {
+    transition: color 0.25s ease;
+  }
+
+  .auth-rules li.is-met .bi {
+    animation: motion-tick 0.45s var(--motion-spring);
+  }
+
+  .auth-consent .form-check-input {
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .auth-consent .form-check-input:checked {
+    animation: motion-tick 0.35s var(--motion-spring);
+  }
+
+  /* ---------------- Account status ---------------- */
+
+  .status-layout .status-card {
+    animation: motion-card-in 0.7s var(--motion-ease) 0.05s both;
+  }
+
+  .status-layout .status-overview > * {
+    animation: motion-from-start 0.6s var(--motion-ease) both;
+  }
+
+  .status-layout .status-overview > :nth-child(1) {
+    animation-delay: 0.2s;
+  }
+
+  .status-layout .status-overview > :nth-child(2) {
+    animation-delay: 0.28s;
+  }
+
+  .status-layout .status-overview > :nth-child(3) {
+    animation-delay: 0.36s;
+  }
+
+  .status-layout .status-aside > * {
+    animation: motion-from-end 0.6s var(--motion-ease) both;
+  }
+
+  .status-layout .status-aside > :nth-child(1) {
+    animation-delay: 0.35s;
+  }
+
+  .status-layout .status-aside > :nth-child(2) {
+    animation-delay: 0.5s;
+  }
+
+  .status-layout .status-steps li {
+    animation: motion-lift 0.5s var(--motion-ease) both;
+  }
+
+  .status-layout .status-steps li:nth-child(1) {
+    animation-delay: 0.45s;
+  }
+
+  .status-layout .status-steps li:nth-child(2) {
+    animation-delay: 0.6s;
+  }
+
+  .status-layout .status-steps li:nth-child(3) {
+    animation-delay: 0.75s;
+  }
+
+  .status-layout .status-steps li:not(:last-child)::after {
+    transform-origin: 50% 0;
+    animation: motion-grow-y 0.45s var(--motion-ease) both;
+  }
+
+  .status-layout .status-steps li:nth-child(1)::after {
+    animation-delay: 0.6s;
+  }
+
+  .status-layout .status-steps li:nth-child(2)::after {
+    animation-delay: 0.75s;
+  }
+
+  .status-layout .status-back-link {
+    animation: motion-fade 0.6s ease 0.6s both;
+  }
+
+  /* Status icons: a pop on first mount, then a gentle idle loop that suits each status. */
+  .status-layout .status-icon .bi {
+    animation: motion-pop 0.6s var(--motion-spring) 0.3s both;
+  }
+
+  .status-icon .bi-hourglass-split {
+    animation: motion-hourglass 5s var(--motion-ease) 1.6s infinite;
+  }
+
+  .status-layout .status-icon .bi-hourglass-split {
+    animation:
+      motion-pop 0.6s var(--motion-spring) 0.3s both,
+      motion-hourglass 5s var(--motion-ease) 1.6s infinite;
+  }
+
+  .status-layout .status-icon .bi-x-circle {
+    animation:
+      motion-pop 0.6s var(--motion-spring) 0.3s both,
+      motion-shake 0.5s ease 1s both;
+  }
+
+  .status-icon .bi-pause-circle,
+  .status-icon .bi-shield-lock {
+    animation: motion-breathe 3s ease-in-out 1.4s infinite;
+  }
+
+  .status-layout .status-icon .bi-pause-circle,
+  .status-layout .status-icon .bi-shield-lock {
+    animation:
+      motion-pop 0.6s var(--motion-spring) 0.3s both,
+      motion-breathe 3s ease-in-out 1.4s infinite;
+  }
+
+  .status-icon .bi-signpost-2 {
+    transform-origin: 50% 100%;
+    animation: motion-sway 3.5s ease-in-out 1.4s infinite;
+  }
+
+  .status-layout .status-icon .bi-signpost-2 {
+    animation:
+      motion-pop 0.6s var(--motion-spring) 0.3s both,
+      motion-sway 3.5s ease-in-out 1.4s infinite;
+  }
+
+  .status-steps .is-current .bi {
+    border-radius: 50%;
+    animation: motion-ring 2.4s ease-out 1.4s infinite;
+  }
+}

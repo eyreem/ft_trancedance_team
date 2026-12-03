@@ -1,21 +1,13 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Checkbox,
-  ConfirmDialog,
-  Input,
-  Select,
-  Table,
-  type TableColumn,
-} from '../../components';
+import { Alert, Button, Checkbox, Input, Select } from '../../components';
 import { apiAccessText } from '../../i18n/admin/apiAccess';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
-import { useNow, dateKey, formatDate, campusMidnight } from './adminHelpers';
 import { apiRequest, useAdminData, type ApiUser } from './adminApi';
 import type { ApiKey, ApiScope } from './adminData';
+import { useNow, dateKey, formatDate, campusMidnight } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Dialog from './ui/Dialog';
+import Empty from './ui/Empty';
+import Panel from './ui/Panel';
 
 const scopeLabels = {
   'rooms:read': 'roomRead',
@@ -28,8 +20,17 @@ const scopeLabels = {
 } as const;
 const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
 
-export default function ApiAccess() {
-  const { language, setLanguage } = useLanguage();
+const endpoints = [
+  ['GET', '/campus-api/api/public/rooms'],
+  ['GET', '/campus-api/api/public/rooms/:id'],
+  ['POST', '/campus-api/api/public/rooms'],
+  ['PUT', '/campus-api/api/public/rooms/:id'],
+  ['GET', '/campus-api/api/public/bookings'],
+  ['DELETE', '/campus-api/api/public/bookings/:id'],
+  ['DELETE', '/campus-api/api/public/rooms/:id'],
+];
+
+export default function ApiAccess({ language }: PageProps) {
   const text = apiAccessText[language];
   const now = useNow();
   const today = dateKey(new Date(now).toISOString());
@@ -97,6 +98,7 @@ export default function ApiAccess() {
       await apiRequest(`admin/api-keys/${revoking.id}`, { method: 'DELETE' });
       api.reload();
       setRevoking(null);
+
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -115,16 +117,11 @@ export default function ApiAccess() {
 
   if (secret) {
     return (
-      <AdminLayout
-        activePage="apiAccess"
-        language={language}
-        onLanguageChange={setLanguage}
-        title={text.keyCreated}
-      >
-        <div style={{ maxWidth: 700 }}>
-          <Card>
-            <span className="badge text-bg-success">{text.keyCreated}</span>
-            <div className="mt-3">
+      <AdminLayout language={language} activePage="apiAccess" title={text.keyCreated}>
+        <Panel className="admin-narrow">
+          <div className="admin-form">
+            <div className="admin-done">
+              <span className="admin-tile is-success"><i className="bi bi-check-lg" aria-hidden="true" /></span>
               <Alert variant="warning">{text.secretWarning}</Alert>
             </div>
             <Input
@@ -135,11 +132,13 @@ export default function ApiAccess() {
               dir="ltr"
               onFocus={(event) => event.target.select()}
             />
-            <div className="d-flex flex-wrap gap-2 mt-3">
-              <Button variant="outline-secondary" onClick={copy}>
+            <div className="admin-form-actions">
+              <Button onClick={copy}>
+                <i className={copyStatus === 'copied' ? 'bi bi-check-lg' : 'bi bi-copy'} aria-hidden="true" />
                 {text.copy}
               </Button>
               <Button
+                variant="outline-secondary"
                 onClick={() => {
                   setSecret('');
                   setCopyStatus('');
@@ -148,11 +147,11 @@ export default function ApiAccess() {
                 {text.cancel}
               </Button>
             </div>
-            <p className="small mt-2 mb-0" role="status">
+            <p className="admin-muted" role="status">
               {copyStatus ? text[copyStatus] : ''}
             </p>
-          </Card>
-        </div>
+          </div>
+        </Panel>
       </AdminLayout>
     );
   }
@@ -160,26 +159,24 @@ export default function ApiAccess() {
   if (creating) {
     return (
       <AdminLayout
-        activePage="apiAccess"
         language={language}
-        onLanguageChange={setLanguage}
+        activePage="apiAccess"
         title={text.createKey}
         description={text.apiDescription}
-        loading={studentsApi.loading}
         error={studentsApi.error}
         onRetry={studentsApi.reload}
         actionError={actionError}
       >
-        <div className="row g-3">
-          <div className="col-12 col-lg-8">
-            <Card>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void create();
-                }}
-              >
-                <fieldset disabled={busy} className="d-grid gap-3">
+        <div className="admin-split is-form">
+          <Panel>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void create();
+              }}
+            >
+              <fieldset disabled={busy} className="admin-form">
+                <div className="admin-fields">
                   <Input
                     id="key-name"
                     label={text.keyName}
@@ -188,12 +185,22 @@ export default function ApiAccess() {
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                   />
-                  <fieldset>
-                    <legend className="fs-6">{text.permissions}</legend>
-                    <div className="d-grid gap-2">
-                      {scopes.map((scope) => (
+                  <Input
+                    id="key-expiry"
+                    label={text.expires}
+                    type="date"
+                    required
+                    min={today}
+                    value={expiresAt}
+                    onChange={(event) => setExpiresAt(event.target.value)}
+                  />
+                </div>
+                <fieldset className="admin-equipment">
+                  <legend>{text.permissions}</legend>
+                  <div className="admin-checks">
+                    {scopes.map((scope) => (
+                      <div className="admin-check" key={scope}>
                         <Checkbox
-                          key={scope}
                           id={`scope-${scope}`}
                           label={text[scopeLabels[scope]]}
                           checked={permissions.includes(scope)}
@@ -205,197 +212,158 @@ export default function ApiAccess() {
                             )
                           }
                         />
-                      ))}
-                    </div>
-                  </fieldset>
-                  {needsStudent && (
-                    <>
-                      <Select
-                        id="key-student"
-                        label={text.student}
-                        value={studentId}
-                        onChange={(event) => setStudentId(event.target.value)}
-                      >
-                        <option value="">{text.chooseStudent}</option>
-                        {students.map((user) => (
-                          <option key={user.id} value={user.id}>
-                            {user.name || user.email} · {user.email}
-                          </option>
-                        ))}
-                      </Select>
-                      <p className="small text-secondary mb-0">
-                        {students.length ? text.studentHint : text.noStudents}
-                      </p>
-                    </>
-                  )}
-                  <Input
-                    id="key-expiry"
-                    label={text.expires}
-                    type="date"
-                    required
-                    min={today}
-                    value={expiresAt}
-                    onChange={(event) => setExpiresAt(event.target.value)}
-                  />
-                  <Alert variant="warning">{text.secretWarning}</Alert>
-                  <div className="d-flex flex-wrap gap-2">
-                    <Button type="submit" loading={busy} disabled={!canCreate}>
-                      {text.createKey}
-                    </Button>
-                    <Button variant="outline-secondary" onClick={() => setCreating(false)}>
-                      {text.cancel}
-                    </Button>
+                      </div>
+                    ))}
                   </div>
                 </fieldset>
-              </form>
-            </Card>
-          </div>
-          <div className="col-12 col-lg-4">
-            <Card>
-              <h2 className="h5">{text.apiRules}</h2>
-              <p className="small text-secondary mb-0">{text.apiRulesHint}</p>
-            </Card>
-          </div>
+                {needsStudent && (
+                  <div>
+                    <Select
+                      id="key-student"
+                      label={text.student}
+                      value={studentId}
+                      disabled={studentsApi.loading && !studentsApi.data}
+                      onChange={(event) => setStudentId(event.target.value)}
+                    >
+                      <option value="">{text.chooseStudent}</option>
+                      {students.map((user) => (
+                        <option key={user.id} value={user.id}>
+                          {user.name || user.email} · {user.email}
+                        </option>
+                      ))}
+                    </Select>
+                    <p className="form-text">
+                      {students.length || !studentsApi.data ? text.studentHint : text.noStudents}
+                    </p>
+                  </div>
+                )}
+                <Alert variant="warning">{text.secretWarning}</Alert>
+                <div className="admin-form-actions">
+                  <Button type="submit" loading={busy} disabled={!canCreate}>{text.createKey}</Button>
+                  <Button variant="outline-secondary" onClick={() => setCreating(false)}>{text.cancel}</Button>
+                </div>
+              </fieldset>
+            </form>
+          </Panel>
+          <Panel title={text.apiRules}>
+            <p className="admin-muted">{text.apiRulesHint}</p>
+          </Panel>
         </div>
       </AdminLayout>
     );
   }
 
-  const columns: TableColumn<ApiKey>[] = [
-    {
-      key: 'name',
-      header: text.keyName,
-      render: (key) => (
-        <>
-          <strong>{key.name}</strong>
-        </>
-      ),
-    },
-    {
-      key: 'scopes',
-      header: text.permissions,
-      render: (key) => key.scopes.map((scope) => text[scopeLabels[scope]] || scope).join(' · '),
-    },
-    {
-      key: 'expiry',
-      header: text.expires,
-      render: (key) => (key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry),
-    },
-    {
-      key: 'lastUsed',
-      header: text.lastUsed,
-      render: (key) => {
-        if (!key.lastUsedAt) return text.never;
-        return formatDate(key.lastUsedAt, language);
-      },
-    },
-    {
-      key: 'status',
-      header: text.status,
-      render: (key) => {
-        const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= now;
-        let status = text.active;
-        if (key.revokedAt) status = text.revoked;
-        else if (expired) status = text.expired;
-        return (
-          <span className={`badge text-bg-${key.revokedAt || expired ? 'secondary' : 'success'}`}>
-            {status}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'actions',
-      header: text.actions,
-      render: (key) => (
-        <Button
-          variant="link"
-          disabled={Boolean(key.revokedAt) || busy}
-          onClick={() => {
-            setRevoking(key);
-          }}
-        >
-          {text.revokeKey}
-        </Button>
-      ),
-    },
-  ];
-
   return (
     <AdminLayout
-      activePage="apiAccess"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="apiAccess"
       title={text.apiAccess}
       description={text.apiDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actionError={actionError}
       actions={
-        <Button disabled={busy || api.loading} onClick={() => setCreating(true)}>
-          <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
+        <Button disabled={busy || (api.loading && !api.data)} onClick={() => setCreating(true)}>
+          <i className="bi bi-plus-lg" aria-hidden="true" />
           {text.createKey}
         </Button>
       }
     >
+      <Panel flush>
+        {keyList.length === 0 ? (
+          <Empty icon="key" title={text.noResults} />
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table" role="table">
+              <caption className="visually-hidden">{text.apiAccess}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="is-main">{text.keyName}</th>
+                  <th role="columnheader" scope="col">{text.permissions}</th>
+                  <th role="columnheader" scope="col">{text.expires}</th>
+                  <th role="columnheader" scope="col">{text.lastUsed}</th>
+                  <th role="columnheader" scope="col">{text.status}</th>
+                  <th role="columnheader" scope="col" className="is-actions">{text.actions}</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {keyList.map((key) => {
+                  const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= now;
+                  let status = text.active;
+                  if (key.revokedAt) status = text.revoked;
+                  else if (expired) status = text.expired;
+                  return (
+                    <tr key={key.id} role="row">
+                      <td role="cell" className="is-main" data-label={text.keyName}>
+                        <div className="admin-person">
+                          <span className="admin-tile"><i className="bi bi-key" aria-hidden="true" /></span>
+                          <span><strong><bdi>{key.name}</bdi></strong></span>
+                        </div>
+                      </td>
+                      <td role="cell" data-label={text.permissions}>
+                        <ul className="admin-tags" role="list">
+                          {key.scopes.map((scope) => <li key={scope}>{text[scopeLabels[scope]] || scope}</li>)}
+                        </ul>
+                      </td>
+                      <td role="cell" data-label={text.expires}>{key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry}</td>
+                      <td role="cell" data-label={text.lastUsed}>{key.lastUsedAt ? formatDate(key.lastUsedAt, language) : text.never}</td>
+                      <td role="cell" data-label={text.status}><span className={`admin-status is-${key.revokedAt || expired ? 'neutral' : 'success'}`}>{status}</span></td>
+                      <td role="cell" className="is-actions" data-label={text.actions}>
+                        <div className="admin-row-actions">
+                          <Button
+                            variant="outline-secondary"
+                            className="admin-btn-danger"
+                            disabled={Boolean(key.revokedAt) || busy}
+                            onClick={() => {
+                              setRevoking(key);
+                            }}
+                          >
+                            {text.revokeKey}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+      <Panel flush>
+        <details className="admin-details">
+          <summary>
+            {text.apiExamples}
+            <i className="bi bi-chevron-down" aria-hidden="true" />
+          </summary>
+          <ul className="admin-endpoints" role="list" dir="ltr">
+            {endpoints.map(([method, path]) => (
+              <li key={method + path}>
+                <code>
+                  <span className={method === 'DELETE' ? 'admin-method is-danger' : 'admin-method'}>{method}</span>{' '}
+                  {path}
+                </code>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </Panel>
       <Alert variant="info">{text.apiRulesHint}</Alert>
-      <Card>
-        <Table
-          caption={text.apiAccess}
-          rows={keyList}
-          getRowKey={(key) => key.id}
-          emptyMessage={text.noResults}
-          columns={columns}
-        />
-      </Card>
-      <div className="mt-3">
-        <Card>
-          <details>
-            <summary>{text.apiExamples}</summary>
-            <ul className="small mt-3 mb-0" dir="ltr">
-              <li>
-                <code>GET /campus-api/api/public/rooms</code>
-              </li>
-              <li>
-                <code>GET /campus-api/api/public/rooms/:id</code>
-              </li>
-              <li>
-                <code>POST /campus-api/api/public/rooms</code>
-              </li>
-              <li>
-                <code>PUT /campus-api/api/public/rooms/:id</code>
-              </li>
-              <li>
-                <code>GET /campus-api/api/public/bookings</code>
-              </li>
-              <li>
-                <code>DELETE /campus-api/api/public/bookings/:id</code>
-              </li>
-              <li>
-                <code>DELETE /campus-api/api/public/rooms/:id</code>
-              </li>
-            </ul>
-          </details>
-        </Card>
-      </div>
-      <ConfirmDialog
+      <Dialog
+        language={language}
         open={revoking !== null}
         title={text.revokeKey}
         onCancel={() => setRevoking(null)}
         onConfirm={revoke}
         busy={busy}
+        error={actionError}
         confirmLabel={text.revokeKey}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
-        <p>{revoking?.name}</p>
-        {actionError && (
-          <Alert variant="danger" role="alert">
-            {actionError}
-          </Alert>
-        )}
-      </ConfirmDialog>
+        <p><strong><bdi>{revoking?.name}</bdi></strong></p>
+      </Dialog>
     </AdminLayout>
   );
 }

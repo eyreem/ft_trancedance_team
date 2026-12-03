@@ -5,21 +5,18 @@ type InputProps = ComponentPropsWithoutRef<'input'> & {
   label: string;
   error?: string;
   hint?: string;
+  /** Marks the field invalid without an inline message, e.g. when a form-level alert explains why. */
+  invalid?: boolean;
 };
 
 export default function Input(properties: InputProps)
 {
-  const { id, label, type = 'text', error, hint, ...props } = properties;
-  let description = '';
+  const { id, label, type = 'text', error, hint, invalid = false, 'aria-describedby': describedBy, ...props } = properties;
+  const isInvalid = Boolean(error) || invalid;
+  const description = [hint && `${id}-hint`, describedBy, error && `${id}-error`].filter(Boolean).join(' ');
   let inputClass = 'form-control';
 
-  if (hint) description = `${id}-hint`;
-
-  if (error) {
-    if (description) description += ' ';
-    description += `${id}-error`;
-    inputClass += ' is-invalid';
-  }
+  if (isInvalid) inputClass += ' is-invalid';
 
   return (
     <div>
@@ -32,7 +29,7 @@ export default function Input(properties: InputProps)
         id={id}
         name={id}
         type={type}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={isInvalid ? true : undefined}
         aria-describedby={description || undefined}
         className={inputClass}
       />

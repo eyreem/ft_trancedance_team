@@ -1,51 +1,40 @@
-import { useNavigate, useParams } from 'react-router';
 import { useState } from 'react';
-import { Alert, Button, Card, EmptyState } from '../../components';
+import { useNavigate, useParams } from 'react-router';
+import { Alert, Button } from '../../components';
 import { disableRoomText } from '../../i18n/admin/disableRoom';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
-import { useNow, formatDate } from './adminHelpers';
 import { apiRequest, useAdminData, getAllBookings, type ApiBooking } from './adminApi';
 import type { AdminRoom } from './adminData';
+import { useNow } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Empty from './ui/Empty';
+import Panel from './ui/Panel';
+import When from './ui/When';
 
 type DisableRoomProps = PageProps & {
   room: AdminRoom;
 };
 
-export default function DisableRoom() {
+export default function DisableRoom({ language }: PageProps) {
   const { roomId } = useParams();
-  const { language, setLanguage } = useLanguage();
   const api = useAdminData<AdminRoom>(roomId ? `rooms/${roomId}` : '');
   const record = api.data;
   if (api.error || !record) {
     return (
       <AdminLayout
-        activePage="rooms"
         language={language}
-        onLanguageChange={setLanguage}
+        back
+        activePage="rooms"
         title={disableRoomText[language].disableRoom}
         loading={api.loading && !api.data}
         error={api.loading && !api.data ? undefined : api.error || '404'}
-        onRetry={api.reload}>
-        {null}
-      </AdminLayout>
+        onRetry={api.reload}
+      />
     );
   }
-  return (
-    <DisableRoomContent
-      key={roomId ?? 'new'}
-      room={record}
-      language={language}
-      onLanguageChange={setLanguage}
-    />
-  );
+  return <DisableRoomContent key={roomId ?? 'new'} room={record} language={language} />;
 }
 
-function DisableRoomContent({
-  room,
-  language,
-  onLanguageChange,
-}: DisableRoomProps) {
+function DisableRoomContent({ room, language }: DisableRoomProps) {
   const navigate = useNavigate();
   const onBack = () => navigate('/admin/rooms');
   const text = disableRoomText[language];
@@ -69,6 +58,7 @@ function DisableRoomContent({
         method: room.active ? 'DELETE' : 'PATCH',
         ...(room.active ? {} : { body: JSON.stringify({ active: true }) }),
       });
+
       onBack();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
@@ -79,34 +69,32 @@ function DisableRoomContent({
 
   return (
     <AdminLayout
-      activePage="rooms"
       language={language}
-      onLanguageChange={onLanguageChange}
+      back
+      activePage="rooms"
       title={`${title}: ${room.name}`}
       description={text.roomsDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actionError={actionError}
     >
-      <div style={{ maxWidth: 740 }}>
-        <Card>
+      <Panel title={text.affectedBookings} className="admin-narrow">
+        <div className="admin-form">
           {room.active && <Alert variant="warning">{text.disableHint}</Alert>}
-          <h2 className="h5">{text.affectedBookings}</h2>
           {affected.length === 0 ? (
-            <EmptyState title={text.noAffectedBookings} />
+            <Empty icon="calendar-check" title={text.noAffectedBookings} />
           ) : (
-            <ul className="list-unstyled p-0">
+            <ul className="admin-lines" role="list">
               {affected.map((booking) => (
-                <li className="py-2 border-bottom" key={booking.id}>
-                  <strong title={booking.id}>{booking.id.slice(0, 8)}</strong>
-                  <br />
-                  <small className="text-secondary">{formatDate(booking.startsAt, language)}</small>
+                <li key={booking.id}>
+                  <When start={booking.startsAt} end={booking.endsAt} language={language} />
+                  <span className="admin-code" title={booking.id}>{booking.id.slice(0, 8)}</span>
                 </li>
               ))}
             </ul>
           )}
-          <div className="d-flex flex-wrap gap-2 mt-3">
+          <div className="admin-form-actions">
             <Button variant={room.active ? 'danger' : 'primary'} loading={busy} onClick={confirm}>
               {text.confirm} · {title}
             </Button>
@@ -114,8 +102,8 @@ function DisableRoomContent({
               {text.cancel}
             </Button>
           </div>
-        </Card>
-      </div>
+        </div>
+      </Panel>
     </AdminLayout>
   );
 }

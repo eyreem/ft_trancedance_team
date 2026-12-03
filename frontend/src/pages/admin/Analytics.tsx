@@ -1,26 +1,21 @@
 import { useContext, useState } from 'react';
+import { Alert, Button, Input, Select } from '../../components';
+import { adminLayoutText } from '../../i18n/admin/adminLayout';
+import { analyticsText } from '../../i18n/admin/analytics';
+import { apiErrorMessage } from '../../i18n/apiErrors';
+import { locales } from '../../i18n/languages';
 import { SessionContext } from '../../Session';
 import { useAdminData, type ApiBooking as ReportBooking } from './adminApi';
 import type { AdminRoom } from './adminData';
-import { usersText } from '../../i18n/admin/users';
-import {
-  Alert,
-  BarChart,
-  Button,
-  Card,
-  Input,
-  EmptyState,
-  ProgressBar,
-  Select,
-  StatCard,
-  Table,
-  type TableColumn,
-} from '../../components';
-import { analyticsText } from '../../i18n/admin/analytics';
-import { locales } from '../../i18n/languages';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
 import { campusTimezone, campusMidnight, formatDate } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Chart from './ui/Chart';
+import Empty from './ui/Empty';
+import Meter from './ui/Meter';
+import Pagination from './ui/Pagination';
+import Panel from './ui/Panel';
+import Skeleton from './ui/Skeleton';
+import Stats from './ui/Stats';
 
 type CampusReport = {
   from: string;
@@ -34,8 +29,14 @@ type CampusReport = {
   byRoom: { id: string; name: string; utilization: number }[];
 };
 
-export default function Analytics() {
-  const { language, setLanguage } = useLanguage();
+const statusTones = {
+  pending: 'warning',
+  confirmed: 'success',
+  cancelled: 'neutral',
+  rejected: 'danger',
+} as const;
+
+export default function Analytics({ language }: PageProps) {
   const text = analyticsText[language];
   const locale = locales[language];
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -113,131 +114,96 @@ export default function Analytics() {
     bookingsApi.reload();
   }
 
-  const columns: TableColumn<ReportBooking>[] = [
-    {
-      key: 'id',
-      header: text.reservations,
-      render: (booking) => <span title={booking.id}>{booking.id.slice(0, 8)}</span>,
-    },
-    {
-      key: 'room',
-      header: text.room,
-      render: (booking) => booking.room.name,
-    },
-    {
-      key: 'date',
-      header: text.start,
-      render: (booking) => formatDate(booking.startsAt, language),
-    },
-    {
-      key: 'status',
-      header: text.status,
-      render: (booking) => text[booking.status],
-    },
-  ];
-
   return (
     <AdminLayout
-      activePage="analytics"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="analytics"
       title={text.analytics}
       description={text.analyticsDescription}
-      loading={!report && reportApi.loading}
-      error={!report ? failure : undefined}
       actionError={report ? failure : undefined}
-      onRetry={refresh}
       actions={
         <Button variant="outline-secondary" onClick={refresh}>
+          <i className="bi bi-arrow-clockwise" aria-hidden="true" />
           {text.refresh}
         </Button>
       }
     >
-      <Card className="filters-card">
-        {!range.start && !range.end && (
-          <p className="small text-secondary">{text.defaultRangeHint}</p>
-        )}
-        <div className="row g-3">
-          <div className="col-12 col-md-6 col-lg-3">
-            <Input
-              id="analytics-start"
-              label={`${text.date} · ${text.from}`}
-              type="date"
-              value={range.start}
-              onChange={(event) => {
-                const start = event.target.value;
-                setRange({
-                  start,
-                  end: range.end && start > range.end ? '' : range.end,
-                });
-                setSelectedDay('');
-                setDetailPage(1);
-              }}
-            />
-          </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Input
-              id="analytics-end"
-              label={`${text.date} · ${text.to}`}
-              type="date"
-              value={range.end}
-              min={range.start || undefined}
-              error={invalidRange ? text.dateError : undefined}
-              onChange={(event) => {
-                setRange({
-                  ...range,
-                  end: event.target.value,
-                });
-                setSelectedDay('');
-                setDetailPage(1);
-              }}
-            />
-          </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Select
-              id="analytics-type"
-              label={text.type}
-              value={type}
-              onChange={(event) => {
-                setType(event.target.value);
-                setRoomId('');
-                setSelectedDay('');
-                setDetailPage(1);
-              }}
-            >
-              <option value="">{text.allTypes}</option>
-              <option value="study">{text.study}</option>
-              <option value="meeting">{text.meeting}</option>
-            </Select>
-          </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Select
-              id="analytics-room"
-              label={text.room}
-              value={roomId}
-              onChange={(event) => {
-                setRoomId(event.target.value);
-                setSelectedDay('');
-                setDetailPage(1);
-              }}
-            >
-              <option value="">{text.all}</option>
-              {rooms
-                .filter((room) => !type || room.type === type)
-                .map((room) => (
-                  <option value={room.id} key={room.id}>
-                    {room.name}
-                  </option>
-                ))}
-            </Select>
-          </div>
+      <Panel flush>
+        <div className="admin-filters">
+          <Input
+            id="analytics-start"
+            label={`${text.date} · ${text.from}`}
+            type="date"
+            value={range.start}
+            onChange={(event) => {
+              const start = event.target.value;
+              setRange({
+                start,
+                end: range.end && start > range.end ? '' : range.end,
+              });
+              setSelectedDay('');
+              setDetailPage(1);
+            }}
+          />
+          <Input
+            id="analytics-end"
+            label={`${text.date} · ${text.to}`}
+            type="date"
+            value={range.end}
+            min={range.start || undefined}
+            error={invalidRange ? text.dateError : undefined}
+            onChange={(event) => {
+              setRange({
+                ...range,
+                end: event.target.value,
+              });
+              setSelectedDay('');
+              setDetailPage(1);
+            }}
+          />
+          <Select
+            id="analytics-type"
+            label={text.type}
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value);
+              setRoomId('');
+              setSelectedDay('');
+              setDetailPage(1);
+            }}
+          >
+            <option value="">{text.allTypes}</option>
+            <option value="study">{text.study}</option>
+            <option value="meeting">{text.meeting}</option>
+          </Select>
+          <Select
+            id="analytics-room"
+            label={text.room}
+            value={roomId}
+            onChange={(event) => {
+              setRoomId(event.target.value);
+              setSelectedDay('');
+              setDetailPage(1);
+            }}
+          >
+            <option value="">{text.all}</option>
+            {rooms
+              .filter((room) => !type || room.type === type)
+              .map((room) => (
+                <option value={room.id} key={room.id}>
+                  {room.name}
+                </option>
+              ))}
+          </Select>
         </div>
-        <div className="d-flex flex-wrap gap-2 mt-3">
+        <div className="admin-panel-foot">
+          {!range.start && !range.end && <p className="admin-muted">{text.defaultRangeHint}</p>}
           <Button
             variant="outline-secondary"
             disabled={invalidRange || !report}
             onClick={() => exportReport('csv')}
           >
+            <i className="bi bi-download" aria-hidden="true" />
             {text.exportCsv}
           </Button>
           <Button
@@ -245,117 +211,133 @@ export default function Analytics() {
             disabled={invalidRange || !report}
             onClick={() => exportReport('json')}
           >
+            <i className="bi bi-download" aria-hidden="true" />
             {text.exportJson}
           </Button>
         </div>
-      </Card>
+      </Panel>
+
+      {!connected && !failure && <p className="admin-live" role="status">{text.reconnecting}</p>}
+
+      {!report && reportApi.loading && <Skeleton label={adminLayoutText[language].loading} />}
+      {!report && !reportApi.loading && failure && (
+        <div className="admin-panel admin-failure" role="alert">
+          <span className="admin-tile is-danger"><i className="bi bi-exclamation-circle" aria-hidden="true" /></span>
+          <h2>{adminLayoutText[language].loadError}</h2>
+          <p>{apiErrorMessage(failure, language) || failure}</p>
+          <Button onClick={refresh}>{adminLayoutText[language].retry}</Button>
+        </div>
+      )}
       {invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
-      {!connected && !failure && <p role="status">{text.reconnecting}</p>}
+
       {report && (
         <>
-          <div className="row g-3 mb-3 overview-metrics">
-            <div className="col-12 col-md-6 col-xl-3">
-              <StatCard
-                label={text.reservations}
-                value={number.format(bookings)}
-                hint={text.selectedRange}
+          <Stats
+            items={[
+              { id: 'bookings', label: text.reservations, value: number.format(bookings), hint: text.selectedRange },
+              { id: 'cancelled', label: text.cancellations, value: number.format(cancellations), hint: percent.format(cancellationRate) },
+              { id: 'hours', label: text.bookedHours, value: number.format(bookedHours), hint: text.excludesCancelled },
+              { id: 'occupancy', label: text.occupancy, value: occupancy, hint: text.occupancyHint },
+            ]}
+          />
+          <div className="admin-split is-stretch">
+            <Panel>
+              <Chart
+                title={text.dailyBookings}
+                emptyMessage={text.noActivity}
+                formatValue={(value) => number.format(value)}
+                items={daily}
+                activeIndex={daily.findIndex((item) => item.date === activeDay)}
+                onSelect={(index) => {
+                  setSelectedDay(daily[index].date);
+                  setDetailPage(1);
+                }}
               />
-            </div>
-            <div className="col-12 col-md-6 col-xl-3">
-              <StatCard
-                label={text.cancellations}
-                value={number.format(cancellations)}
-                hint={percent.format(cancellationRate)}
-              />
-            </div>
-            <div className="col-12 col-md-6 col-xl-3">
-              <StatCard
-                label={text.bookedHours}
-                value={number.format(bookedHours)}
-                hint={text.excludesCancelled}
-              />
-            </div>
-            <div className="col-12 col-md-6 col-xl-3">
-              <StatCard label={text.occupancy} value={occupancy} hint={text.occupancyHint} />
-            </div>
+            </Panel>
+            <Panel title={text.roomUsage}>
+              {report.byRoom.length === 0 ? (
+                <Empty icon="door-closed" title={text.noActivity} />
+              ) : (
+                <div className="admin-meters">
+                  {report.byRoom.map((room) => (
+                    <Meter
+                      key={room.id}
+                      label={room.name}
+                      value={room.utilization}
+                      text={percent.format(room.utilization)}
+                    />
+                  ))}
+                </div>
+              )}
+            </Panel>
           </div>
-          <div className="row g-3 mb-3">
-            <div className="col-12 col-lg-8">
-              <Card className="h-100">
-                <BarChart
-                  title={text.dailyBookings}
-                  emptyMessage={text.noActivity}
-                  formatValue={(value) => number.format(value)}
-                  items={daily}
-                  activeIndex={daily.findIndex((item) => item.date === activeDay)}
-                  onSelect={(index) => {
-                    setSelectedDay(daily[index].date);
+          <Panel
+            flush
+            title={detailTitle}
+            action={
+              <div className="admin-inline-field">
+                <Select
+                  id="analytics-day"
+                  label={text.selectDay}
+                  value={activeDay}
+                  onChange={(event) => {
+                    setSelectedDay(event.target.value);
                     setDetailPage(1);
                   }}
-                />
-              </Card>
-            </div>
-            <div className="col-12 col-lg-4">
-              <Card className="h-100">
-                <h2 className="h6 mb-4">{text.roomUsage}</h2>
-                {report.byRoom.length === 0 ? (
-                  <EmptyState title={text.noActivity} />
-                ) : (
-                  report.byRoom.map((room) => {
-                    const ratio = room.utilization;
-                    return (
-                      <div className="mb-3" key={room.id}>
-                        <ProgressBar
-                          label={`${room.name} · ${percent.format(ratio)}`}
-                          value={ratio * 100}
-                          showValue={false}
-                        />
-                      </div>
-                    );
-                  })
-                )}
-              </Card>
-            </div>
-          </div>
-          <Card>
-            <Select
-              id="analytics-day"
-              label={text.selectDay}
-              value={activeDay}
-              onChange={(event) => {
-                setSelectedDay(event.target.value);
-                setDetailPage(1);
-              }}
-            >
-              <option value="">{text.allDates}</option>
-              {daily.map((item) => (
-                <option key={item.date} value={item.date}>
-                  {formatDate(item.date, language)}
-                </option>
-              ))}
-            </Select>
-            <h2 className="h6 mt-3">{detailTitle}</h2>
-            <Table
-              caption={text.reservations}
-              rows={snapshot?.items ?? []}
-              getRowKey={(booking) => booking.id}
-              emptyMessage={text.noResults}
-              columns={columns}
-            />
-            {snapshot && (detailPage > 1 || snapshot.total > 20) && (
-              <div className="d-flex gap-2">
-                <Button disabled={detailPage <= 1} onClick={() => setDetailPage(detailPage - 1)}>
-                  {usersText[language].previous}
-                </Button>
-                <Button
-                  disabled={detailPage * 20 >= snapshot.total}
-                  onClick={() => setDetailPage(detailPage + 1)}
                 >
-                  {usersText[language].next}
-                </Button>
+                  <option value="">{text.allDates}</option>
+                  {daily.map((item) => (
+                    <option key={item.date} value={item.date}>
+                      {formatDate(item.date, language)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            }
+          >
+            {bookingsApi.loading && !snapshot ? (
+              <Skeleton label={adminLayoutText[language].loading} />
+            ) : (snapshot?.items ?? []).length === 0 ? (
+              <Empty icon="calendar-event" title={text.noResults} />
+            ) : (
+              <div className="admin-table-wrap">
+                <table className="admin-table" role="table">
+                  <caption className="visually-hidden">{text.reservations}</caption>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th role="columnheader" scope="col" className="is-main">{text.room}</th>
+                      <th role="columnheader" scope="col">{text.start}</th>
+                      <th role="columnheader" scope="col">{text.status}</th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {(snapshot?.items ?? []).map((booking) => (
+                      <tr key={booking.id} role="row">
+                        <td role="cell" className="is-main" data-label={text.room}>
+                          <div className="admin-cell">
+                            <strong><bdi>{booking.room.name}</bdi></strong>
+                            <span className="admin-code" title={booking.id}>{booking.id.slice(0, 8)}</span>
+                          </div>
+                        </td>
+                        <td role="cell" data-label={text.start}>{formatDate(booking.startsAt, language)}</td>
+                        <td role="cell" data-label={text.status}><span className={`admin-status is-${statusTones[booking.status]}`}>{text[booking.status]}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-          </Card>
+            {snapshot && (detailPage > 1 || snapshot.total > 0) && (
+              <Pagination
+                language={language}
+                page={detailPage}
+                pageSize={20}
+                total={snapshot.total}
+                disabled={bookingsApi.loading}
+                onChange={setDetailPage}
+              />
+            )}
+          </Panel>
         </>
       )}
     </AdminLayout>

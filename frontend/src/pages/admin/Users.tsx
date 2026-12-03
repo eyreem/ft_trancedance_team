@@ -1,25 +1,23 @@
-import { useNavigate } from 'react-router';
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
+import { Link } from 'react-router';
+import { Alert, Avatar, Button, Input, Select } from '../../components';
+import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import { usersText } from '../../i18n/admin/users';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
-import type { AdminUser } from './adminData';
 import { useAdminData, toAdminUser, type ApiUser } from './adminApi';
+import { formatDate } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Empty from './ui/Empty';
+import Pagination from './ui/Pagination';
 
-const statusColors = {
+const pageSize = 10;
+const statusTones = {
   pending: 'warning',
   approved: 'success',
   rejected: 'danger',
   suspended: 'danger',
 } as const;
 
-export default function Users() {
-  const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
-  const onCreate = () => navigate('/admin/users/new');
-  const onEdit = (user: AdminUser) => navigate(`/admin/users/${user.id}/edit`);
-  const onActivity = (user: AdminUser) => navigate(`/admin/users/${user.id}/activity`);
+export default function Users({ language }: PageProps) {
   const text = usersText[language];
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -44,86 +42,37 @@ export default function Users() {
 
     return secondUser.createdAt.localeCompare(firstUser.createdAt);
   });
-  const totalPages = Math.ceil(filtered.length / 5);
+  const totalPages = Math.ceil(filtered.length / pageSize);
   const currentPage = Math.min(page, Math.max(1, totalPages));
-  const rows = filtered.slice((currentPage - 1) * 5, currentPage * 5);
-  const number = new Intl.NumberFormat(language);
-  let firstResult = 0;
-  if (rows.length > 0) firstResult = (currentPage - 1) * 5 + 1;
+  const rows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const hasFilters = Boolean(query || status || role);
 
-  const showing = text.showing
-    .replace('{from}', number.format(firstResult))
-    .replace('{to}', number.format(Math.min(currentPage * 5, filtered.length)))
-    .replace('{count}', number.format(filtered.length));
-
-  function actions(user: AdminUser) {
-    return (
-      <div className="d-flex flex-wrap gap-3">
-        <Button variant="link" onClick={() => onEdit(user)}>
-          {text.edit}
-          <i className="bi bi-arrow-right" style={{ fontSize: 13 }} aria-hidden="true" />
-        </Button>
-        <Button variant="link" onClick={() => onActivity(user)}>
-          {text.activity}
-        </Button>
-      </div>
-    );
+  function clearFilters() {
+    setQuery('');
+    setStatus('');
+    setRole('');
+    setPage(1);
   }
-
-  const columns: TableColumn<AdminUser>[] = [
-    {
-      key: 'name',
-      header: text.name,
-      render: (user) => (
-        <strong>
-          <bdi>{user.name}</bdi>
-        </strong>
-      ),
-    },
-    {
-      key: 'email',
-      header: text.email,
-      render: (user) => <bdi>{user.email}</bdi>,
-    },
-    {
-      key: 'role',
-      header: text.role,
-      render: (user) => text[user.role],
-    },
-    {
-      key: 'status',
-      header: text.status,
-      render: (user) => (
-        <span className={`badge text-bg-${statusColors[user.status]}`}>{text[user.status]}</span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: text.actions,
-      render: actions,
-    },
-  ];
 
   return (
     <AdminLayout
-      activePage="users"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="users"
       title={text.users}
       description={text.usersDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actions={
-        <Button onClick={onCreate}>
-          <i className="bi bi-plus-lg" style={{ fontSize: 15 }} aria-hidden="true" />
+        <Link className="btn btn-primary" to="/admin/users/new">
+          <i className="bi bi-plus-lg" aria-hidden="true" />
           {text.createUser}
-        </Button>
+        </Link>
       }
     >
-      <Card className="filters-card">
-        <div className="row g-3">
-          <div className="col-12 col-md-6 col-lg-4">
+      <section className="admin-panel is-flush">
+        <div className="admin-filters">
+          <div className="admin-search is-wide">
             <Input
               id="users-search"
               type="search"
@@ -136,101 +85,107 @@ export default function Users() {
               }}
             />
           </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Select
-              id="users-status"
-              label={text.status}
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">{text.allStatuses}</option>
-              {(['pending', 'approved', 'rejected', 'suspended'] as const).map((value) => (
-                <option key={value} value={value}>
-                  {text[value]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Select
-              id="users-role"
-              label={text.role}
-              value={role}
-              onChange={(event) => {
-                setRole(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">{text.allRoles}</option>
-              <option value="student">{text.student}</option>
-              <option value="admin">{text.admin}</option>
-            </Select>
-          </div>
-          <div className="col-12 col-md-6 col-lg-2">
-            <Select
-              id="users-sort"
-              label={text.sort}
-              value={sort}
-              onChange={(event) => {
-                setSort(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="name">{text.name}</option>
-              <option value="date">{text.submitted}</option>
-            </Select>
-          </div>
+          <Select
+            id="users-status"
+            label={text.status}
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">{text.allStatuses}</option>
+            {(['pending', 'approved', 'rejected', 'suspended'] as const).map((value) => (
+              <option key={value} value={value}>
+                {text[value]}
+              </option>
+            ))}
+          </Select>
+          <Select
+            id="users-role"
+            label={text.role}
+            value={role}
+            onChange={(event) => {
+              setRole(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">{text.allRoles}</option>
+            <option value="student">{text.student}</option>
+            <option value="admin">{text.admin}</option>
+          </Select>
+          <Select
+            id="users-sort"
+            label={text.sort}
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="name">{text.name}</option>
+            <option value="date">{text.submitted}</option>
+          </Select>
         </div>
-      </Card>
-      <Card>
-        <Table
-          caption={text.users}
-          rows={rows}
-          getRowKey={(user) => user.id}
-          emptyMessage={text.noResults}
-          columns={columns}
-        />
-      </Card>
-      <div className="table-footer">
-        <span>{showing}</span>
-        {totalPages > 1 && (
-          <nav aria-label={text.page}>
-            <ul className="pagination flex-wrap gap-1 mb-0">
-              <li className="page-item">
-                <button
-                  type="button"
-                  className="page-link"
-                  disabled={currentPage === 1}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  {text.previous}
-                </button>
-              </li>
-              <li className="page-item">
-                <span className="page-link">
-                  {text.page} {number.format(currentPage)} / {number.format(totalPages)}
-                </span>
-              </li>
-              <li className="page-item">
-                <button
-                  type="button"
-                  className="page-link"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  {text.next}
-                </button>
-              </li>
-            </ul>
-          </nav>
+        {rows.length === 0 ? (
+          <Empty icon="people" title={text.noResults} action={hasFilters && (
+            <Button variant="outline-secondary" onClick={clearFilters}>{adminLayoutText[language].clearFilters}</Button>
+          )} />
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table" role="table">
+              <caption className="visually-hidden">{text.users}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="is-main">{text.name}</th>
+                  <th role="columnheader" scope="col">{text.role}</th>
+                  <th role="columnheader" scope="col">{text.status}</th>
+                  <th role="columnheader" scope="col">{text.submitted}</th>
+                  <th role="columnheader" scope="col" className="is-actions">{text.actions}</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {rows.map((user) => (
+                  <tr key={user.id} role="row">
+                    <td role="cell" className="is-main" data-label={text.name}>
+                      <div className="admin-person">
+                        <Avatar name={user.name} size={44} />
+                        <span>
+                          <Link className="admin-row-link" to={`/admin/users/${user.id}/edit`}><bdi>{user.name}</bdi></Link>
+                          <small><bdi>{user.email}</bdi></small>
+                        </span>
+                      </div>
+                    </td>
+                    <td role="cell" data-label={text.role}>{text[user.role]}</td>
+                    <td role="cell" data-label={text.status}>
+                      <span className={`admin-status is-${statusTones[user.status]}`}>{text[user.status]}</span>
+                    </td>
+                    <td role="cell" data-label={text.submitted}>
+                      <span className="admin-muted">{formatDate(user.createdAt.slice(0, 10), language)}</span>
+                    </td>
+                    <td role="cell" className="is-actions" data-label={text.actions}>
+                      <div className="admin-row-actions">
+                        <Link className="btn btn-soft" to={`/admin/users/${user.id}/edit`}>
+                          <i className="bi bi-pencil" aria-hidden="true" />
+                          {text.edit}
+                        </Link>
+                        <Link className="btn btn-soft" to={`/admin/users/${user.id}/activity`}>
+                          <i className="bi bi-activity" aria-hidden="true" />
+                          {text.activity}
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
-      <div className="mt-3">
-        <Alert variant="info">{text.accessHint}</Alert>
-      </div>
+        {filtered.length > 0 && (
+          <Pagination language={language} page={currentPage} pageSize={pageSize} total={filtered.length} onChange={setPage} />
+        )}
+      </section>
+      <Alert variant="info">{text.accessHint}</Alert>
     </AdminLayout>
   );
 }

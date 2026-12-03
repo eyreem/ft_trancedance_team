@@ -21,7 +21,6 @@ import {
   parseInstant,
   LATE_CANCELLATION_MS,
 } from "./booking-time.js";
-import { assertRoomEquipment, equipmentComplete } from "../rooms/room-equipment.js";
 import {
   bookingPolicy,
   quotaWeekBookings,
@@ -68,7 +67,6 @@ export class BookingsService {
           const room = await this.lockBookingRoom(tx, dto.roomId);
 
           const now = this.clock.now();
-          assertRoomEquipment(room.equipment);
           const { startsAt, endsAt } = bookingInterval(dto.startsAt, room.type, now);
           const weekly = await quotaWeekBookings(tx, actor.id, now);
           assertQuota(weekly, room.type, startsAt);
@@ -285,7 +283,6 @@ export class BookingsService {
       (tx) => this.readAvailability(tx, roomId, date, studentId, now),
       { isolationLevel: "RepeatableRead" },
     );
-    const ready = equipmentComplete(room.equipment);
     const policy = bookingPolicy(now);
     const limitReason = candidates.length
       ? quotaReason(quotaBookings, room.type, new Date(candidates[0].startsAt))
@@ -295,7 +292,6 @@ export class BookingsService {
       date,
       timezone: CAMPUS_TIMEZONE,
       roomActive: room.active,
-      equipmentComplete: ready,
       durationMinutes: policy.durationMinutes[room.type],
       week: policy.week,
       withinBookingWeek: date >= policy.week.startsOn && date <= policy.week.endsOn,
@@ -306,10 +302,9 @@ export class BookingsService {
           endsAt = new Date(slot.endsAt);
         const places = remainingPlaces(room, roomBookings, startsAt, endsAt);
         const occupied = places === 0;
-        const available = room.active && ready && !occupied;
+        const available = room.active && !occupied;
         let reason: string | null = null;
         if (!room.active) reason = ErrorCode.ROOM_INACTIVE;
-        else if (!ready) reason = ErrorCode.ROOM_SETUP_INCOMPLETE;
         else if (occupied) reason = ErrorCode.SLOT_UNAVAILABLE;
         if (!reason && !studentId) reason = "ADMIN_CANNOT_BOOK";
         if (!reason) reason = limitReason;
@@ -321,7 +316,7 @@ export class BookingsService {
         }
         return {
           ...slot,
-          remainingPlaces: room.active && ready ? places : 0,
+          remainingPlaces: room.active ? places : 0,
           available,
           bookable: reason === null,
           reason,

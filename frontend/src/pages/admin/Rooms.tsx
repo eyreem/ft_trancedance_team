@@ -1,23 +1,19 @@
-import { useNavigate } from 'react-router';
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Select, Table, type TableColumn } from '../../components';
+import { Link } from 'react-router';
+import { Alert, Button, Input, Select } from '../../components';
+import { apiUrl } from '../../api/http';
+import studyImage from '../../assets/rooms/study-room.jpg';
+import meetingImage from '../../assets/rooms/meeting-room.jpg';
+import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import { roomsText } from '../../i18n/admin/rooms';
 import { locales } from '../../i18n/languages';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
-import { downloadCsv, downloadJson } from './adminHelpers';
-import type { AdminRoom } from './adminData';
 import { useAdminData } from './adminApi';
+import type { AdminRoom } from './adminData';
+import { downloadCsv, downloadJson } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Empty from './ui/Empty';
 
-
-export default function Rooms() {
-  const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
-  const onCreate = () => navigate('/admin/rooms/new');
-  const onEdit = (room: AdminRoom) => navigate(`/admin/rooms/${room.id}/edit`);
-  const onFiles = (room: AdminRoom) => navigate(`/admin/rooms/${room.id}/files`);
-  const onAvailability = (room: AdminRoom) => navigate(`/admin/rooms/${room.id}/disable`);
-  const onImport = () => navigate('/admin/importExport');
+export default function Rooms({ language }: PageProps) {
   const text = roomsText[language];
   const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
@@ -36,78 +32,33 @@ export default function Rooms() {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const columns: TableColumn<AdminRoom>[] = [
-    {
-      key: 'name',
-      header: text.name,
-      render: (room) => (
-        <strong>
-          <bdi>{room.name}</bdi>
-        </strong>
-      ),
-    },
-    {
-      key: 'location',
-      header: text.location,
-      render: (room) => room.location,
-    },
-    {
-      key: 'capacity',
-      header: text.capacity,
-      render: (room) => number.format(room.capacity),
-    },
-    {
-      key: 'type',
-      header: text.type,
-      render: (room) => text[room.type],
-    },
-    {
-      key: 'status',
-      header: text.status,
-      render: (room) => (
-        <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
-          {room.active ? text.active : text.disabled}
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      header: text.actions,
-      render: (room) => (
-        <div className="d-flex flex-wrap gap-2">
-          <Button variant="link" onClick={() => onEdit(room)}>
-            {text.edit}
-          </Button>
-          <Button variant="link" onClick={() => onFiles(room)}>
-            {text.files}
-          </Button>
-          <Button variant="link" onClick={() => onAvailability(room)}>
-            {room.active ? text.disableRoom : text.enableRoom}
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const hasFilters = Boolean(query || status || type);
+
+  function clearFilters() {
+    setQuery('');
+    setStatus('');
+    setType('');
+  }
 
   return (
     <AdminLayout
-      activePage="rooms"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="rooms"
       title={text.rooms}
       description={text.roomsDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actions={
-        <Button onClick={onCreate}>
+        <Link className="btn btn-primary" to="/admin/rooms/new">
+          <i className="bi bi-plus-lg" aria-hidden="true" />
           {text.addRoom}
-        </Button>
+        </Link>
       }
     >
-      <Card className="filters-card">
-        <div className="row g-3">
-          <div className="col-12 col-lg-6">
+      <section className="admin-panel is-flush">
+        <div className="admin-filters">
+          <div className="admin-search is-wide">
             <Input
               id="rooms-search"
               type="search"
@@ -117,73 +68,128 @@ export default function Rooms() {
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Select
-              id="rooms-status"
-              label={text.status}
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">{text.allStatuses}</option>
-              <option value="active">{text.active}</option>
-              <option value="disabled">{text.disabled}</option>
-            </Select>
-          </div>
-          <div className="col-12 col-md-6 col-lg-3">
-            <Select
-              id="rooms-type"
-              label={text.type}
-              value={type}
-              onChange={(event) => setType(event.target.value)}
-            >
-              <option value="">{text.allTypes}</option>
-              <option value="study">{text.study}</option>
-              <option value="meeting">{text.meeting}</option>
-            </Select>
-          </div>
+          <Select
+            id="rooms-status"
+            label={text.status}
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="">{text.allStatuses}</option>
+            <option value="active">{text.active}</option>
+            <option value="disabled">{text.disabled}</option>
+          </Select>
+          <Select
+            id="rooms-type"
+            label={text.type}
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+          >
+            <option value="">{text.allTypes}</option>
+            <option value="study">{text.study}</option>
+            <option value="meeting">{text.meeting}</option>
+          </Select>
         </div>
-      </Card>
-      <Card>
-        <Table
-          caption={text.rooms}
-          rows={rows}
-          getRowKey={(room) => room.id}
-          emptyMessage={text.noResults}
-          columns={columns}
-        />
-      </Card>
-      <div className="d-flex flex-wrap gap-2 mt-3">
-        <Button variant="outline-secondary" onClick={onImport}>
-          <i className="bi bi-upload" style={{ fontSize: 14 }} aria-hidden="true" />
-          {text.importRooms}
-        </Button>
-        <Button
-          variant="outline-secondary"
-          disabled={!rows.length}
-          onClick={() =>
-            downloadCsv(
-              'bookit-rooms.csv',
-              ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'],
-              rows.map((room) => [room.id, room.name, room.type, room.capacity, room.location, room.active, JSON.stringify(room.equipment)]),
-            )
-          }
-        >
-          {text.exportCsv}
-        </Button>
-        <Button
-          variant="outline-secondary"
-          disabled={!rows.length}
-          onClick={() => downloadJson('bookit-rooms.json', rows.map((room) => ({
-            id: room.id, name: room.name, type: room.type, capacity: room.capacity,
-            location: room.location, active: room.active, equipment: room.equipment,
-          })))}
-        >
-          {text.exportJson}
-        </Button>
-      </div>
-      <div className="mt-3">
-        <Alert variant="warning">{text.disableHint}</Alert>
-      </div>
+        {rows.length === 0 ? (
+          <Empty icon="door-closed" title={text.noResults} action={hasFilters && (
+            <Button variant="outline-secondary" onClick={clearFilters}>{adminLayoutText[language].clearFilters}</Button>
+          )} />
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table" role="table">
+              <caption className="visually-hidden">{text.rooms}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="is-main">{text.name}</th>
+                  <th role="columnheader" scope="col" className="is-number">{text.capacity}</th>
+                  <th role="columnheader" scope="col">{text.type}</th>
+                  <th role="columnheader" scope="col">{text.status}</th>
+                  <th role="columnheader" scope="col" className="is-actions">{text.actions}</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {rows.map((room) => (
+                  <tr key={room.id} role="row">
+                    <td role="cell" className="is-main" data-label={text.name}>
+                      <div className="admin-person">
+                        <img
+                          className="admin-thumb"
+                          src={room.imageUrl ? apiUrl(room.imageUrl) : room.type === 'study' ? studyImage : meetingImage}
+                          alt=""
+                          width={64}
+                          height={48}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <span>
+                          <Link className="admin-row-link" to={`/admin/rooms/${room.id}/edit`}><bdi>{room.name}</bdi></Link>
+                          <small><bdi>{room.location}</bdi></small>
+                        </span>
+                      </div>
+                    </td>
+                    <td role="cell" className="is-number" data-label={text.capacity}>{number.format(room.capacity)}</td>
+                    <td role="cell" data-label={text.type}>{text[room.type]}</td>
+                    <td role="cell" data-label={text.status}>
+                      <span className={`admin-status is-${room.active ? 'success' : 'neutral'}`}>
+                        {room.active ? text.active : text.disabled}
+                      </span>
+                    </td>
+                    <td role="cell" className="is-actions" data-label={text.actions}>
+                      <div className="admin-row-actions">
+                        <Link className="btn btn-soft" to={`/admin/rooms/${room.id}/edit`}>
+                          <i className="bi bi-pencil" aria-hidden="true" />
+                          {text.edit}
+                        </Link>
+                        <Link className="btn btn-soft" to={`/admin/rooms/${room.id}/files`}>
+                          <i className="bi bi-paperclip" aria-hidden="true" />
+                          {text.files}
+                        </Link>
+                        <Link
+                          className={room.active ? 'btn btn-outline-secondary admin-btn-danger' : 'btn btn-outline-secondary'}
+                          to={`/admin/rooms/${room.id}/disable`}
+                        >
+                          {room.active ? text.disableRoom : text.enableRoom}
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="admin-panel-foot">
+          <Link className="btn btn-outline-secondary" to="/admin/importExport">
+            <i className="bi bi-upload" aria-hidden="true" />
+            {text.importRooms}
+          </Link>
+          <Button
+            variant="outline-secondary"
+            disabled={!rows.length}
+            onClick={() =>
+              downloadCsv(
+                'bookit-rooms.csv',
+                ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'],
+                rows.map((room) => [room.id, room.name, room.type, room.capacity, room.location, room.active, JSON.stringify(room.equipment)]),
+              )
+            }
+          >
+            <i className="bi bi-download" aria-hidden="true" />
+            {text.exportCsv}
+          </Button>
+          <Button
+            variant="outline-secondary"
+            disabled={!rows.length}
+            onClick={() => downloadJson('bookit-rooms.json', rows.map((room) => ({
+              id: room.id, name: room.name, type: room.type, capacity: room.capacity,
+              location: room.location, active: room.active, equipment: room.equipment,
+            })))}
+          >
+            <i className="bi bi-download" aria-hidden="true" />
+            {text.exportJson}
+          </Button>
+        </div>
+      </section>
+      <Alert variant="info">{text.disableHint}</Alert>
     </AdminLayout>
   );
 }

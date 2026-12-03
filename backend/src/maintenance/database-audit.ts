@@ -84,12 +84,6 @@ const rules = [
       GROUP BY "userId", "roomType", ("startsAt" AT TIME ZONE 'Africa/Casablanca')::date
       HAVING count(*) > 1 AND bool_or("policyVersion" >= 2)`,
   },
-  {
-    code: "ROOM_SETUP_INCOMPLETE",
-    description:
-      "Active legacy rooms need verified Wi-Fi and power-socket equipment before accepting new bookings",
-    rows: Prisma.sql`SELECT id FROM "Room" WHERE active AND NOT equipment @> ARRAY['wifi','power']::text[]`,
-  },
 ];
 
 function count(value: string): number {

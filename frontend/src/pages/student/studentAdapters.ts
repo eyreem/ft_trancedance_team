@@ -132,7 +132,6 @@ export function toWeeklyAvailability(value: Availability, clock: string): Weekly
     DAILY_BOOKING_LIMIT: 'dailyLimit',
     WEEKLY_BOOKING_LIMIT: 'weeklyLimit',
     ROOM_INACTIVE: 'roomUnavailable',
-    ROOM_SETUP_INCOMPLETE: 'roomUnavailable',
   };
   return {
     weekStartsAt: value.week.startsAt,

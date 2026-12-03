@@ -8,7 +8,7 @@ import { PrismaService } from "../prisma.service.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
 import { recordAudit } from "../common/audit-log.js";
-import { assertRoomEquipment, equipmentComplete, normalizeEquipment } from "./room-equipment.js";
+import { normalizeEquipment } from "./room-equipment.js";
 import type { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
 import type { RoomQueryDto } from "./room-query.dto.js";
 
@@ -110,7 +110,6 @@ export class RoomsService {
     id?: string,
   ): Promise<RoomMutation> {
     const equipment = normalizeEquipment(dto.equipment ?? []);
-    assertRoomEquipment(equipment);
     const room = await tx.room.create({
       data: {
         id,
@@ -155,7 +154,6 @@ export class RoomsService {
     if (!before) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
     const active = dto.active ?? before.active;
     const equipment = normalizeEquipment(dto.equipment ?? before.equipment);
-    if (active) assertRoomEquipment(equipment);
     const now = this.clock.now();
     if (before.type === "study" && dto.capacity !== undefined && dto.capacity < before.capacity) {
       const reservations = await tx.booking.findMany({
@@ -338,7 +336,6 @@ export class RoomsService {
     return {
       ...room,
       available: room.active,
-      equipmentComplete: equipmentComplete(room.equipment),
     };
   }
 }

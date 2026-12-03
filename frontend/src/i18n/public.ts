@@ -3,127 +3,139 @@ import type { Language as PublicLanguage } from './languages';
 export type { Language as PublicLanguage } from './languages';
 
 type PublicText = {
-  campusSpaces: string;
-  adminDashboard: string;
-  myRooms: string;
-  legalPending: string;
-  signIn: string;
-  requestAccess: string;
-  createAccount: string;
-  privacy: string;
-  terms: string;
+  skipToContent: string;
   homeNavigation: string;
   home: string;
+  stepsTitle: string;
+  spacesNav: string;
+  openMenu: string;
+  closeMenu: string;
+  signIn: string;
+  createAccount: string;
+  adminDashboard: string;
+  myRooms: string;
+  homeEyebrow: string;
   homeTitleLead: string;
   homeTitleAccent: string;
   homeDescription: string;
   exploreSpaces: string;
-  stepsTitle: string;
   steps: { title: string; body: string }[];
-  spacesNav: string;
   spacesTitle: string;
   spaces: { title: string; body: string }[];
   explore: string;
-  language: string;
+  footerBrand: string;
+  legalNavigation: string;
+  privacy: string;
+  terms: string;
+  legalPending: string;
 };
 
 const en: PublicText = {
-  campusSpaces: 'Campus spaces',
-  signIn: 'Sign in',
-  requestAccess: 'Request access',
-  createAccount: 'Create account',
-  privacy: 'Privacy Policy',
-  terms: 'Terms of Service',
+  skipToContent: 'Skip to content',
   homeNavigation: 'Homepage sections',
-  home: 'Home',
-  homeTitleLead: 'Your campus.',
-  homeTitleAccent: 'Your space.',
-  homeDescription: 'Find, reserve, and manage campus spaces for your next study session, meeting, or group project.',
-  exploreSpaces: 'Explore spaces',
-  stepsTitle: 'How it works',
+  home: 'Start',
+  stepsTitle: 'Getting started',
+  spacesNav: 'Rooms',
+  openMenu: 'Open menu',
+  closeMenu: 'Close menu',
+  signIn: 'Log in',
+  createAccount: 'Join BookIt',
+  adminDashboard: 'Admin dashboard',
+  myRooms: 'My rooms',
+  homeEyebrow: 'Room to think',
+  homeTitleLead: 'Find your focus.',
+  homeTitleAccent: 'Make it happen.',
+  homeDescription: 'Book a campus room for focused study, shared ideas, and everything you’re working toward.',
+  exploreSpaces: 'Browse rooms',
   steps: [
-    { title: 'Create an account', body: 'Sign up and wait for the campus team to approve your account.' },
-    { title: 'Discover spaces', body: 'Browse campus rooms and find one that fits your needs.' },
-    { title: 'Reserve a time', body: 'Choose an available time slot and confirm your booking.' },
-    { title: 'Manage bookings', body: 'View your reservations and cancel if your plans change.' },
+    { title: 'Set up your access', body: 'Send your details. The campus team will review your access request.' },
+    { title: 'Choose your room', body: 'Find a campus room that suits the way you want to work.' },
+    { title: 'Make time for it', body: 'Pick an open time, then make the room yours with a booking.' },
+    { title: 'Keep plans in sync', body: 'Check your upcoming bookings or cancel when plans change.' },
   ],
-  spacesNav: 'Spaces',
-  spacesTitle: 'Spaces for every kind of work',
+  spacesTitle: 'A place for what’s next',
   spaces: [
-    { title: 'Meeting rooms', body: 'A quiet space for team meetings and presentations.' },
-    { title: 'Study rooms', body: 'Focused spaces for individual or small-group study.' },
+    { title: 'Room to collaborate', body: 'Bring your team together for discussions and presentations.' },
+    { title: 'Room to concentrate', body: 'Settle into focused work, on your own or with a small group.' },
   ],
-  explore: 'Explore',
-  language: 'Language',
-  adminDashboard: "Admin dashboard",
-  myRooms: "My rooms",
-  legalPending: "The team has yet to publish the approved text for this page.",
+  explore: 'View rooms',
+  footerBrand: 'BookIt · Campus rooms',
+  legalNavigation: 'Legal information',
+  privacy: 'Privacy notice',
+  terms: 'Terms of use',
+  legalPending: 'The team has yet to publish the approved text for this page.',
 };
 
 const fr: PublicText = {
-  campusSpaces: 'Espaces du campus',
-  signIn: 'Se connecter',
-  requestAccess: 'Demander un accès',
-  createAccount: 'Créer un compte',
-  privacy: 'Politique de confidentialité',
-  terms: "Conditions d'utilisation",
+  skipToContent: 'Aller au contenu',
   homeNavigation: 'Sections de la page d’accueil',
   home: 'Accueil',
-  homeTitleLead: 'Votre campus.',
-  homeTitleAccent: 'Votre espace.',
-  homeDescription: 'Trouvez et réservez une salle sur le campus pour étudier, vous réunir ou travailler en groupe. Gérez vos réservations au même endroit.',
-  exploreSpaces: 'Explorer les espaces',
-  stepsTitle: 'Comment ça marche',
+  stepsTitle: 'Pour commencer',
+  spacesNav: 'Salles',
+  openMenu: 'Ouvrir le menu',
+  closeMenu: 'Fermer le menu',
+  signIn: 'Se connecter',
+  createAccount: 'Rejoindre BookIt',
+  adminDashboard: 'Tableau de bord administrateur',
+  myRooms: 'Mes salles',
+  homeEyebrow: 'De la place pour réfléchir',
+  homeTitleLead: 'Concentrez-vous.',
+  homeTitleAccent: 'Passez à l’action.',
+  homeDescription: 'Réservez une salle du campus pour étudier au calme, partager vos idées et avancer vers vos objectifs.',
+  exploreSpaces: 'Voir les salles',
   steps: [
-    { title: 'Créez un compte', body: 'Inscrivez-vous et attendez l’approbation de l’équipe du campus.' },
-    { title: 'Découvrez les espaces', body: 'Parcourez les salles du campus et trouvez celle qui vous convient.' },
-    { title: 'Réservez un créneau', body: 'Choisissez un créneau disponible et confirmez votre réservation.' },
-    { title: 'Gérez vos réservations', body: 'Consultez vos réservations et annulez-les si vos plans changent.' },
+    { title: 'Demandez votre accès', body: 'Envoyez vos informations. L’équipe du campus examinera votre demande.' },
+    { title: 'Choisissez votre salle', body: 'Trouvez une salle du campus adaptée à votre façon de travailler.' },
+    { title: 'Réservez votre créneau', body: 'Choisissez un horaire libre, puis réservez la salle.' },
+    { title: 'Gardez le fil', body: 'Consultez vos prochaines réservations ou annulez-les si vos plans changent.' },
   ],
-  spacesNav: 'Espaces',
-  spacesTitle: 'Des espaces pour chaque façon de travailler',
+  spacesTitle: 'Un espace pour la suite',
   spaces: [
-    { title: 'Salles de réunion', body: 'Un espace calme pour les réunions d’équipe et les présentations.' },
-    { title: 'Salles d’étude', body: 'Des espaces pour étudier seul ou en petit groupe.' },
+    { title: 'Pour collaborer', body: 'Réunissez votre équipe pour échanger et présenter vos idées.' },
+    { title: 'Pour vous concentrer', body: 'Travaillez au calme, seul ou en petit groupe.' },
   ],
-  explore: 'Explorer',
-  language: 'Langue',
-  adminDashboard: "Tableau de bord administrateur",
-  myRooms: "Mes salles",
-  legalPending: "L’équipe doit encore publier le texte approuvé pour cette page.",
+  explore: 'Voir les salles',
+  footerBrand: 'BookIt · Salles du campus',
+  legalNavigation: 'Informations légales',
+  privacy: 'Avis de confidentialité',
+  terms: 'Conditions d’utilisation',
+  legalPending: 'L’équipe doit encore publier le texte approuvé pour cette page.',
 };
 
 const ar: PublicText = {
-  campusSpaces: 'فضاءات الحرم',
-  signIn: 'تسجيل الدخول',
-  requestAccess: 'طلب الوصول',
-  createAccount: 'إنشاء حساب',
-  privacy: 'سياسة الخصوصية',
-  terms: 'شروط الاستخدام',
+  skipToContent: 'انتقل إلى المحتوى',
   homeNavigation: 'أقسام الصفحة الرئيسية',
-  home: 'الرئيسية',
-  homeTitleLead: 'حرمك.',
-  homeTitleAccent: 'مساحتك.',
-  homeDescription: 'اعثر على قاعات في الحرم واحجزها للدراسة أو الاجتماعات أو المشاريع الجماعية، وأدر حجوزاتك من مكان واحد.',
-  exploreSpaces: 'استكشف المساحات',
-  stepsTitle: 'كيف يعمل',
+  home: 'البداية',
+  stepsTitle: 'خطوات البدء',
+  spacesNav: 'القاعات',
+  openMenu: 'فتح القائمة',
+  closeMenu: 'إغلاق القائمة',
+  signIn: 'تسجيل الدخول',
+  createAccount: 'انضم إلى BookIt',
+  adminDashboard: 'لوحة تحكم المسؤول',
+  myRooms: 'قاعاتي',
+  homeEyebrow: 'مساحة للتفكير',
+  homeTitleLead: 'جِد تركيزك.',
+  homeTitleAccent: 'وحقّق هدفك.',
+  homeDescription: 'احجز قاعة في الحرم للدراسة بتركيز وتبادل الأفكار والعمل على كل ما تسعى إليه.',
+  exploreSpaces: 'تصفّح القاعات',
   steps: [
-    { title: 'أنشئ حسابًا', body: 'سجّل وانتظر موافقة فريق الحرم على حسابك.' },
-    { title: 'اكتشف المساحات', body: 'تصفّح قاعات الحرم واعثر على القاعة التي تناسب احتياجاتك.' },
-    { title: 'احجز موعدًا', body: 'اختر فترة متاحة وأكّد حجزك.' },
-    { title: 'أدر حجوزاتك', body: 'اطّلع على حجوزاتك وألغها إذا تغيّرت خططك.' },
+    { title: 'اطلب الوصول', body: 'أرسل بياناتك، وسيراجع فريق الحرم طلبك.' },
+    { title: 'اختر قاعتك', body: 'اعثر على قاعة في الحرم تناسب طريقة عملك.' },
+    { title: 'خصّص وقتاً لها', body: 'اختر موعداً متاحاً، ثم احجز القاعة باسمك.' },
+    { title: 'ابقَ على اطلاع', body: 'راجع حجوزاتك القادمة أو ألغِها إذا تغيّرت خططك.' },
   ],
-  spacesNav: 'المساحات',
-  spacesTitle: 'مساحات لكل أساليب العمل',
+  spacesTitle: 'مكان لخطوتك القادمة',
   spaces: [
-    { title: 'قاعات الاجتماعات', body: 'مساحة هادئة لاجتماعات الفريق والعروض التقديمية.' },
-    { title: 'قاعات الدراسة', body: 'مساحات تساعدك على التركيز عند الدراسة بمفردك أو في مجموعة صغيرة.' },
+    { title: 'مساحة للتعاون', body: 'اجمع فريقك للنقاش والعروض التقديمية.' },
+    { title: 'مساحة للتركيز', body: 'اعمل بتركيز، بمفردك أو مع مجموعة صغيرة.' },
   ],
-  explore: 'استكشف',
-  language: 'اللغة',
-  adminDashboard: "لوحة تحكم المسؤول",
-  myRooms: "قاعاتي",
-  legalPending: "لم ينشر الفريق النص المعتمد لهذه الصفحة بعد.",
+  explore: 'تصفّح القاعات',
+  footerBrand: 'BookIt · قاعات الحرم',
+  legalNavigation: 'معلومات قانونية',
+  privacy: 'إشعار الخصوصية',
+  terms: 'أحكام الاستخدام',
+  legalPending: 'لم ينشر الفريق النص المعتمد لهذه الصفحة بعد.',
 };
 
 export const publicText: Record<PublicLanguage, PublicText> = { en, fr, ar };

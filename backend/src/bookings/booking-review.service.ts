@@ -5,7 +5,6 @@ import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
 import { recordAudit } from "../common/audit-log.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
-import { assertRoomEquipment } from "../rooms/room-equipment.js";
 import { Clock } from "./clock.service.js";
 import { CampusChanges } from "./campus-changes.js";
 import { bookingInterval } from "./booking-time.js";
@@ -181,7 +180,6 @@ export class BookingReviewService implements OnModuleInit, OnModuleDestroy {
     const room = await tx.room.findUnique({ where: { id: request.roomId } });
     if (!room?.active)
       throw new AppException(409, ErrorCode.ROOM_INACTIVE, "This room is not accepting bookings");
-    assertRoomEquipment(room.equipment);
     const now = this.clock.now();
     const interval = bookingInterval(request.startsAt.toISOString(), room.type, now);
     if (room.type !== request.roomType || interval.endsAt.getTime() !== request.endsAt.getTime())

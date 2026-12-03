@@ -70,7 +70,7 @@ describe("M4 read-only database audit", () => {
       roomsScanned: 0,
       bookingsScanned: 0,
     });
-    expect(report.checks).toHaveLength(7);
+    expect(report.checks).toHaveLength(6);
     expect(report.checks.every((check) => check.affectedCount === 0)).toBe(
       true,
     );

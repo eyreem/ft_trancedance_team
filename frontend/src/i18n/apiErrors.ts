@@ -33,7 +33,6 @@ const messages: Record<string, Record<Language, string>> = {
   DAILY_BOOKING_LIMIT: { en: "You already booked this room type on that day.", fr: "Vous avez déjà réservé ce type de salle ce jour-là.", ar: "حجزت هذا النوع من الغرف بالفعل في ذلك اليوم." },
   WEEKLY_BOOKING_LIMIT: { en: "You have used the three weekly bookings for this room type.", fr: "Vous avez utilisé les trois réservations hebdomadaires de ce type.", ar: "استخدمت الحجوزات الأسبوعية الثلاثة لهذا النوع من الغرف." },
   STUDENT_BOOKING_OVERLAP: { en: "You already have a booking during this period.", fr: "Vous avez déjà une réservation pendant cette période.", ar: "لديك حجز آخر خلال هذه الفترة." },
-  ROOM_SETUP_INCOMPLETE: { en: "Verify the room Wi-Fi and power sockets before accepting bookings.", fr: "Vérifiez le Wi-Fi et les prises avant d’accepter des réservations.", ar: "تحقق من توفر Wi-Fi والمقابس الكهربائية قبل قبول الحجوزات." },
   ROOM_TYPE_CONFLICT: { en: "Finish or cancel upcoming bookings before changing the room type.", fr: "Terminez ou annulez les réservations à venir avant de changer le type.", ar: "انتظر انتهاء الحجوزات أو ألغِ المقبلة منها قبل تغيير نوع الغرفة." },
   ROOM_IMPORT_CONFLICT: { en: "Another request created this room. Reload and retry the import.", fr: "Une autre demande a créé cette salle. Rechargez puis réessayez.", ar: "أُنشئت الغرفة في طلب آخر. حدّث القائمة وأعد الاستيراد." },
 };

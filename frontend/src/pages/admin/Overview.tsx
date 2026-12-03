@@ -1,15 +1,16 @@
-import { useNavigate } from 'react-router';
-import { BarChart, Button, Card, EmptyState, StatCard } from '../../components';
+import { Link } from 'react-router';
 import { overviewText } from '../../i18n/admin/overview';
 import { locales } from '../../i18n/languages';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
+import AdminLayout, { type PageProps } from './AdminLayout';
 import { dateKey, campusMidnight as midnight } from './adminHelpers';
 import type { OverviewData } from './adminData';
 import { apiRequest, useAdminData } from './adminApi';
+import Chart from './ui/Chart';
+import Empty from './ui/Empty';
+import Panel from './ui/Panel';
+import Stats from './ui/Stats';
 
 const timezone = 'Africa/Casablanca';
-
 
 type Room = { active: boolean };
 type User = { id: string; name: string; email: string; role: string; status: string };
@@ -75,10 +76,7 @@ async function loadOverview(_path: string, options: RequestInit = {}): Promise<O
   };
 }
 
-export default function Overview() {
-  const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
-  const onReviewRequests = () => navigate('/admin/applications');
+export default function Overview({ language }: PageProps) {
   const text = overviewText[language];
   const api = useAdminData<OverviewData>('analytics/campus', loadOverview);
   const summary = api.data;
@@ -86,18 +84,15 @@ export default function Overview() {
   if (!summary) {
     return (
       <AdminLayout
-        activePage="overview"
         language={language}
-        onLanguageChange={setLanguage}
+        activePage="overview"
         title={text.pageTitle}
         loading={api.loading}
         loadingLabel={text.loading}
         error={api.error}
         errorTitle={text.errorTitle}
         onRetry={api.reload}
-      >
-        {null}
-      </AdminLayout>
+      />
     );
   }
 
@@ -130,26 +125,30 @@ export default function Overview() {
   const metrics = [
     {
       id: 'bookings',
+      to: '/admin/reservations',
       label: text.todayBookings,
-      value: summary.todayBookings,
+      value: number.format(summary.todayBookings),
       hint: text.bookingsHint,
     },
     {
       id: 'rooms',
+      to: '/admin/rooms',
       label: text.activeRooms,
-      value: summary.activeRooms,
+      value: number.format(summary.activeRooms),
       hint: countText(text.inactiveHint, summary.inactiveRooms),
     },
     {
       id: 'students',
+      to: '/admin/users',
       label: text.approvedStudents,
-      value: summary.approvedStudents,
+      value: number.format(summary.approvedStudents),
       hint: text.approvedHint,
     },
     {
       id: 'pending',
+      to: '/admin/applications',
       label: text.pendingRequests,
-      value: summary.pendingApplications,
+      value: number.format(summary.pendingApplications),
       hint: text.pendingHint,
     },
   ];
@@ -168,112 +167,61 @@ export default function Overview() {
   const currentDayIndex = summary.dailyBookings.findIndex(
     (item) => dateKey(item.date) === dateKey(summary.date),
   );
-
-  let bannerMessage = text.noPending;
-  if (summary.pendingApplications > 0) {
-    bannerMessage = countText(text.pendingMessage, summary.pendingApplications);
-  }
+  const waiting = summary.pendingApplications > 0;
 
   return (
-    <AdminLayout
-      activePage="overview"
-      language={language}
-      onLanguageChange={setLanguage}
-      pendingApplications={summary.pendingApplications}
-      title={text.pageTitle}
-      description={description}
-      loadingLabel={text.loading}
-      errorTitle={text.errorTitle}
-      note={
-        <p className="small text-secondary mt-3">
-          <strong>{text.updatedTitle}</strong>
-          {text.updatedDescription}
-        </p>
-      }
-    >
-      <div style={{ marginTop: 22 }}>
-        <Card className="card-dark">
-          <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
-            <div className="d-flex align-items-center gap-3">
-              <i className="bi bi-people" style={{ fontSize: 24 }} aria-hidden="true" />
-              <div>
-                <p className="fw-semibold fs-6 mb-0">{bannerMessage}</p>
-                <small
-                  className="d-block mt-1"
-                  style={{ color: 'var(--color-sidebar-text)', fontSize: 12 }}
-                >
-                  {text.operations}
-                </small>
-              </div>
-            </div>
-            <div>
-              <Button
-                disabled={summary.pendingApplications === 0}
-                onClick={onReviewRequests}
-              >
-                {text.reviewRequests}
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <div className="row g-3 mt-1 overview-metrics">
-        {metrics.map((metric) => (
-          <div className="col-12 col-md-6 col-xl-3" key={metric.id}>
-            <StatCard label={metric.label} value={number.format(metric.value)} hint={metric.hint} />
-          </div>
-        ))}
-      </div>
-
-      <div className="row g-3 mt-1">
-        <div className="col-12 col-lg-7">
-          <Card className="h-100">
-            <BarChart
-              title={text.activity}
-              emptyMessage={text.noActivity}
-              formatValue={(value) => number.format(value)}
-              activeIndex={currentDayIndex < 0 ? undefined : currentDayIndex}
-              items={summary.dailyBookings.map((item) => ({
-                label: day.format(new Date(item.date)),
-                value: item.value,
-              }))}
-            />
-          </Card>
+    <AdminLayout language={language} activePage="overview" title={text.pageTitle} description={description}>
+      <section className={waiting ? 'admin-decision' : 'admin-decision is-clear'}>
+        <span className={waiting ? 'admin-tile is-primary' : 'admin-tile is-success'}>
+          <i className={waiting ? 'bi bi-person-check' : 'bi bi-check-lg'} aria-hidden="true" />
+        </span>
+        <div className="admin-decision-text">
+          <h2>{waiting ? countText(text.pendingMessage, summary.pendingApplications) : text.noPending}</h2>
+          {waiting && <p>{text.operations}</p>}
         </div>
-        <div className="col-12 col-lg-5">
-          <Card className="h-100">
-            <h2 className="h6 fw-semibold mb-2">{text.upcoming}</h2>
-            {summary.sessions.length === 0 ? (
-              <EmptyState title={text.noSessions} description={text.noSessionsHint} />
-            ) : (
-              <ul className="list-unstyled p-0 mb-0">
-                {summary.sessions.map((session, index) => (
-                  <li
-                    key={session.id}
-                    className={`d-flex align-items-start gap-3 py-3 ${index < summary.sessions.length - 1 ? 'border-bottom' : ''}`}
-                  >
-                    <time
-                      className="text-brand fw-semibold flex-shrink-0"
-                      dateTime={session.startsAt}
-                      dir="ltr"
-                    >
-                      {time.format(new Date(session.startsAt))}
-                    </time>
-                    <div>
-                      <h3 className="h6 fw-semibold mb-1">{session.room}</h3>
-                      <p className="small text-secondary mb-0">
-                        <bdi>{session.student || text.apiBooking}</bdi>
-                        {dateKey(session.startsAt) !== dateKey(session.endsAt) &&
-                          ` · ${text.nextDay}`}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </div>
+        {waiting && (
+          <Link className="btn btn-primary" to="/admin/applications">{text.reviewRequests}</Link>
+        )}
+      </section>
+
+      <Stats items={metrics} />
+
+      <div className="admin-split is-stretch">
+        <Panel>
+          <Chart
+            title={text.activity}
+            emptyMessage={text.noActivity}
+            formatValue={(value) => number.format(value)}
+            activeIndex={currentDayIndex < 0 ? undefined : currentDayIndex}
+            items={summary.dailyBookings.map((item) => ({
+              label: day.format(new Date(item.date)),
+              value: item.value,
+            }))}
+          />
+        </Panel>
+        <Panel title={text.upcoming}>
+          {summary.sessions.length === 0 ? (
+            <Empty icon="calendar-event" title={text.noSessions} description={text.noSessionsHint} />
+          ) : (
+            <ol className="admin-timeline" role="list">
+              {summary.sessions.map((session) => (
+                <li key={session.id}>
+                  <time dateTime={session.startsAt}>
+                    <strong dir="ltr">{time.format(new Date(session.startsAt))}</strong>
+                    <span>{shortDate.format(new Date(session.startsAt))}</span>
+                  </time>
+                  <Link to={`/admin/reservations?bookingId=${encodeURIComponent(session.id)}`}>
+                    <strong><bdi>{session.room}</bdi></strong>
+                    <span>
+                      <bdi>{session.student || text.apiBooking}</bdi>
+                      {dateKey(session.startsAt) !== dateKey(session.endsAt) && ` · ${text.nextDay}`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
       </div>
     </AdminLayout>
   );

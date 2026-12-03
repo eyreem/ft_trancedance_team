@@ -1,27 +1,29 @@
-import { useNavigate, useParams } from 'react-router';
 import { useEffect, useState } from 'react';
-import { Button, Card, Checkbox, FileUpload, Input, Select } from '../../components';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Button, Checkbox, Input, Select, Spinner } from '../../components';
 import { apiUrl } from '../../api/http';
+import type { Availability } from '../../api/student';
 import studyImage from '../../assets/rooms/study-room.jpg';
 import meetingImage from '../../assets/rooms/meeting-room.jpg';
+import { roomFilesText } from '../../i18n/admin/roomFiles';
 import { roomFormText } from '../../i18n/admin/roomForm';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout, { type PageProps } from './AdminLayout';
-import type { AdminRoom, RoomInput } from './adminData';
-import { apiRequest, useAdminData } from './adminApi';
-import type { Availability } from '../../api/student';
 import { campusDate, campusMonday, addDays } from '../student/studentAvailability';
+import { apiRequest, useAdminData } from './adminApi';
+import type { AdminRoom, RoomInput } from './adminData';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Dropzone from './ui/Dropzone';
+import Panel from './ui/Panel';
 
 type RoomFormProps = PageProps & {
   room?: AdminRoom;
 };
-const equipmentLabels = {
-  whiteboard: 'whiteboard',
+const equipmentIcons: Record<string, string> = {
+  whiteboard: 'easel',
   wifi: 'wifi',
-  power: 'power',
-  screen: 'screen',
+  power: 'plug',
+  screen: 'display',
   projector: 'projector',
-} as const;
+};
 
 const equipmentAliases: Record<string, string> = {
   'Wi-Fi': 'wifi',
@@ -31,46 +33,38 @@ const equipmentAliases: Record<string, string> = {
   Projector: 'projector',
 };
 
-export default function RoomForm() {
+export default function RoomForm({ language }: PageProps) {
   const { roomId } = useParams();
-  const { language, setLanguage } = useLanguage();
   const api = useAdminData<AdminRoom>(roomId ? `rooms/${roomId}` : '');
   const record = api.data;
   if (roomId && (api.error || !record)) {
     return (
       <AdminLayout
-        activePage="rooms"
         language={language}
-        onLanguageChange={setLanguage}
+        back
+        activePage="rooms"
         title={roomFormText[language].editRoom}
         loading={api.loading && !api.data}
         error={api.loading && !api.data ? undefined : api.error || '404'}
-        onRetry={api.reload}>
-        {null}
-      </AdminLayout>
+        onRetry={api.reload}
+      />
     );
   }
-  return (
-    <RoomFormContent
-      key={roomId ?? 'new'}
-      room={record}
-      language={language}
-      onLanguageChange={setLanguage}
-    />
-  );
+  return <RoomFormContent key={roomId ?? 'new'} room={record} language={language} />;
 }
 
 function RoomFormContent(properties: RoomFormProps) {
-  const {
-    language,
-    onLanguageChange,
-    room,
-  } = properties;
+  const { language, room } = properties;
   const navigate = useNavigate();
   const onBack = () => navigate('/admin/rooms');
-  const onFiles = () => navigate(`/admin/rooms/${room?.id}/files`);
-  const onAvailability = () => navigate(`/admin/rooms/${room?.id}/disable`);
   const text = roomFormText[language];
+  const equipmentLabels: Record<string, string> = {
+    whiteboard: text.whiteboard,
+    wifi: text.wifi,
+    power: text.power,
+    screen: text.screen,
+    projector: text.projector,
+  };
   const [name, setName] = useState(room?.name ?? '');
   const [location, setLocation] = useState(room?.location ?? '');
   const [capacity, setCapacity] = useState(String(room?.capacity ?? 4));
@@ -80,6 +74,7 @@ function RoomFormContent(properties: RoomFormProps) {
   );
   const [newEquipment, setNewEquipment] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   const [actionError, setActionError] = useState('');
   const [savedId, setSavedId] = useState(room?.id);
   const [photo, setPhoto] = useState<File>();
@@ -99,18 +94,16 @@ function RoomFormContent(properties: RoomFormProps) {
   if (photoPreview) image = photoPreview;
 
   const roomCapacity = Number(capacity);
-  const valid =
-    name.trim() &&
-    location.trim() &&
-    Number.isSafeInteger(roomCapacity) &&
-    roomCapacity > 0 &&
-    roomCapacity <= 1000 &&
-    equipment.includes('wifi') &&
-    equipment.includes('power');
   const options = [...new Set([...Object.keys(equipmentLabels), ...equipment])];
+  const capacityValid = Number.isSafeInteger(roomCapacity) && roomCapacity > 0 && roomCapacity <= 1000;
+  const missing = [
+    { id: 'room-name', label: text.name, ok: Boolean(name.trim()) },
+    { id: 'room-location', label: text.location, ok: Boolean(location.trim()) },
+    { id: 'room-capacity', label: `${text.capacity} (1–1000)`, ok: capacityValid },
+  ].filter((field) => !field.ok);
+  const isMissing = (id: string) => showMissing && missing.some((field) => field.id === id);
 
-  function selectPhoto(files: File[]) {
-    const file = files[0];
+  function selectPhoto(file: File | undefined) {
     setPhoto(file);
     setPhotoPreview(file ? URL.createObjectURL(file) : '');
   }
@@ -121,7 +114,12 @@ function RoomFormContent(properties: RoomFormProps) {
   }
 
   async function save() {
-    if (busy || !valid) return;
+    if (busy) return;
+    if (missing.length > 0) {
+      setShowMissing(true);
+      document.getElementById(missing[0].id)?.focus();
+      return;
+    }
     const values: RoomInput = {
       name: name.trim(),
       location: location.trim(),
@@ -145,6 +143,7 @@ function RoomFormContent(properties: RoomFormProps) {
         form.append('file', photo);
         await apiRequest(`rooms/${saved.id}/files`, { method: 'POST', body: form });
       }
+
       onBack();
     } catch (error) {
       let message = text.actionError;
@@ -158,195 +157,201 @@ function RoomFormContent(properties: RoomFormProps) {
 
   return (
     <AdminLayout
-      activePage="rooms"
       language={language}
-      onLanguageChange={onLanguageChange}
+      back
+      activePage="rooms"
       title={room ? `${text.editRoom}: ${room.name}` : text.addRoom}
       description={text.roomsDescription}
       actionError={actionError}
     >
-      <div className="row g-3">
-        <div className="col-12 col-lg-8">
-          <Card>
-            <h2 className="h5 mb-4">{text.roomInformation}</h2>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save();
-              }}
-            >
-              <fieldset disabled={busy} className="d-grid gap-3">
-                <div>
-                  <div className="ratio ratio-16x9 mb-3">
-                    <img src={image} alt={text.photo} className="rounded object-fit-cover" />
-                  </div>
-                  <FileUpload
-                    id="room-photo"
-                    label={text.photo}
-                    accept=".png,.jpg,.jpeg"
-                    maxSizeMB={10}
-                    disabled={busy}
-                    onFilesChange={selectPhoto}
-                    helpText={text.photoHint}
+      <div className="admin-split is-form">
+        <Panel title={text.roomInformation}>
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <fieldset disabled={busy} className="admin-form">
+              <div className="admin-photo">
+                <img src={image} alt={text.photo} />
+                <Dropzone
+                  id="room-photo"
+                  label={text.photo}
+                  accept=".png,.jpg,.jpeg"
+                  maxSizeMB={10}
+                  disabled={busy}
+                  onFileChange={selectPhoto}
+                  helpText={text.photoHint}
+                  errorMessages={{
+                    type: text.photoType,
+                    size: roomFilesText[language].fileTooLarge.replace(
+                      '{size}',
+                      new Intl.NumberFormat(language).format(10),
+                    ),
+                  }}
+                />
+              </div>
+              <div className="admin-fields">
+                <Input
+                  id="room-name"
+                  invalid={isMissing('room-name')}
+                  label={text.name}
+                  required
+                  maxLength={120}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <Select
+                  id="room-type"
+                  label={text.type}
+                  value={type}
+                  onChange={(event) => setType(event.target.value as AdminRoom['type'])}
+                >
+                  <option value="study">{text.study}</option>
+                  <option value="meeting">{text.meeting}</option>
+                </Select>
+                <Input
+                  id="room-location"
+                  invalid={isMissing('room-location')}
+                  label={text.location}
+                  required
+                  maxLength={200}
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                />
+                <Input
+                  id="room-capacity"
+                  invalid={isMissing('room-capacity')}
+                  label={text.capacity}
+                  type="number"
+                  min={1}
+                  max={1000}
+                  step={1}
+                  required
+                  value={capacity}
+                  onChange={(event) => setCapacity(event.target.value)}
+                />
+              </div>
+              <fieldset className="admin-equipment">
+                <legend>{text.equipment}</legend>
+                <div className="admin-chips">
+                  {options.map((item, index) => (
+                    <Checkbox
+                      key={item}
+                      id={`equipment-${index}`}
+                      label={
+                        <>
+                          <i className={`bi bi-${equipmentIcons[item] ?? 'plus-square'}`} aria-hidden="true" />
+                          {equipmentLabels[item] || item}
+                        </>
+                      }
+                      checked={equipment.includes(item)}
+                      onChange={(event) =>
+                        setEquipment(
+                          event.target.checked
+                            ? [...equipment, item]
+                            : equipment.filter((value) => value !== item),
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+                <div className="admin-add">
+                  <Input
+                    id="extra-equipment"
+                    label={text.extraEquipment}
+                    value={newEquipment}
+                    maxLength={50}
+                    onChange={(event) => setNewEquipment(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' || !newEquipment.trim() || equipment.length >= 20) return;
+                      event.preventDefault();
+                      addEquipment();
+                    }}
                   />
-                </div>
-                <div className="row g-3">
-                  <div className="col-sm-6">
-                    <Input
-                      id="room-name"
-                      label={text.name}
-                      required
-                      maxLength={120}
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                    />
-                  </div>
-                  <div className="col-sm-6">
-                    <Select
-                      id="room-type"
-                      label={text.type}
-                      value={type}
-                      onChange={(event) => setType(event.target.value as AdminRoom['type'])}
-                    >
-                      <option value="study">{text.study}</option>
-                      <option value="meeting">{text.meeting}</option>
-                    </Select>
-                  </div>
-                  <div className="col-sm-6">
-                    <Input
-                      id="room-location"
-                      label={text.location}
-                      required
-                      maxLength={200}
-                      value={location}
-                      onChange={(event) => setLocation(event.target.value)}
-                    />
-                  </div>
-                  <div className="col-sm-6">
-                    <Input
-                      id="room-capacity"
-                      label={text.capacity}
-                      type="number"
-                      min={1}
-                      max={1000}
-                      step={1}
-                      required
-                      value={capacity}
-                      onChange={(event) => setCapacity(event.target.value)}
-                    />
-                  </div>
-                </div>
-                <fieldset>
-                  <legend className="fs-6">{text.equipment}</legend>
-                  <p className="small text-secondary">{text.requiredEquipment}</p>
-                  <div className="equipment-options">
-                    {options.map((item, index) => (
-                      <div className="equipment-option" key={item}>
-                        <Checkbox
-                          id={`equipment-${index}`}
-                          label={
-                            item in equipmentLabels
-                              ? text[equipmentLabels[item as keyof typeof equipmentLabels]]
-                              : item
-                          }
-                          checked={equipment.includes(item)}
-                          onChange={(event) =>
-                            setEquipment(
-                              event.target.checked
-                                ? [...equipment, item]
-                                : equipment.filter((value) => value !== item),
-                            )
-                          }
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="d-flex align-items-end gap-2 mt-3">
-                    <Input
-                      id="extra-equipment"
-                      label={text.extraEquipment}
-                      value={newEquipment}
-                      maxLength={50}
-                      onChange={(event) => setNewEquipment(event.target.value)}
-                    />
-                    <Button
-                      variant="outline-secondary"
-                      disabled={!newEquipment.trim() || equipment.length >= 20}
-                      onClick={addEquipment}
-                    >
-                      {text.addEquipment}
-                    </Button>
-                  </div>
-                </fieldset>
-                <div className="d-flex flex-wrap gap-2">
-                  <Button type="submit" loading={busy} disabled={!valid}>
-                    {text.save}
-                  </Button>
-                  <Button variant="outline-secondary" disabled={busy} onClick={onBack}>
-                    {text.cancel}
+                  <Button
+                    variant="outline-secondary"
+                    disabled={!newEquipment.trim() || equipment.length >= 20}
+                    onClick={addEquipment}
+                  >
+                    {text.addEquipment}
                   </Button>
                 </div>
               </fieldset>
-            </form>
-          </Card>
-        </div>
-        <div className="col-12 col-lg-4 d-grid align-content-start gap-3">
-          {room && (
-            <Card>
-              <h2 className="h5">{text.availability}</h2>
-              <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
-                {room.active ? text.active : text.disabled}
-              </span>
-              <p className="small text-secondary mt-2">{text.slotHint}</p>
-              <Input
-                id="availability-date"
-                label={text.date}
-                type="date"
-                value={availabilityDate}
-                min={campusMonday()}
-                max={addDays(campusMonday(), 6)}
-                onChange={(event) => {
-                  if (event.target.value) setAvailabilityDate(event.target.value);
-                }}
-              />
-              {availability.loading && <p role="status">{text.loadingAvailability}</p>}
-              {availability.error && <p className="text-danger">{text.actionError}</p>}
-              {availability.data && (
-                <ul className="list-unstyled small my-3">
-                  {availability.data.slots.length === 0 && <li>{text.noSessions}</li>}
-                  {availability.data.slots.map((slot) => (
-                    <li key={slot.startsAt} className="d-flex justify-content-between gap-2 py-1">
-                      <bdi>
-                        {slot.localStart.slice(11, 16)} – {slot.localEnd.slice(11, 16)}
-                      </bdi>
-                      <span>
-                        {text.placesLeft.replace('{count}', String(slot.remainingPlaces))}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+              {showMissing && missing.length > 0 && (
+                <p className="admin-field-error" role="alert">
+                  {text.missingFields} {missing.map((field) => field.label).join(language === 'ar' ? '، ' : ', ')}
+                </p>
               )}
-              <Button
-                variant="soft"
-                className="w-100"
-                disabled={busy}
-                onClick={onAvailability}
-              >
-                {room.active ? text.disableRoom : text.enableRoom}
-              </Button>
-            </Card>
-          )}
-          <Card>
-            <h2 className="h5">{text.files}</h2>
-            <Button
-              className="w-100"
-              variant="outline-secondary"
-              disabled={!room || busy}
-              onClick={onFiles}
+              <div className="admin-form-actions">
+                <Button type="submit" loading={busy}>{text.save}</Button>
+                <Button variant="outline-secondary" disabled={busy} onClick={onBack}>{text.cancel}</Button>
+              </div>
+            </fieldset>
+          </form>
+        </Panel>
+        <div className="admin-body">
+          {room && (
+            <Panel
+              title={text.availability}
+              action={
+                <span className={`admin-status is-${room.active ? 'success' : 'neutral'}`}>{room.active ? text.active : text.disabled}</span>
+              }
             >
-              {text.manageFiles}
-            </Button>
-          </Card>
+              <div className="admin-stack">
+                <p className="admin-muted">{text.slotHint}</p>
+                <Input
+                  id="availability-date"
+                  label={text.date}
+                  type="date"
+                  value={availabilityDate}
+                  min={campusMonday()}
+                  max={addDays(campusMonday(), 6)}
+                  onChange={(event) => {
+                    if (event.target.value) setAvailabilityDate(event.target.value);
+                  }}
+                />
+                {availability.loading && !availability.data && <Spinner label={text.loadingAvailability} />}
+                {availability.error && <p className="admin-field-error" role="alert">{text.actionError}</p>}
+                {availability.data && availability.data.slots.length === 0 && (
+                  <p className="admin-muted">{text.noSessions}</p>
+                )}
+                {availability.data && availability.data.slots.length > 0 && (
+                  <ul className="admin-slots" role="list">
+                    {availability.data.slots.map((slot) => (
+                      <li key={slot.startsAt}>
+                        <bdi dir="ltr">{slot.localStart.slice(11, 16)} – {slot.localEnd.slice(11, 16)}</bdi>
+                        <span>{text.placesLeft.replace('{count}', String(slot.remainingPlaces))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button
+                  variant="outline-secondary"
+                  className={room.active ? 'admin-btn-danger' : ''}
+                  disabled={busy}
+                  onClick={() => navigate(`/admin/rooms/${room.id}/disable`)}
+                >
+                  {room.active ? text.disableRoom : text.enableRoom}
+                </Button>
+              </div>
+            </Panel>
+          )}
+          <Panel title={text.files}>
+            <div className="admin-stack">
+              <p className="admin-muted">{roomFilesText[language].filesDescription}</p>
+              {room ? (
+                <Link className="btn btn-outline-secondary" to={`/admin/rooms/${room.id}/files`}>
+                  <i className="bi bi-paperclip" aria-hidden="true" />
+                  {text.manageFiles}
+                </Link>
+              ) : (
+                <Button variant="outline-secondary" disabled>{text.manageFiles}</Button>
+              )}
+            </div>
+          </Panel>
         </div>
       </div>
     </AdminLayout>

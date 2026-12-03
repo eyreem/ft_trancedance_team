@@ -1,16 +1,28 @@
-import { useNavigate } from 'react-router';
 import { useState } from 'react';
-import { Button, EmptyState } from '../../components';
+import { useNavigate } from 'react-router';
+import { Button } from '../../components';
 import { notificationsText, notificationTitles } from '../../i18n/admin/notifications';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
-import { formatDate } from './adminHelpers';
+import { locales } from '../../i18n/languages';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminNotification } from './adminData';
+import { dateKey, formatDay, formatTime } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Empty from './ui/Empty';
+import Panel from './ui/Panel';
 
-export default function Notifications() {
+function icon(item: AdminNotification) {
+  const type = item.type ?? '';
+  if (type === 'application.created') return 'person-plus';
+  if (type.startsWith('booking.')) return 'calendar-event';
+  if (type.startsWith('room-file.')) return 'paperclip';
+  if (type.startsWith('room')) return 'door-closed';
+  if (type.startsWith('api-key.')) return 'key';
+  if (type.startsWith('account.') || type.startsWith('user.')) return 'person';
+  return 'bell';
+}
+
+export default function Notifications({ language }: PageProps) {
   const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
   const text = notificationsText[language];
   const api = useAdminData<{ notifications: AdminNotification[] }>('notifications');
   const source = api.data?.notifications ?? [];
@@ -28,6 +40,7 @@ export default function Notifications() {
     setActionError('');
     try {
       await apiRequest(id ? `notifications/${id}/read` : 'notifications/read-all', { method: 'PATCH' });
+
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -43,6 +56,7 @@ export default function Notifications() {
     try {
       await apiRequest(`notifications/${id}`, { method: 'DELETE' });
       api.reload();
+
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -97,100 +111,102 @@ export default function Notifications() {
     }
   }
 
+  /* The list is already newest first, so each campus day is one run of items. */
+  const days: { key: string; items: AdminNotification[] }[] = [];
+  for (const item of visible) {
+    const key = dateKey(item.createdAt);
+    const last = days.at(-1);
+    if (last?.key === key) last.items.push(item);
+    else days.push({ key, items: [item] });
+  }
+  const locked = busy || api.loading;
+  const number = new Intl.NumberFormat(locales[language]);
+
   return (
     <AdminLayout
-      activePage="notifications"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="notifications"
       title={text.notifications}
       description={text.notificationsDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actionError={actionError}
       actions={
         <Button
           variant="outline-secondary"
-          disabled={!unread.length || api.loading}
-          loading={busy}
+          disabled={!unread.length || locked}
           onClick={() => markRead()}
         >
+          <i className="bi bi-check2-all" aria-hidden="true" />
           {text.markAllRead}
         </Button>
       }
     >
-      <div className="filter-tabs">
-        <button
-          type="button"
-          className={filter === 'all' ? 'active' : ''}
-          aria-pressed={filter === 'all'}
-          onClick={() => setFilter('all')}
-        >
+      <div className="admin-segmented" role="group" aria-label={text.notifications}>
+        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
           {text.all}
         </button>
-        <button
-          type="button"
-          className={filter === 'unread' ? 'active' : ''}
-          aria-pressed={filter === 'unread'}
-          onClick={() => setFilter('unread')}
-        >
-          {text.unread} ({new Intl.NumberFormat(language).format(unread.length)})
+        <button type="button" aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>
+          {text.unread}
+          <span className="admin-segmented-count">{number.format(unread.length)}</span>
         </button>
       </div>
-      {visible.length === 0 ? (
-        <EmptyState title={text.noNotifications} />
-      ) : (
-        <div className="d-grid gap-3">
-          {visible.map((item) => (
-            <article
-              key={item.id}
-              className={`notification-item ${!item.isRead ? 'is-unread' : ''}`}
-            >
-              <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-                <div>
-                  <h2 className="h6">
+      {visible.length === 0 && (
+        <Panel>
+          <Empty icon="bell" title={text.noNotifications} />
+        </Panel>
+      )}
+      {days.map((day) => (
+        <section key={day.key} className="admin-day">
+          <h2><time dateTime={day.key}>{formatDay(`${day.key}T12:00:00Z`, language)}</time></h2>
+          <div className="admin-panel is-flush">
+            {day.items.map((item) => (
+              <article key={item.id} className={item.isRead ? 'admin-note' : 'admin-note is-unread'}>
+                <span className="admin-tile"><i className={`bi bi-${icon(item)}`} aria-hidden="true" /></span>
+                <div className="admin-note-text">
+                  <h3>
                     {!item.isRead && <span className="visually-hidden">{text.unread}: </span>}
                     {target(item) ? (
-                      <button
-                        type="button"
-                        className="btn btn-link text-reset fw-semibold p-0"
-                        disabled={busy}
-                        onClick={() => open(item)}
-                      >
+                      <button type="button" className="admin-note-link" disabled={locked} onClick={() => open(item)}>
                         {title(item)}
                       </button>
                     ) : (
                       title(item)
                     )}
-                  </h2>
-                  <p className="small text-secondary mb-1">{description(item)}</p>
-                  <time className="small text-secondary" dateTime={item.createdAt}>
-                    {formatDate(item.createdAt, language)}
-                  </time>
+                  </h3>
+                  <p>{description(item)}</p>
                 </div>
-                <div className="d-flex gap-2">
+                <time dateTime={item.createdAt} dir="ltr">{formatTime(item.createdAt, language)}</time>
+                <div className="admin-note-actions">
                   {!item.isRead && (
-                    <Button
-                      variant="outline-secondary"
-                      disabled={busy}
+                    <button
+                      type="button"
+                      className="admin-icon-button"
+                      title={text.markRead}
+                      aria-label={text.markRead}
+                      disabled={locked}
                       onClick={() => markRead(item.id)}
                     >
-                      {text.markRead}
-                    </Button>
+                      <i className="bi bi-check2" aria-hidden="true" />
+                    </button>
                   )}
-                  <Button
-                    variant="outline-secondary"
-                    disabled={busy}
+                  <button
+                    type="button"
+                    className="admin-icon-button is-danger"
+                    title={text.delete}
+                    aria-label={text.delete}
+                    disabled={locked}
                     onClick={() => remove(item.id)}
                   >
-                    {text.delete}
-                  </Button>
+                    <i className="bi bi-trash3" aria-hidden="true" />
+                  </button>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
     </AdminLayout>
   );
 }

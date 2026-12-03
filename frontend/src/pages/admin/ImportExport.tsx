@@ -1,18 +1,15 @@
-import { useNavigate } from 'react-router';
 import { useState } from 'react';
-import { Alert, Button, Card, FileUpload, Table, type TableColumn } from '../../components';
+import { Link } from 'react-router';
+import { Alert, Button } from '../../components';
 import { importExportText } from '../../assets/importExport';
-import { useLanguage } from '../../i18n/useLanguage';
-import AdminLayout from './AdminLayout';
-import { validateRoomsCsv, type CheckedRoom, downloadCsv } from './adminHelpers';
-import type { AdminRoom, RoomInput } from './adminData';
 import { apiRequest, useAdminData, exportRooms } from './adminApi';
+import type { AdminRoom, RoomInput } from './adminData';
+import { validateRoomsCsv, type CheckedRoom, downloadCsv } from './adminHelpers';
+import AdminLayout, { type PageProps } from './AdminLayout';
+import Dropzone from './ui/Dropzone';
+import Panel from './ui/Panel';
 
-
-export default function ImportExport() {
-  const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
-  const onViewRooms = () => navigate('/admin/rooms');
+export default function ImportExport({ language }: PageProps) {
   const text = importExportText[language];
   const api = useAdminData<AdminRoom[]>('rooms');
   const source = api.data ?? [];
@@ -106,6 +103,32 @@ export default function ImportExport() {
     );
   }
 
+  const steps = [
+    { icon: 'cloud-arrow-up', label: text.uploadCsvStep },
+    { icon: 'list-check', label: text.validateStep },
+    { icon: 'check-lg', label: text.importResult },
+  ];
+  const currentStep = success ? 2 : rows.length > 0 ? 1 : 0;
+  const progress = (
+    <ol className="admin-steps" role="list">
+      {steps.map((step, index) => {
+        const finished = index < currentStep || success;
+        return (
+          <li
+            key={step.label}
+            className={finished ? 'is-done' : index === currentStep ? 'is-current' : undefined}
+            aria-current={index === currentStep ? 'step' : undefined}
+          >
+            <span className="admin-tile">
+              <i className={finished ? 'bi bi-check-lg' : `bi bi-${step.icon}`} aria-hidden="true" />
+            </span>
+            <span>{step.label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
   if (success) {
     let successMessage = text.importedCount;
     if (importedCount === 1) successMessage = text.importedOne;
@@ -115,25 +138,15 @@ export default function ImportExport() {
     );
 
     return (
-      <AdminLayout
-        activePage="importExport"
-        language={language}
-        onLanguageChange={setLanguage}
-        title={text.importComplete}
-        actionError={actionError}
-      >
-        <div className="text-center">
-          <Card>
-            <span className="text-brand d-inline-flex my-3">
-              <i className="bi bi-check-lg" style={{ fontSize: 25 }} aria-hidden="true" />
-            </span>
-            <p className="eyebrow">{text.importComplete}</p>
+      <AdminLayout language={language} activePage="importExport" title={text.importComplete} actionError={actionError}>
+        {progress}
+        <Panel>
+          <div className="admin-empty">
+            <span className="admin-tile is-success"><i className="bi bi-check-lg" aria-hidden="true" /></span>
             <h2>{successMessage}</h2>
-            <p className="small text-secondary">{file?.name}</p>
-            <div className="d-flex justify-content-center flex-wrap gap-2 mt-4">
-              <Button onClick={onViewRooms}>
-                {text.viewRooms}
-              </Button>
+            <p className="admin-empty-text"><bdi>{file?.name}</bdi></p>
+            <div className="admin-form-actions is-centered">
+              <Link className="btn btn-primary" to="/admin/rooms">{text.viewRooms}</Link>
               <Button
                 variant="outline-secondary"
                 onClick={() => {
@@ -145,155 +158,140 @@ export default function ImportExport() {
                 {text.importAnother}
               </Button>
             </div>
-            <div className="d-flex justify-content-center gap-2 mt-4">
-              <Button variant="outline-secondary" onClick={() => exportData('csv')}>
-                {text.exportCsv}
-              </Button>
-              <Button variant="outline-secondary" onClick={() => exportData('json')}>
-                {text.exportJson}
-              </Button>
-            </div>
-          </Card>
-        </div>
+          </div>
+          <div className="admin-panel-foot is-centered">
+            <Button variant="outline-secondary" disabled={busy} onClick={() => exportData('csv')}>
+              <i className="bi bi-download" aria-hidden="true" />
+              {text.exportCsv}
+            </Button>
+            <Button variant="outline-secondary" disabled={busy} onClick={() => exportData('json')}>
+              <i className="bi bi-download" aria-hidden="true" />
+              {text.exportJson}
+            </Button>
+          </div>
+        </Panel>
       </AdminLayout>
     );
   }
 
-  const columns: TableColumn<CheckedRoom>[] = [
-    {
-      key: 'row',
-      header: text.row,
-      render: (row) => row.row,
-    },
-    {
-      key: 'name',
-      header: text.name,
-      render: (row) => row.name,
-    },
-    {
-      key: 'capacity',
-      header: text.capacity,
-      render: (row) => row.capacity,
-    },
-    {
-      key: 'type',
-      header: text.type,
-      render: (row) => row.type,
-    },
-    {
-      key: 'location',
-      header: text.location,
-      render: (row) => row.location,
-    },
-    {
-      key: 'issues',
-      header: text.validation,
-      render: (row) =>
-        row.issues.length ? (
-          <ul className="mb-0">
-            {row.issues.map((issue) => (
-              <li key={issue}>{text[issue]}</li>
-            ))}
-          </ul>
-        ) : (
-          text.valid
-        ),
-    },
-  ];
-
   return (
     <AdminLayout
-      activePage="importExport"
       language={language}
-      onLanguageChange={setLanguage}
+      activePage="importExport"
       title={text.importExport}
       description={text.importDescription}
-      loading={api.loading}
+      loading={api.loading && !api.data}
       error={api.error}
       onRetry={api.reload}
       actionError={actionError}
     >
-      <ol className="d-flex flex-wrap gap-4 list-unstyled p-0 mb-4">
-        <li>1 · {text.uploadCsvStep}</li>
-        <li>2 · {text.validateStep}</li>
-        <li>3 · {text.importResult}</li>
-      </ol>
-      <Card>
-        <FileUpload
-          id="import-file"
-          label={text.uploadCsv}
-          accept=".csv"
-          maxSizeMB={1}
-          disabled={reading || busy}
-          helpText={text.csvHelp}
-          errorMessages={{
-            type: text.invalidFile,
-            size: text.fileTooLarge.replace('{size}', new Intl.NumberFormat(language).format(1)),
-          }}
-          onFilesChange={(files) => {
-            setFile(files[0] ?? null);
-            setRows([]);
-            setError('');
-            setSuccess(false);
-          }}
-        />
-        <div className="d-flex flex-wrap gap-2 mt-3">
-          <Button disabled={!file || busy} loading={reading} onClick={validate}>
-            {text.validate}
-          </Button>
-          <Button
-            variant="outline-secondary"
-            onClick={() =>
-              downloadCsv('bookit-room-template.csv', headers, [
-                ['', 'New study room', 'study', 4, 'Building A', 'true', '["wifi","power"]'],
-              ])
-            }
-          >
-            {text.template}
-          </Button>
+      {progress}
+      <Panel>
+        <div className="admin-form">
+          <Dropzone
+            id="import-file"
+            label={text.uploadCsv}
+            accept=".csv"
+            maxSizeMB={1}
+            disabled={reading || busy}
+            helpText={text.csvHelp}
+            errorMessages={{
+              type: text.invalidFile,
+              size: text.fileTooLarge.replace('{size}', new Intl.NumberFormat(language).format(1)),
+            }}
+            onFileChange={(file) => {
+              setFile(file ?? null);
+              setRows([]);
+              setError('');
+              setSuccess(false);
+            }}
+          />
+          <div className="admin-form-actions">
+            <Button disabled={!file || busy} loading={reading} onClick={validate}>
+              {text.validate}
+            </Button>
+            <Button
+              variant="outline-secondary"
+              onClick={() =>
+                downloadCsv('bookit-room-template.csv', headers, [
+                  ['', 'New study room', 'study', 4, 'Building A', 'true', '["wifi","power"]'],
+                ])
+              }
+            >
+              <i className="bi bi-filetype-csv" aria-hidden="true" />
+              {text.template}
+            </Button>
+          </div>
+          {error && <Alert variant="danger" role="alert">{text[error]}</Alert>}
         </div>
-      </Card>
-      <div className="mt-3">
-        {error && (
-          <Alert variant="danger" role="alert">
-            {text[error]}
-          </Alert>
-        )}
-        {rows.length > 0 && (
-          <Card>
+      </Panel>
+      {rows.length > 0 && (
+        <Panel flush title={text.validation}>
+          <div className="admin-panel-note">
             <Alert variant={valid ? 'success' : 'danger'} role={valid ? 'status' : 'alert'}>
               {valid ? text.importReady : text.importBlocked}
             </Alert>
-            <Table
-              caption={text.validation}
-              rows={rows}
-              getRowKey={(row) => row.row}
-              columns={columns}
-            />
-            <div className="mt-3">
-              <div className="d-flex flex-wrap gap-2">
-                <Button disabled={!valid} loading={busy} onClick={importRooms}>
-                  {text.importRooms}
-                </Button>
-                {!valid && (
-                  <Button variant="outline-secondary" onClick={exportErrors}>
-                    {text.downloadErrors}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Card>
-        )}
-      </div>
-      <div className="mt-3">
-        <Card>
-          <h2 className="h5">{text.exportRooms}</h2>
-          <div className="d-flex flex-wrap gap-2">
+          </div>
+          <div className="admin-table-wrap">
+            <table className="admin-table" role="table">
+              <caption className="visually-hidden">{text.validation}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="is-number">{text.row}</th>
+                  <th role="columnheader" scope="col">{text.name}</th>
+                  <th role="columnheader" scope="col" className="is-number">{text.capacity}</th>
+                  <th role="columnheader" scope="col">{text.type}</th>
+                  <th role="columnheader" scope="col">{text.location}</th>
+                  <th role="columnheader" scope="col">{text.validation}</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {rows.map((row) => (
+                  <tr key={row.row} role="row">
+                    <td role="cell" className="is-number" data-label={text.row}>{row.row}</td>
+                    <td role="cell" data-label={text.name}><strong><bdi>{row.name || '—'}</bdi></strong></td>
+                    <td role="cell" className="is-number" data-label={text.capacity}>{row.capacity || '—'}</td>
+                    <td role="cell" data-label={text.type}>{row.type || '—'}</td>
+                    <td role="cell" data-label={text.location}><bdi>{row.location || '—'}</bdi></td>
+                    <td role="cell" data-label={text.validation}>
+                      {row.issues.length ? (
+                        <ul className="admin-issues" role="list">
+                          {row.issues.map((issue) => (
+                            <li key={issue}>{text[issue]}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="admin-status is-success">{text.valid}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-panel-foot">
+            <Button disabled={!valid} loading={busy} onClick={importRooms}>
+              {text.importRooms}
+            </Button>
+            {!valid && (
+              <Button variant="outline-secondary" onClick={exportErrors}>
+                <i className="bi bi-download" aria-hidden="true" />
+                {text.downloadErrors}
+              </Button>
+            )}
+          </div>
+        </Panel>
+      )}
+      <Panel
+        title={text.exportRooms}
+        action={
+          <div className="admin-form-actions">
             <Button
               variant="outline-secondary"
               disabled={source.length === 0}
               onClick={() => exportData('csv')}
             >
+              <i className="bi bi-download" aria-hidden="true" />
               {text.exportCsv}
             </Button>
             <Button
@@ -301,11 +299,14 @@ export default function ImportExport() {
               disabled={source.length === 0}
               onClick={() => exportData('json')}
             >
+              <i className="bi bi-download" aria-hidden="true" />
               {text.exportJson}
             </Button>
           </div>
-        </Card>
-      </div>
+        }
+      >
+        {null}
+      </Panel>
     </AdminLayout>
   );
 }

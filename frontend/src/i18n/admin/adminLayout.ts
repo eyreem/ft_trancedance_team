@@ -1,5 +1,8 @@
 const en = {
 
+  skipToContent: 'Skip to content',
+  more: 'More',
+  clearFilters: 'Clear filters',
   closeMenu: 'Close menu',
   logout: 'Sign out',
   notFound: 'This record was not found.',
@@ -29,6 +32,9 @@ type AdminLayoutText = typeof en;
 
 const fr: AdminLayoutText = {
 
+  skipToContent: 'Aller au contenu',
+  more: 'Plus',
+  clearFilters: 'Effacer les filtres',
   closeMenu: 'Fermer le menu',
   logout: 'Déconnexion',
   notFound: 'Cet élément est introuvable.',
@@ -56,6 +62,9 @@ const fr: AdminLayoutText = {
 
 const ar: AdminLayoutText = {
 
+  skipToContent: 'انتقل إلى المحتوى',
+  more: 'المزيد',
+  clearFilters: 'مسح عوامل التصفية',
   closeMenu: 'إغلاق القائمة',
   logout: 'تسجيل الخروج',
   notFound: 'هذا العنصر غير موجود.',
