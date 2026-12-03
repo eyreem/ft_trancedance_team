@@ -15,6 +15,7 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -155,5 +156,16 @@ export class RoomsController {
   @ApiNotFoundResponse({ type: ApiErrorDto })
   deactivate(@Param("id") id: string, @CurrentUser() actor: AuthenticatedUser) {
     return this.rooms.update(id, { active: false }, actor.id);
+  }
+
+  @Delete(":id/permanent")
+  @Roles("ADMIN")
+  @ApiOkResponse({ schema: { example: { id: "uuid" } } })
+  @ApiUnauthorizedResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto })
+  remove(@Param("id") id: string, @CurrentUser() actor: AuthenticatedUser) {
+    return this.rooms.remove(id, actor.id);
   }
 }

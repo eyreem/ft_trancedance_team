@@ -17,7 +17,8 @@ export class PrismaService
       // Prisma serializes date parameters in UTC; match that on every connection.
       options: "-c timezone=UTC",
     });
-    super({ adapter });
+    // Internal marker: never returned to clients unless a query selects it.
+    super({ adapter, omit: { room: { deletedAt: true } } });
   }
 
   async onModuleInit(): Promise<void> {

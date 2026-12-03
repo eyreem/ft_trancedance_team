@@ -645,6 +645,9 @@ and list campus bookings.
 timezone, slots, week, durationMinutes, usage }`; each slot includes ISO `startsAt`/`endsAt`, campus timestamps with offsets, `available` (physical room availability), `bookable` (student eligibility), and `reason` (an error code or null). Admins see physical availability and may supply `userId` to inspect an approved student; they cannot book as students. Dates outside the current campus week return no slots.
 - Admin-only `POST /rooms` creates a room; `PATCH /rooms/:id` updates it;
   `DELETE /rooms/:id` deactivates it without deleting booking history.
+- Admin-only `DELETE /rooms/:id/permanent` deletes a room for good and returns
+  `{ "id" }`. API keys cannot use it. It cancels future bookings, notifies the
+  students and erases the room's files. Booking history and reports are kept.
 
 #### Bookings
 
@@ -900,9 +903,9 @@ Room rules:
 - Equipment is optional. Canonical inventory values for Wi-Fi and power sockets are `wifi` and `power`.
   Known display labels such as `Wi-Fi` and `Power sockets` are normalized; other equipment labels are accepted.
 - Missing equipment never blocks saving or booking a room. Migration never invents equipment.
-- Disabling a room with a running confirmed booking returns `409 ROOM_HAS_ACTIVE_BOOKING` with no changes.
-  The admin retries after it ends; there is no automatic scheduled disable.
-- Otherwise disabling cancels future confirmed bookings in the same transaction and notifies affected students.
+- Deleting a room permanently while a confirmed booking is running returns `409 ROOM_HAS_ACTIVE_BOOKING`
+  with no changes. A deleted room returns `404` everywhere and cannot be restored; importing its ID returns `400`.
+- Disabling a room keeps running bookings and cancels future confirmed bookings in the same transaction and notifies affected students.
   Re-enabling never restores cancelled bookings. DELETE, PATCH, PUT and CSV/JSON import share these rules.
 - Room type changes are refused while running/future confirmed bookings exist (`ROOM_TYPE_CONFLICT`).
   Historical bookings keep a type snapshot, so later room edits cannot reclassify old report counts.

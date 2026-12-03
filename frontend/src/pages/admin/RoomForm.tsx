@@ -5,12 +5,14 @@ import { apiUrl } from '../../api/http';
 import type { Availability } from '../../api/student';
 import studyImage from '../../assets/rooms/study-room.jpg';
 import meetingImage from '../../assets/rooms/meeting-room.jpg';
+import { deleteRoomText } from '../../i18n/admin/deleteRoom';
 import { roomFilesText } from '../../i18n/admin/roomFiles';
 import { roomFormText } from '../../i18n/admin/roomForm';
 import { campusDate, campusMonday, addDays } from '../student/studentAvailability';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminRoom, RoomInput } from './adminData';
 import AdminLayout, { type PageProps } from './AdminLayout';
+import DeleteRoomDialog from './DeleteRoomDialog';
 import Dropzone from './ui/Dropzone';
 import Panel from './ui/Panel';
 
@@ -74,6 +76,7 @@ function RoomFormContent(properties: RoomFormProps) {
   );
   const [newEquipment, setNewEquipment] = useState('');
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [showMissing, setShowMissing] = useState(false);
   const [actionError, setActionError] = useState('');
   const [savedId, setSavedId] = useState(room?.id);
@@ -336,6 +339,15 @@ function RoomFormContent(properties: RoomFormProps) {
                 >
                   {room.active ? text.disableRoom : text.enableRoom}
                 </Button>
+                <Button
+                  variant="outline-secondary"
+                  className="admin-btn-danger"
+                  disabled={busy}
+                  onClick={() => setDeleting(true)}
+                >
+                  <i className="bi bi-trash3" aria-hidden="true" />
+                  {deleteRoomText[language].deleteRoom}
+                </Button>
               </div>
             </Panel>
           )}
@@ -354,6 +366,15 @@ function RoomFormContent(properties: RoomFormProps) {
           </Panel>
         </div>
       </div>
+      {room && (
+        <DeleteRoomDialog
+          language={language}
+          room={room}
+          open={deleting}
+          onClose={() => setDeleting(false)}
+          onDeleted={onBack}
+        />
+      )}
     </AdminLayout>
   );
 }

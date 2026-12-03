@@ -49,7 +49,7 @@ export function toStudentNotification(item: ApiNotification): StudentNotificatio
   if (item.type === 'booking.rejected') notification.kind = item.data?.reason === 'request.expired'
     ? 'bookingExpired' : item.data?.reason === 'slot.approved' ? 'bookingUnavailable' : 'bookingRejected';
   if (item.type === 'booking.cancelled') {
-    notification.kind = item.data?.reason === 'room.disabled' ? 'bookingCancelledByRoomClosure'
+    notification.kind = item.data?.reason === 'room.disabled' || item.data?.reason === 'room.deleted' ? 'bookingCancelledByRoomClosure'
       : item.data?.reason === 'student.cancelled_late' ? 'bookingCancelledLate'
       : item.data?.reason === 'student.cancelled' ? 'bookingCancelledByStudent' : 'bookingCancelledByAdmin';
   }

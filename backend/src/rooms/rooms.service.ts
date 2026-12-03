@@ -69,7 +69,7 @@ export class RoomsService {
 
   async list(role: UserRole) {
     const rooms = await this.prisma.room.findMany({
-      where: role === "ADMIN" ? {} : { active: true },
+      where: { deletedAt: null, active: role === "ADMIN" ? undefined : true },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       include: { files: roomPhoto },
     });
@@ -78,7 +78,7 @@ export class RoomsService {
 
   async findVisibleRoom(id: string, role: UserRole) {
     const room = await this.prisma.room.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       include: { files: roomPhoto },
     });
     if (!room || (!room.active && role !== "ADMIN"))
@@ -150,7 +150,7 @@ export class RoomsService {
     actorId?: string,
   ): Promise<RoomMutation> {
     await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${id} FOR UPDATE`;
-    const before = await tx.room.findUnique({ where: { id } });
+    const before = await tx.room.findUnique({ where: { id, deletedAt: null } });
     if (!before) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
     const active = dto.active ?? before.active;
     const equipment = normalizeEquipment(dto.equipment ?? before.equipment);
@@ -180,7 +180,9 @@ export class RoomsService {
         );
     }
     const cancelled =
-      dto.active === false ? await this.cancelForDisabledRoom(tx, before, actorId, now) : [];
+      dto.active === false
+        ? await this.cancelFutureBookings(tx, before, "room.disabled", actorId, now)
+        : [];
     const room = await tx.room.update({
       where: { id },
       data: {
@@ -220,9 +222,72 @@ export class RoomsService {
     return { room, cancelled, recipients };
   }
 
-  private async cancelForDisabledRoom(
+  /**
+   * Deletes a room for good: upcoming bookings are cancelled, its files are erased
+   * and it disappears from the site. Past bookings keep pointing at the hidden row.
+   */
+  async remove(id: string, actorId: string) {
+    const result = await this.prisma.$transaction(
+      async (tx): Promise<RoomMutation> => {
+        // Same lock as booking creation, so no booking can slip in while deleting.
+        await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${id} FOR UPDATE`;
+        const before = await tx.room.findUnique({ where: { id, deletedAt: null } });
+        if (!before) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
+        const now = this.clock.now();
+        const running = await tx.booking.findFirst({
+          where: { roomId: id, status: "confirmed", startsAt: { lte: now }, endsAt: { gt: now } },
+          select: { id: true },
+        });
+        if (running)
+          throw new AppException(
+            409,
+            ErrorCode.ROOM_HAS_ACTIVE_BOOKING,
+            "The room cannot be deleted while a booking is running",
+          );
+        const cancelled = await this.cancelFutureBookings(
+          tx,
+          before,
+          "room.deleted",
+          actorId,
+          now,
+        );
+        const files = await tx.roomFile.deleteMany({ where: { roomId: id } });
+        const room = await tx.room.update({
+          where: { id },
+          data: { active: false, deletedAt: now },
+        });
+        // No targetId: the room page no longer exists.
+        const recipients = await this.notifications.notifyAdmins(
+          tx,
+          "Room deleted",
+          `${room.name} was deleted.`,
+          {
+            type: "room.deleted",
+            targetType: "room",
+            data: { roomName: room.name, cancelledCount: cancelled.length },
+          },
+          actorId,
+        );
+        await recordAudit(tx, {
+          actorId,
+          action: "room.deleted",
+          targetType: "room",
+          targetId: id,
+          before: { ...before },
+          after: { cancelledCount: cancelled.length, deletedFiles: files.count },
+        });
+        return { room, cancelled, recipients };
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
+    this.publish(result);
+    return { id };
+  }
+
+  private async cancelFutureBookings(
     tx: Prisma.TransactionClient,
     room: Room,
+    reason: "room.disabled" | "room.deleted",
     actorId: string | undefined,
     now: Date,
   ) {
@@ -239,7 +304,7 @@ export class RoomsService {
         data: {
           status: "cancelled",
           cancelledAt: now,
-          cancellationReason: "room.disabled",
+          cancellationReason: reason,
           cancelledBy: actorId ?? null,
         },
       });
@@ -248,12 +313,12 @@ export class RoomsService {
           tx,
           booking.userId,
           "Booking cancelled",
-          `Your booking for ${room.name} was cancelled because the room was disabled.`,
+          `Your booking for ${room.name} was cancelled because the room was ${reason === "room.deleted" ? "deleted" : "disabled"}.`,
           {
             type: "booking.cancelled",
             targetType: "booking",
             targetId: booking.id,
-            data: { roomName: room.name, reason: "room.disabled" },
+            data: { roomName: room.name, reason },
           },
         );
       await recordAudit(tx, {
@@ -264,7 +329,7 @@ export class RoomsService {
         after: {
           roomId: room.id,
           status: "cancelled",
-          reason: "room.disabled",
+          reason,
         },
       });
     }
@@ -294,6 +359,7 @@ export class RoomsService {
         "Only administrators can search closed rooms",
       );
     const where: Prisma.RoomWhereInput = {
+      deletedAt: null,
       active: role === "ADMIN" ? query.active : true,
       type: query.type,
       capacity: { gte: query.minCapacity },

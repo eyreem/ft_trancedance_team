@@ -388,7 +388,7 @@ export class BookingsService {
 
   private async lockBookingRoom(tx: Prisma.TransactionClient, roomId: string) {
     await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${roomId} FOR UPDATE`;
-    const room = await tx.room.findUnique({ where: { id: roomId } });
+    const room = await tx.room.findUnique({ where: { id: roomId, deletedAt: null } });
     if (!room) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
     if (!room.active)
       throw new AppException(409, ErrorCode.ROOM_INACTIVE, "This room is not accepting bookings");

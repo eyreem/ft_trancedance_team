@@ -21,6 +21,13 @@ export class AnalyticsService {
         const rooms = await tx.room.findMany({
           where: {
             id: query.roomId,
+            // A deleted room only counts for the periods in which it was used.
+            NOT: {
+              deletedAt: { not: null },
+              bookings: {
+                none: { startsAt: { lt: to }, endsAt: { gt: from } },
+              },
+            },
             ...(query.type
               ? {
                   OR: [

@@ -83,7 +83,7 @@ export class RealtimeGateway
     try {
       const user = await this.session(socket);
       const room = await this.db.room.findFirst({
-        where: { id: roomId, active: user.role === "ADMIN" ? undefined : true },
+        where: { id: roomId, deletedAt: null, active: user.role === "ADMIN" ? undefined : true },
         select: { id: true },
       });
       if (!room || !socket.connected) return { ok: false };

@@ -26,6 +26,7 @@ const messages: Record<string, Record<Language, string>> = {
   VALIDATION_ERROR: { en: 'Check the information you entered and try again.', fr: 'Vérifiez les informations saisies et réessayez.', ar: 'تحقق من المعلومات المدخلة وحاول مجددًا.' },
   SLOT_UNAVAILABLE: { en: 'This slot is no longer available. Choose another time.', fr: 'Ce créneau n’est plus disponible. Choisissez une autre heure.', ar: 'هذه الفترة لم تعد متاحة. اختر وقتًا آخر.' },
   BOOKING_LIMIT_REACHED: { en: 'Your booking limit has been reached.', fr: 'Vous avez atteint votre limite de réservations.', ar: 'بلغت الحد المسموح به للحجوزات.' },
+  ROOM_HAS_ACTIVE_BOOKING: { en: 'A session is running in this room. Wait until it finishes, then delete the room.', fr: 'Une séance est en cours dans cette salle. Attendez sa fin avant de supprimer la salle.', ar: 'توجد جلسة جارية في هذه الغرفة. انتظر نهايتها ثم احذف الغرفة.' },
   ROOM_INACTIVE: { en: 'This room is no longer accepting bookings.', fr: 'Cette salle n’accepte plus de réservations.', ar: 'هذه القاعة لم تعد تقبل الحجوزات.' },
   BOOKING_ALREADY_STARTED: { en: 'This reservation has already started.', fr: 'Cette réservation a déjà commencé.', ar: 'لقد بدأ هذا الحجز بالفعل.' },
   BOOKING_OUTSIDE_WEEK: { en: "Choose a future time in the current campus week.", fr: "Choisissez une heure à venir dans la semaine en cours.", ar: "اختر وقتًا مستقبليًا خلال الأسبوع الحالي للحرم." },

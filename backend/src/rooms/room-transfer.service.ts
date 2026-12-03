@@ -126,8 +126,21 @@ export class RoomTransferService {
           for (const { id, ...data } of prepared) {
             const exists = await tx.room.findUnique({
               where: { id },
-              select: { id: true },
+              select: { deletedAt: true },
             });
+            if (exists?.deletedAt)
+              throw new AppException(
+                400,
+                ErrorCode.VALIDATION_ERROR,
+                "No rooms were imported; a room in this file was deleted",
+                [
+                  {
+                    field: "id",
+                    rule: "deleted",
+                    message: `"${data.name}" was deleted. Remove its ID to import it as a new room`,
+                  },
+                ],
+              );
             result.push(
               exists
                 ? await this.rooms.updateInTransaction(tx, id, data, actorId)
@@ -171,6 +184,7 @@ export class RoomTransferService {
 
   async exportRooms(format: "json" | "csv") {
     const rooms = await this.prisma.room.findMany({
+      where: { deletedAt: null },
       orderBy: [{ name: "asc" }, { id: "asc" }],
     });
     if (format === "json") return JSON.stringify(rooms, null, 2);

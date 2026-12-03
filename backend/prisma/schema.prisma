@@ -86,6 +86,9 @@ model Room {
   equipment String[] @default([])
   active    Boolean  @default(true)
 
+  // Set once when the room is deleted; the row stays for the booking history.
+  deletedAt DateTime? @db.Timestamptz(3)
+
   bookings Booking[]
   files    RoomFile[]
 }

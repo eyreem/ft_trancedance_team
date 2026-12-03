@@ -136,7 +136,10 @@ export class RoomFilesController {
     const room = await this.rooms.findVisibleRoom(roomId, user.role);
     const data = await validatedContent(file);
     const result = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${roomId} FOR UPDATE`;
+      const [open] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "Room" WHERE "id" = ${roomId} AND "deletedAt" IS NULL FOR UPDATE`;
+      if (!open)
+        throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
       const usage = await tx.roomFile.aggregate({
         where: { roomId },
         _count: { _all: true },
