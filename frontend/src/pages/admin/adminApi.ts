@@ -1,3 +1,4 @@
+import type { ApiUser } from '../../api/auth';
 import { useContext } from 'react';
 import { ApiError, request } from '../../api/http';
 import { useApiQuery } from '../../hooks/useApiQuery';
@@ -5,15 +6,7 @@ import { SessionContext } from '../../Session';
 import type { AdminRoom, AdminUser } from './adminData';
 import { downloadFile } from './adminHelpers';
 
-export type ApiUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: 'ADMIN' | 'STUDENT';
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
-  isPrimaryAdmin?: boolean;
-  createdAt: string;
-};
+export type { ApiUser } from '../../api/auth';
 
 export type ApiBooking = {
   id: string;

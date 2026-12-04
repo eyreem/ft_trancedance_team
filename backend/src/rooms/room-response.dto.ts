@@ -22,6 +22,9 @@ export class RoomResponseDto {
   @ApiProperty({ example: true })
   active!: boolean;
 
+  @ApiProperty({ type: [Number], example: [8, 9, 10, 14, 15] })
+  availableHours!: number[];
+
   @ApiPropertyOptional({ type: String, nullable: true, description: "Latest room photo path, or null" })
   imageUrl?: string | null;
 }

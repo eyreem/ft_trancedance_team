@@ -20,6 +20,7 @@ import {
   hourlySlots,
   parseInstant,
   LATE_CANCELLATION_MS,
+  withinRoomHours,
 } from "./booking-time.js";
 import {
   bookingPolicy,
@@ -262,7 +263,8 @@ export class BookingsService {
   ) {
     const room = await this.rooms.findVisibleRoom(roomId, actor.role);
     const now = this.clock.now();
-    const candidates = hourlySlots(date, now, room.type);
+    const candidates = hourlySlots(date, now, room.type).filter((slot) =>
+      withinRoomHours(room, new Date(slot.startsAt), new Date(slot.endsAt)));
     let studentId = actor.role === "STUDENT" ? actor.id : requestedUserId;
     if (actor.role !== "ADMIN" && requestedUserId && requestedUserId !== actor.id) {
       throw new AppException(
@@ -402,6 +404,8 @@ export class BookingsService {
     period: BookingPeriod,
   ) {
     const { startsAt, endsAt } = period;
+    if (!withinRoomHours(room, startsAt, endsAt))
+      throw new AppException(409, ErrorCode.ROOM_CLOSED, "This booking is outside the room opening hours");
     const personalOverlap = await tx.booking.findFirst({
       where: {
         userId,

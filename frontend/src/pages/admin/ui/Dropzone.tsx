@@ -53,7 +53,7 @@ export default function Dropzone(properties: DropzoneProps) {
           aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
           onChange={handleChange}
         />
-        <span className="admin-tile">
+        <span className="bookit-tile">
           <i className={fileName ? 'bi bi-file-earmark-check' : 'bi bi-cloud-arrow-up'} aria-hidden="true" />
         </span>
         <div className="admin-drop-text">
@@ -63,7 +63,7 @@ export default function Dropzone(properties: DropzoneProps) {
         </div>
       </div>
       {error && (
-        <p id={`${id}-error`} className="admin-field-error" role="alert">
+        <p id={`${id}-error`} className="bookit-field-error" role="alert">
           {error}
         </p>
       )}

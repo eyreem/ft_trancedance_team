@@ -121,7 +121,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                 <h1>{room.name[language]}</h1>
                 <p>{room.location[language]}</p>
               </div>
-              <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
+              <span className={`badge bookit-status text-bg-${room.active ? 'success' : 'secondary'}`}>
                 {room.active ? text.active : text.unavailable}
               </span>
             </header>

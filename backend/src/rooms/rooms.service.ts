@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma, type Room, type UserRole } from "@prisma/client";
 import { CampusChanges } from "../bookings/campus-changes.js";
 import { Clock } from "../bookings/clock.service.js";
+import { withinRoomHours } from "../bookings/booking-time.js";
 import { maximumOccupancy } from "../bookings/booking-policy.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { PrismaService } from "../prisma.service.js";
@@ -118,6 +119,7 @@ export class RoomsService {
         capacity: dto.capacity,
         location: dto.location,
         active: dto.active,
+        availableHours: dto.availableHours,
         equipment,
       },
     });
@@ -155,6 +157,16 @@ export class RoomsService {
     const active = dto.active ?? before.active;
     const equipment = normalizeEquipment(dto.equipment ?? before.equipment);
     const now = this.clock.now();
+    const availableHours = dto.availableHours;
+    if (availableHours !== undefined) {
+      const bookings = await tx.booking.findMany({
+        where: { roomId: id, status: { in: ["pending", "confirmed"] }, endsAt: { gt: now } },
+        select: { startsAt: true, endsAt: true },
+      });
+      if (bookings.some((booking) => !withinRoomHours({ availableHours }, booking.startsAt, booking.endsAt)))
+        throw new AppException(409, ErrorCode.ROOM_HOURS_CONFLICT,
+          "Finish or cancel reservations outside the selected hours before changing them");
+    }
     if (before.type === "study" && dto.capacity !== undefined && dto.capacity < before.capacity) {
       const reservations = await tx.booking.findMany({
         where: { roomId: id, status: "confirmed", endsAt: { gt: now } },
@@ -191,6 +203,7 @@ export class RoomsService {
         capacity: dto.capacity,
         location: dto.location,
         active: dto.active,
+        availableHours: dto.availableHours,
         equipment,
       },
     });

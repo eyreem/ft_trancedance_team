@@ -153,7 +153,9 @@ export type CheckedRoom = {
 export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
   const columns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'];
-  if (!header || header.length !== columns.length || !columns.every((column) => header.includes(column))) throw new Error('invalidCsv');
+  const optional = ['availableHours'];
+  if (!header || new Set(header).size !== header.length || !columns.every((column) => header.includes(column)) ||
+    header.some((column) => !columns.includes(column) && !optional.includes(column))) throw new Error('invalidCsv');
   if (!rows.length) throw new Error('invalidCsv');
   if (rows.length > 500) throw new Error('csvLimit');
   const ids = new Set<string>();
@@ -174,10 +176,20 @@ export function validateRoomsCsv(input: string): CheckedRoom[] {
       if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) issues.push('invalidCsv');
       else equipment = value;
     } catch { issues.push('invalidCsv'); }
+    let availableHours: number[] | undefined;
+    if (header.includes('availableHours')) {
+      try {
+        const value: unknown = JSON.parse(read('availableHours'));
+        if (!Array.isArray(value) || value.some((hour) => !Number.isInteger(hour) || hour < 0 || hour > 23) ||
+          new Set(value).size !== value.length) issues.push('invalidCsv');
+        else availableHours = value;
+      } catch { issues.push('invalidCsv'); }
+    }
     const result: CheckedRoom = { row: index + 2, name, capacity, type, location, issues: [...new Set(issues)] };
     if (!issues.length) result.value = {
       ...(id ? { id } : {}), name, location, capacity: Number(capacity),
       type: type as RoomInput['type'], active: active === 'true', equipment,
+      ...(availableHours !== undefined ? { availableHours } : {}),
     };
     return result;
   });

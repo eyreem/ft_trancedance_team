@@ -2,6 +2,8 @@ import { ApiError } from '../api/http';
 import type { Language } from './languages';
 
 const messages: Record<string, Record<Language, string>> = {
+  ROOM_HOURS_CONFLICT: { en: 'Existing reservations fall outside the selected hours. Finish or cancel them first.', fr: 'Des réservations existantes dépassent ces horaires. Attendez leur fin ou annulez-les.', ar: 'توجد حجوزات خارج التوقيت الجديد. انتظر نهايتها أو ألغها أولاً.' },
+  ROOM_CLOSED: { en: 'This hour is not enabled for this room.', fr: 'Ce créneau est en dehors des horaires d’ouverture de la salle.', ar: 'هذا الموعد خارج ساعات فتح الغرفة.' },
   STUDY_SESSION_REQUIRED: {"en": "Choose 08:00–12:00, 12:00–16:00 or 16:00–20:00 for study.", "fr": "Choisissez 08:00–12:00, 12:00–16:00 ou 16:00–20:00 pour étudier.", "ar": "اختر حصة الدراسة: 08:00–12:00 أو 12:00–16:00 أو 16:00–20:00."},
   BOOKING_DAY_BLOCKED: {"en": "Late cancellation prevents new bookings on that campus day. Choose another day.", "fr": "Une annulation tardive bloque les réservations ce jour-là. Choisissez un autre jour.", "ar": "الإلغاء المتأخر يمنع الحجوزات الجديدة في ذلك اليوم. اختر يوماً آخر."},
   ROOM_CAPACITY_CONFLICT: {"en": "Capacity cannot be lower than the number of confirmed students sharing a session.", "fr": "La capacité ne peut pas être inférieure au nombre d’étudiants confirmés dans une séance.", "ar": "لا يمكن تقليل السعة إلى أقل من عدد الطلبة المؤكدين في نفس الحصة."},

@@ -5,11 +5,11 @@ import { useAdminData, getAllBookings, toAdminUser, type ApiUser, type ApiBookin
 import type { AdminUser } from './adminData';
 import { useNow } from './adminHelpers';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import Chart from './ui/Chart';
-import Empty from './ui/Empty';
-import Meter from './ui/Meter';
-import Panel from './ui/Panel';
-import Stats from './ui/Stats';
+import BarChart from '../../components/BarChart';
+import EmptyState from '../../components/EmptyState';
+import ProgressBar from '../../components/ProgressBar';
+import Card from '../../components/Card';
+import StatCard from '../../components/StatCard';
 import When from './ui/When';
 
 type UserActivityProps = PageProps & {
@@ -20,8 +20,8 @@ const statusTones = {
   pending: 'warning',
   rejected: 'danger',
   confirmed: 'success',
-  cancelled: 'neutral',
-  completed: 'neutral',
+  cancelled: 'secondary',
+  completed: 'secondary',
 } as const;
 
 export default function UserActivity({ language }: PageProps) {
@@ -104,51 +104,49 @@ function UserActivityContent(properties: UserActivityProps) {
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
     >
-      <Stats
-        items={[
-          { id: 'completed', label: text.completedSessions, value: number.format(completed.length), hint: text.last30Days },
-          { id: 'cancellations', label: text.cancellationRate, value: percent.format(cancellationRate), hint: text.currentWeek },
-          { id: 'upcoming', label: text.upcomingCount, value: number.format(upcoming) },
-        ]}
-      />
+      <div className="admin-stats has-3">
+        <StatCard label={text.completedSessions} value={number.format(completed.length)} hint={text.last30Days} />
+        <StatCard label={text.cancellationRate} value={percent.format(cancellationRate)} hint={text.currentWeek} />
+        <StatCard label={text.upcomingCount} value={number.format(upcoming)} />
+      </div>
       {bookings.length === 0 ? (
-        <Panel>
-          <Empty icon="activity" title={text.noActivity} />
-        </Panel>
+        <Card>
+          <EmptyState icon="activity" title={text.noActivity} />
+        </Card>
       ) : (
         <>
           <div className="admin-split is-stretch">
-            <Panel>
-              <Chart
+            <Card>
+              <BarChart
                 title={text.weeklyPattern}
                 items={weeks}
                 activeIndex={3}
                 formatValue={(value) => number.format(value)}
               />
-            </Panel>
-            <Panel title={text.preferredRoomType}>
+            </Card>
+            <Card title={text.preferredRoomType}>
               {used.length === 0 ? (
-                <Empty icon="door-closed" title={text.noActivity} />
+                <EmptyState icon="door-closed" title={text.noActivity} />
               ) : (
-                <div className="admin-meters">
+                <div className="bookit-meters">
                   {preferred.map((item) => (
-                    <Meter
+                    <ProgressBar
                       key={item.label}
                       label={item.label}
-                      value={item.value / used.length}
+                      value={item.value / used.length * 100}
                       text={percent.format(item.value / used.length)}
                     />
                   ))}
                 </div>
               )}
-            </Panel>
+            </Card>
           </div>
-          <Panel flush title={text.recentActivity}>
+          <Card flush title={text.recentActivity}>
             {sortedBookings.length === 0 ? (
-              <Empty icon="search" title={text.noActivity} />
+              <EmptyState icon="search" title={text.noActivity} />
             ) : (
-              <div className="admin-table-wrap">
-                <table className="admin-table" role="table">
+              <div className="bookit-table-wrap">
+                <table className="bookit-table" role="table">
                   <caption className="visually-hidden">{text.recentActivity}</caption>
                   <thead role="rowgroup">
                     <tr role="row">
@@ -165,7 +163,7 @@ function UserActivityContent(properties: UserActivityProps) {
                         <tr key={booking.id} role="row">
                           <td role="cell" className="is-main" data-label={text.room}><strong><bdi>{booking.room.name}</bdi></strong></td>
                           <td role="cell" data-label={text.start}><When start={booking.startsAt} end={booking.endsAt} language={language} /></td>
-                          <td role="cell" data-label={text.status}><span className={`admin-status is-${statusTones[state]}`}>{text[state]}</span></td>
+                          <td role="cell" data-label={text.status}><span className={`badge bookit-status text-bg-${statusTones[state]}`}>{text[state]}</span></td>
                         </tr>
                       );
                     })}
@@ -173,7 +171,7 @@ function UserActivityContent(properties: UserActivityProps) {
                 </table>
               </div>
             )}
-          </Panel>
+          </Card>
         </>
       )}
     </AdminLayout>

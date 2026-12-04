@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../i18n/apiErrors';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Button, ProgressBar } from '../../components';
@@ -5,10 +6,10 @@ import { roomFilesText } from '../../i18n/admin/roomFiles';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminRoom, RoomFile } from './adminData';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import Dialog from './ui/Dialog';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import Dropzone from './ui/Dropzone';
-import Empty from './ui/Empty';
-import Panel from './ui/Panel';
+import EmptyState from '../../components/EmptyState';
+import Card from '../../components/Card';
 
 type RoomFilesProps = PageProps & {
   room: AdminRoom;
@@ -107,7 +108,7 @@ function RoomFilesContent(properties: RoomFilesProps) {
       description={text.filesDescription}
       actionError={actionError}
     >
-      <Panel>
+      <Card>
         <div className="admin-form">
           <Dropzone
             key={inputKey}
@@ -139,13 +140,13 @@ function RoomFilesContent(properties: RoomFilesProps) {
             )}
           </div>
         </div>
-      </Panel>
-      <Panel flush>
+      </Card>
+      <Card flush>
         {rows.length === 0 ? (
-          <Empty icon="folder2-open" title={text.noFiles} />
+          <EmptyState icon="folder2-open" title={text.noFiles} />
         ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table" role="table">
+          <div className="bookit-table-wrap">
+            <table className="bookit-table" role="table">
               <caption className="visually-hidden">{text.files}</caption>
               <thead role="rowgroup">
                 <tr role="row">
@@ -160,7 +161,7 @@ function RoomFilesContent(properties: RoomFilesProps) {
                   <tr key={file.id} role="row">
                     <td role="cell" className="is-main" data-label={text.fileName}>
                       <div className="admin-person">
-                        <span className="admin-tile">
+                        <span className="bookit-tile">
                           <i
                             className={file.type.startsWith('image/') ? 'bi bi-image' : 'bi bi-file-earmark-pdf'}
                             aria-hidden="true"
@@ -183,8 +184,7 @@ function RoomFilesContent(properties: RoomFilesProps) {
                           {text.previewFile}
                         </a>
                         <Button
-                          variant="outline-secondary"
-                          className="admin-btn-danger"
+                          variant="outline-danger"
                           disabled={busy}
                           onClick={() => setDeleting(file)}
                         >
@@ -199,21 +199,20 @@ function RoomFilesContent(properties: RoomFilesProps) {
             </table>
           </div>
         )}
-      </Panel>
-      <Dialog
-        language={language}
+      </Card>
+      <ConfirmDialog
         open={deleting !== null}
         title={text.delete}
         onCancel={() => setDeleting(null)}
         onConfirm={remove}
         busy={busy}
-        error={actionError}
+        error={apiErrorMessage(actionError, language) || actionError}
         confirmLabel={text.delete}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
         <p><strong><bdi>{deleting?.name}</bdi></strong></p>
-      </Dialog>
+      </ConfirmDialog>
     </AdminLayout>
   );
 }

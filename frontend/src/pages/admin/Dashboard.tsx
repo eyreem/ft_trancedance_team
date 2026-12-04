@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react';
 import { Alert, Button, Input, Select } from '../../components';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
-import { analyticsText } from '../../i18n/admin/analytics';
+import { dashboardText } from '../../i18n/admin/dashboard';
 import { apiErrorMessage } from '../../i18n/apiErrors';
 import { locales } from '../../i18n/languages';
 import { SessionContext } from '../../Session';
@@ -9,13 +9,13 @@ import { useAdminData, type ApiBooking as ReportBooking } from './adminApi';
 import type { AdminRoom } from './adminData';
 import { campusTimezone, campusMidnight, formatDate } from './adminHelpers';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import Chart from './ui/Chart';
-import Empty from './ui/Empty';
-import Meter from './ui/Meter';
+import BarChart from '../../components/BarChart';
+import EmptyState from '../../components/EmptyState';
+import ProgressBar from '../../components/ProgressBar';
 import Pagination from './ui/Pagination';
-import Panel from './ui/Panel';
+import Card from '../../components/Card';
 import Skeleton from './ui/Skeleton';
-import Stats from './ui/Stats';
+import StatCard from '../../components/StatCard';
 
 type CampusReport = {
   from: string;
@@ -32,12 +32,12 @@ type CampusReport = {
 const statusTones = {
   pending: 'warning',
   confirmed: 'success',
-  cancelled: 'neutral',
+  cancelled: 'secondary',
   rejected: 'danger',
 } as const;
 
-export default function Analytics({ language }: PageProps) {
-  const text = analyticsText[language];
+export default function Dashboard({ language }: PageProps) {
+  const text = dashboardText[language];
   const locale = locales[language];
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(locale, {
@@ -117,9 +117,9 @@ export default function Analytics({ language }: PageProps) {
   return (
     <AdminLayout
       language={language}
-      activePage="analytics"
-      title={text.analytics}
-      description={text.analyticsDescription}
+      activePage="dashboard"
+      title={text.title}
+      description={text.description}
       actionError={report ? failure : undefined}
       actions={
         <Button variant="outline-secondary" onClick={refresh}>
@@ -128,10 +128,10 @@ export default function Analytics({ language }: PageProps) {
         </Button>
       }
     >
-      <Panel flush>
+      <Card flush>
         <div className="admin-filters">
           <Input
-            id="analytics-start"
+            id="dashboard-start"
             label={`${text.date} · ${text.from}`}
             type="date"
             value={range.start}
@@ -146,7 +146,7 @@ export default function Analytics({ language }: PageProps) {
             }}
           />
           <Input
-            id="analytics-end"
+            id="dashboard-end"
             label={`${text.date} · ${text.to}`}
             type="date"
             value={range.end}
@@ -162,7 +162,7 @@ export default function Analytics({ language }: PageProps) {
             }}
           />
           <Select
-            id="analytics-type"
+            id="dashboard-type"
             label={text.type}
             value={type}
             onChange={(event) => {
@@ -177,7 +177,7 @@ export default function Analytics({ language }: PageProps) {
             <option value="meeting">{text.meeting}</option>
           </Select>
           <Select
-            id="analytics-room"
+            id="dashboard-room"
             label={text.room}
             value={roomId}
             onChange={(event) => {
@@ -196,33 +196,19 @@ export default function Analytics({ language }: PageProps) {
               ))}
           </Select>
         </div>
-        <div className="admin-panel-foot">
-          {!range.start && !range.end && <p className="admin-muted">{text.defaultRangeHint}</p>}
-          <Button
-            variant="outline-secondary"
-            disabled={invalidRange || !report}
-            onClick={() => exportReport('csv')}
-          >
-            <i className="bi bi-download" aria-hidden="true" />
-            {text.exportCsv}
-          </Button>
-          <Button
-            variant="outline-secondary"
-            disabled={invalidRange || !report}
-            onClick={() => exportReport('json')}
-          >
-            <i className="bi bi-download" aria-hidden="true" />
-            {text.exportJson}
-          </Button>
-        </div>
-      </Panel>
+        {!range.start && !range.end && (
+          <div className="admin-card-footer">
+            <p className="admin-muted">{text.defaultRangeHint}</p>
+          </div>
+        )}
+      </Card>
 
       {!connected && !failure && <p className="admin-live" role="status">{text.reconnecting}</p>}
 
       {!report && reportApi.loading && <Skeleton label={adminLayoutText[language].loading} />}
       {!report && !reportApi.loading && failure && (
-        <div className="admin-panel admin-failure" role="alert">
-          <span className="admin-tile is-danger"><i className="bi bi-exclamation-circle" aria-hidden="true" /></span>
+        <div className="card card-body admin-failure" role="alert">
+          <span className="bookit-tile is-danger"><i className="bi bi-exclamation-circle" aria-hidden="true" /></span>
           <h2>{adminLayoutText[language].loadError}</h2>
           <p>{apiErrorMessage(failure, language) || failure}</p>
           <Button onClick={refresh}>{adminLayoutText[language].retry}</Button>
@@ -232,17 +218,15 @@ export default function Analytics({ language }: PageProps) {
 
       {report && (
         <>
-          <Stats
-            items={[
-              { id: 'bookings', label: text.reservations, value: number.format(bookings), hint: text.selectedRange },
-              { id: 'cancelled', label: text.cancellations, value: number.format(cancellations), hint: percent.format(cancellationRate) },
-              { id: 'hours', label: text.bookedHours, value: number.format(bookedHours), hint: text.excludesCancelled },
-              { id: 'occupancy', label: text.occupancy, value: occupancy, hint: text.occupancyHint },
-            ]}
-          />
+          <div className="admin-stats">
+            <StatCard label={text.reservations} value={number.format(bookings)} hint={text.selectedRange} />
+            <StatCard label={text.cancellations} value={number.format(cancellations)} hint={percent.format(cancellationRate)} />
+            <StatCard label={text.bookedHours} value={number.format(bookedHours)} hint={text.excludesCancelled} />
+            <StatCard label={text.occupancy} value={occupancy} hint={text.occupancyHint} />
+          </div>
           <div className="admin-split is-stretch">
-            <Panel>
-              <Chart
+            <Card>
+              <BarChart
                 title={text.dailyBookings}
                 emptyMessage={text.noActivity}
                 formatValue={(value) => number.format(value)}
@@ -253,31 +237,31 @@ export default function Analytics({ language }: PageProps) {
                   setDetailPage(1);
                 }}
               />
-            </Panel>
-            <Panel title={text.roomUsage}>
+            </Card>
+            <Card title={text.roomUsage}>
               {report.byRoom.length === 0 ? (
-                <Empty icon="door-closed" title={text.noActivity} />
+                <EmptyState icon="door-closed" title={text.noActivity} />
               ) : (
-                <div className="admin-meters">
+                <div className="bookit-meters">
                   {report.byRoom.map((room) => (
-                    <Meter
+                    <ProgressBar
                       key={room.id}
                       label={room.name}
-                      value={room.utilization}
+                      value={room.utilization * 100}
                       text={percent.format(room.utilization)}
                     />
                   ))}
                 </div>
               )}
-            </Panel>
+            </Card>
           </div>
-          <Panel
+          <Card
             flush
             title={detailTitle}
             action={
               <div className="admin-inline-field">
                 <Select
-                  id="analytics-day"
+                  id="dashboard-day"
                   label={text.selectDay}
                   value={activeDay}
                   onChange={(event) => {
@@ -298,10 +282,10 @@ export default function Analytics({ language }: PageProps) {
             {bookingsApi.loading && !snapshot ? (
               <Skeleton label={adminLayoutText[language].loading} />
             ) : (snapshot?.items ?? []).length === 0 ? (
-              <Empty icon="calendar-event" title={text.noResults} />
+              <EmptyState icon="calendar-event" title={text.noResults} />
             ) : (
-              <div className="admin-table-wrap">
-                <table className="admin-table" role="table">
+              <div className="bookit-table-wrap">
+                <table className="bookit-table" role="table">
                   <caption className="visually-hidden">{text.reservations}</caption>
                   <thead role="rowgroup">
                     <tr role="row">
@@ -320,7 +304,7 @@ export default function Analytics({ language }: PageProps) {
                           </div>
                         </td>
                         <td role="cell" data-label={text.start}>{formatDate(booking.startsAt, language)}</td>
-                        <td role="cell" data-label={text.status}><span className={`admin-status is-${statusTones[booking.status]}`}>{text[booking.status]}</span></td>
+                        <td role="cell" data-label={text.status}><span className={`badge bookit-status text-bg-${statusTones[booking.status]}`}>{text[booking.status]}</span></td>
                       </tr>
                     ))}
                   </tbody>
@@ -337,7 +321,25 @@ export default function Analytics({ language }: PageProps) {
                 onChange={setDetailPage}
               />
             )}
-          </Panel>
+            <div className="admin-card-footer">
+              <Button
+                variant="outline-secondary"
+                disabled={invalidRange || !report}
+                onClick={() => exportReport('csv')}
+              >
+                <i className="bi bi-download" aria-hidden="true" />
+                {text.exportCsv}
+              </Button>
+              <Button
+                variant="outline-secondary"
+                disabled={invalidRange || !report}
+                onClick={() => exportReport('json')}
+              >
+                <i className="bi bi-download" aria-hidden="true" />
+                {text.exportJson}
+              </Button>
+            </div>
+          </Card>
         </>
       )}
     </AdminLayout>

@@ -94,7 +94,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
         </header>
         {actionError && <Alert variant="danger" role="alert">{actionError}</Alert>}
         <div className="student-notification-toolbar">
-          <div className="student-engagement-tabs" role="group" aria-label={text.notificationsTitle}>
+          <div className="student-engagement-tabs bookit-tabs" role="group" aria-label={text.notificationsTitle}>
             <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')}>
               {text.all} ({notifications.length})
             </button>

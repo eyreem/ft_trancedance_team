@@ -7,7 +7,7 @@ import type { AdminRoom, RoomInput } from './adminData';
 import { validateRoomsCsv, type CheckedRoom, downloadCsv } from './adminHelpers';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import Dropzone from './ui/Dropzone';
-import Panel from './ui/Panel';
+import Card from '../../components/Card';
 
 export default function ImportExport({ language }: PageProps) {
   const text = importExportText[language];
@@ -24,7 +24,7 @@ export default function ImportExport({ language }: PageProps) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const valid = rows.length > 0 && rows.every((row) => row.issues.length === 0);
-  const headers = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'];
+  const headers = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment', 'availableHours'];
 
   // Validation is local: POST /rooms/import saves data, so it is not a validate-only API.
   async function validate() {
@@ -119,7 +119,7 @@ export default function ImportExport({ language }: PageProps) {
             className={finished ? 'is-done' : index === currentStep ? 'is-current' : undefined}
             aria-current={index === currentStep ? 'step' : undefined}
           >
-            <span className="admin-tile">
+            <span className="bookit-tile">
               <i className={finished ? 'bi bi-check-lg' : `bi bi-${step.icon}`} aria-hidden="true" />
             </span>
             <span>{step.label}</span>
@@ -140,11 +140,11 @@ export default function ImportExport({ language }: PageProps) {
     return (
       <AdminLayout language={language} activePage="importExport" title={text.importComplete} actionError={actionError}>
         {progress}
-        <Panel>
-          <div className="admin-empty">
-            <span className="admin-tile is-success"><i className="bi bi-check-lg" aria-hidden="true" /></span>
+        <Card>
+          <div className="bookit-empty">
+            <span className="bookit-tile is-success"><i className="bi bi-check-lg" aria-hidden="true" /></span>
             <h2>{successMessage}</h2>
-            <p className="admin-empty-text"><bdi>{file?.name}</bdi></p>
+            <p className="bookit-empty-text"><bdi>{file?.name}</bdi></p>
             <div className="admin-form-actions is-centered">
               <Link className="btn btn-primary" to="/admin/rooms">{text.viewRooms}</Link>
               <Button
@@ -159,7 +159,7 @@ export default function ImportExport({ language }: PageProps) {
               </Button>
             </div>
           </div>
-          <div className="admin-panel-foot is-centered">
+          <div className="admin-card-footer is-centered">
             <Button variant="outline-secondary" disabled={busy} onClick={() => exportData('csv')}>
               <i className="bi bi-download" aria-hidden="true" />
               {text.exportCsv}
@@ -169,7 +169,7 @@ export default function ImportExport({ language }: PageProps) {
               {text.exportJson}
             </Button>
           </div>
-        </Panel>
+        </Card>
       </AdminLayout>
     );
   }
@@ -186,7 +186,7 @@ export default function ImportExport({ language }: PageProps) {
       actionError={actionError}
     >
       {progress}
-      <Panel>
+      <Card>
         <div className="admin-form">
           <Dropzone
             id="import-file"
@@ -214,7 +214,7 @@ export default function ImportExport({ language }: PageProps) {
               variant="outline-secondary"
               onClick={() =>
                 downloadCsv('bookit-room-template.csv', headers, [
-                  ['', 'New study room', 'study', 4, 'Building A', 'true', '["wifi","power"]'],
+                  ['', 'New study room', 'study', 4, 'Building A', 'true', '["wifi","power"]', '[8,9,10,11,12,13,14,15,16,17,18,19]'],
                 ])
               }
             >
@@ -224,16 +224,16 @@ export default function ImportExport({ language }: PageProps) {
           </div>
           {error && <Alert variant="danger" role="alert">{text[error]}</Alert>}
         </div>
-      </Panel>
+      </Card>
       {rows.length > 0 && (
-        <Panel flush title={text.validation}>
-          <div className="admin-panel-note">
+        <Card flush title={text.validation}>
+          <div className="admin-card-note">
             <Alert variant={valid ? 'success' : 'danger'} role={valid ? 'status' : 'alert'}>
               {valid ? text.importReady : text.importBlocked}
             </Alert>
           </div>
-          <div className="admin-table-wrap">
-            <table className="admin-table" role="table">
+          <div className="bookit-table-wrap">
+            <table className="bookit-table" role="table">
               <caption className="visually-hidden">{text.validation}</caption>
               <thead role="rowgroup">
                 <tr role="row">
@@ -261,7 +261,7 @@ export default function ImportExport({ language }: PageProps) {
                           ))}
                         </ul>
                       ) : (
-                        <span className="admin-status is-success">{text.valid}</span>
+                        <span className="badge bookit-status text-bg-success">{text.valid}</span>
                       )}
                     </td>
                   </tr>
@@ -269,7 +269,7 @@ export default function ImportExport({ language }: PageProps) {
               </tbody>
             </table>
           </div>
-          <div className="admin-panel-foot">
+          <div className="admin-card-footer">
             <Button disabled={!valid} loading={busy} onClick={importRooms}>
               {text.importRooms}
             </Button>
@@ -280,9 +280,9 @@ export default function ImportExport({ language }: PageProps) {
               </Button>
             )}
           </div>
-        </Panel>
+        </Card>
       )}
-      <Panel
+      <Card
         title={text.exportRooms}
         action={
           <div className="admin-form-actions">
@@ -306,7 +306,7 @@ export default function ImportExport({ language }: PageProps) {
         }
       >
         {null}
-      </Panel>
+      </Card>
     </AdminLayout>
   );
 }

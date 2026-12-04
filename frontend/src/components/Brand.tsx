@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 
-type BrandProps = { href?: string; onClick?: () => void };
+type BrandProps = { href?: string };
 
 export default function Brand(properties: BrandProps)
 {
-  const { href = '/', onClick } = properties;
+  const { href = '/' } = properties;
   const content = (
     <>
       <span aria-hidden="true">B</span>BookIt
@@ -13,14 +13,14 @@ export default function Brand(properties: BrandProps)
 
   if (href.startsWith('#')) {
     return (
-      <a className="bookit-brand" href={href} onClick={onClick}>
+      <a className="bookit-brand" href={href}>
         {content}
       </a>
     );
   }
 
   return (
-    <Link className="bookit-brand" to={href} onClick={onClick}>
+    <Link className="bookit-brand" to={href}>
       {content}
     </Link>
   );

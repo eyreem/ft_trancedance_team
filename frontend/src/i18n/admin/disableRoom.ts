@@ -7,8 +7,6 @@ const en = {
   disableRoom: 'Disable room',
   enableRoom: 'Enable room',
   noAffectedBookings: 'No upcoming reservations for this room.',
-  reason: 'Reason',
-  reservations: 'Reservations',
   roomsDescription: 'Keep room details accurate and availability trustworthy.',
 };
 
@@ -23,8 +21,6 @@ const fr: DisableRoomText = {
   disableRoom: 'Désactiver la salle',
   enableRoom: 'Activer la salle',
   noAffectedBookings: 'Aucune réservation à venir pour cette salle.',
-  reason: 'Motif',
-  reservations: 'Réservations',
   roomsDescription: 'Gérez les informations, la disponibilité et les fichiers des salles.',
 };
 
@@ -37,8 +33,6 @@ const ar: DisableRoomText = {
   disableRoom: 'تعطيل الغرفة',
   enableRoom: 'تفعيل الغرفة',
   noAffectedBookings: 'لا توجد حجوزات قادمة لهذه الغرفة.',
-  reason: 'السبب',
-  reservations: 'الحجوزات',
   roomsDescription: 'إدارة معلومات الغرف وتوفرها وملفاتها.',
 };
 

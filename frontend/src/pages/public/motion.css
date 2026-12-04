@@ -434,7 +434,7 @@
       home-cue 2.4s ease-in-out 2.1s infinite;
   }
 
-  /* Dotted backdrop drifts slowly; a soft light follows the cursor (see usePointerVars). */
+  /* Dotted backgrounds drift slowly. */
   .home-hero::before,
   .home-steps::before {
     inset: -24px;

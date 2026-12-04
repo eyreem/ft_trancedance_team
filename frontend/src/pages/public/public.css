@@ -56,26 +56,6 @@
   min-height: 72px;
 }
 
-.site-header .bookit-brand {
-  grid-column: 1;
-  justify-self: start;
-  min-height: 44px;
-  gap: 12px;
-  color: var(--color-text);
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 28px;
-}
-
-.site-header .bookit-brand > span {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 28px;
-}
-
 .site-nav {
   display: flex;
   grid-column: 2;
@@ -276,60 +256,6 @@
 }
 
 /* Buttons and links */
-
-.btn.site-btn {
-  --bs-btn-padding-x: 24px;
-  --bs-btn-padding-y: 0;
-  --bs-btn-font-size: 16px;
-  --bs-btn-font-weight: 700;
-  --bs-btn-line-height: 24px;
-  --bs-btn-border-radius: 999px;
-  min-height: 48px;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.btn.site-btn[aria-busy='true'] {
-  --bs-btn-disabled-opacity: 1;
-}
-
-.btn.site-btn-header {
-  min-height: 44px;
-}
-
-.btn.site-btn-header.site-btn-secondary {
-  --bs-btn-padding-x: 16px;
-}
-
-.btn.site-btn-lg {
-  min-height: 52px;
-}
-
-.btn.site-btn-block {
-  width: 100%;
-  white-space: normal;
-}
-
-.btn.site-btn-secondary {
-  --bs-btn-color: var(--color-text);
-  --bs-btn-bg: var(--color-surface);
-  --bs-btn-border-color: var(--color-border-strong);
-  --bs-btn-hover-color: var(--color-text);
-  --bs-btn-hover-bg: var(--color-primary-soft);
-  --bs-btn-hover-border-color: var(--color-primary);
-  --bs-btn-active-color: var(--color-text);
-  --bs-btn-active-bg: var(--color-primary-soft-hover);
-  --bs-btn-active-border-color: var(--color-primary);
-  --bs-btn-disabled-color: var(--color-text-muted);
-  --bs-btn-disabled-bg: var(--color-surface);
-  --bs-btn-disabled-border-color: var(--color-border);
-}
-
-.site-btn .spinner-border-sm {
-  --bs-spinner-width: 20px;
-  --bs-spinner-height: 20px;
-  --bs-spinner-border-width: 2px;
-}
 
 .site-link {
   display: inline-flex;
@@ -735,10 +661,6 @@
   justify-content: center;
   gap: 12px;
   margin-top: 24px;
-}
-
-.home-hero-actions .site-btn {
-  min-width: 174px;
 }
 
 .home-section-title {

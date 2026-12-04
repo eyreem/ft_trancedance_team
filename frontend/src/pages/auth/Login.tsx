@@ -8,23 +8,22 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
 import PasswordInput from './PasswordInput';
-import type { AuthPageProps, LoginValues } from './authTypes';
+import type { LoginValues } from './authTypes';
 import { validateLogin, type LoginErrors } from './authValidation';
 
-type LoginProps = AuthPageProps & {
+type LoginProps = {
   onSubmit: (values: LoginValues) => void | Promise<void>;
 };
 
 export default function Login(properties: LoginProps) {
-  const { language: providedLanguage, onLanguageChange, onSubmit, loading = false, error } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const { onSubmit } = properties;
+  const { language, setLanguage } = useLanguage();
   const text = authText[language];
   const [values, setValues] = useState<LoginValues>({ email: '', password: '' });
   const [errors, setErrors] = useState<LoginErrors>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [submissionError, setSubmissionError] = useState<unknown>();
   const [credentialsRejected, setCredentialsRejected] = useState(false);
-  const busy = loading || submitting;
 
   function validate() {
     const next = validateLogin(values, {
@@ -44,7 +43,7 @@ export default function Login(properties: LoginProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !validate()) return;
-    setSubmitting(true);
+    setBusy(true);
     setSubmissionError(undefined);
     setCredentialsRejected(false);
     try {
@@ -53,13 +52,12 @@ export default function Login(properties: LoginProps) {
       setSubmissionError(failure);
       setCredentialsRejected(failure instanceof ApiError && failure.code === 'INVALID_CREDENTIALS');
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
   const wrongCredentials = submissionError instanceof ApiError && submissionError.code === 'INVALID_CREDENTIALS';
-  const errorMessage = error
-    || (wrongCredentials ? text.invalidCredentials : submissionError ? apiErrorText(submissionError, language) : undefined);
+  const errorMessage = (wrongCredentials ? text.invalidCredentials : submissionError ? apiErrorText(submissionError, language) : undefined);
 
   return (
     <AuthLayout language={language} onLanguageChange={setLanguage}>

@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../i18n/apiErrors';
 import { useState } from 'react';
 import { Alert, Button, Checkbox, Input, Select } from '../../components';
 import { apiAccessText } from '../../i18n/admin/apiAccess';
@@ -5,9 +6,9 @@ import { apiRequest, useAdminData, type ApiUser } from './adminApi';
 import type { ApiKey, ApiScope } from './adminData';
 import { useNow, dateKey, formatDate, campusMidnight } from './adminHelpers';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import Dialog from './ui/Dialog';
-import Empty from './ui/Empty';
-import Panel from './ui/Panel';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import EmptyState from '../../components/EmptyState';
+import Card from '../../components/Card';
 
 const scopeLabels = {
   'rooms:read': 'roomRead',
@@ -21,17 +22,25 @@ const scopeLabels = {
 const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
 
 const endpoints = [
-  ['GET', '/campus-api/api/public/rooms'],
-  ['GET', '/campus-api/api/public/rooms/:id'],
-  ['POST', '/campus-api/api/public/rooms'],
-  ['PUT', '/campus-api/api/public/rooms/:id'],
-  ['GET', '/campus-api/api/public/bookings'],
-  ['DELETE', '/campus-api/api/public/bookings/:id'],
-  ['DELETE', '/campus-api/api/public/rooms/:id'],
+  ['GET', '/rooms', 'rooms:read'],
+  ['GET', '/rooms/search', 'rooms:read'],
+  ['GET', '/rooms/:id', 'rooms:read'],
+  ['GET', '/booking-policy', 'rooms:read'],
+  ['POST', '/rooms', 'rooms:write'],
+  ['PATCH', '/rooms/:id', 'rooms:write'],
+  ['PUT', '/rooms/:id', 'rooms:write'],
+  ['DELETE', '/rooms/:id', 'rooms:write'],
+  ['GET', '/rooms/:id/availability?date=YYYY-MM-DD', 'bookings:read'],
+  ['GET', '/bookings', 'bookings:read'],
+  ['GET', '/bookings/usage', 'bookings:read'],
+  ['GET', '/bookings/:id', 'bookings:read'],
+  ['POST', '/bookings', 'bookings:write'],
+  ['DELETE', '/bookings/:id', 'bookings:write'],
 ];
 
 export default function ApiAccess({ language }: PageProps) {
   const text = apiAccessText[language];
+  const baseUrl = `${window.location.origin}/campus-api/api/public`;
   const now = useNow();
   const today = dateKey(new Date(now).toISOString());
   const [creating, setCreating] = useState(false);
@@ -118,10 +127,10 @@ export default function ApiAccess({ language }: PageProps) {
   if (secret) {
     return (
       <AdminLayout language={language} activePage="apiAccess" title={text.keyCreated}>
-        <Panel className="admin-narrow">
+        <Card className="admin-narrow">
           <div className="admin-form">
             <div className="admin-done">
-              <span className="admin-tile is-success"><i className="bi bi-check-lg" aria-hidden="true" /></span>
+              <span className="bookit-tile is-success"><i className="bi bi-check-lg" aria-hidden="true" /></span>
               <Alert variant="warning">{text.secretWarning}</Alert>
             </div>
             <Input
@@ -151,7 +160,7 @@ export default function ApiAccess({ language }: PageProps) {
               {copyStatus ? text[copyStatus] : ''}
             </p>
           </div>
-        </Panel>
+        </Card>
       </AdminLayout>
     );
   }
@@ -168,7 +177,7 @@ export default function ApiAccess({ language }: PageProps) {
         actionError={actionError}
       >
         <div className="admin-split is-form">
-          <Panel>
+          <Card>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -244,10 +253,10 @@ export default function ApiAccess({ language }: PageProps) {
                 </div>
               </fieldset>
             </form>
-          </Panel>
-          <Panel title={text.apiRules}>
+          </Card>
+          <Card title={text.apiRules}>
             <p className="admin-muted">{text.apiRulesHint}</p>
-          </Panel>
+          </Card>
         </div>
       </AdminLayout>
     );
@@ -270,12 +279,12 @@ export default function ApiAccess({ language }: PageProps) {
         </Button>
       }
     >
-      <Panel flush>
+      <Card flush>
         {keyList.length === 0 ? (
-          <Empty icon="key" title={text.noResults} />
+          <EmptyState icon="key" title={text.noResults} />
         ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table" role="table">
+          <div className="bookit-table-wrap">
+            <table className="bookit-table" role="table">
               <caption className="visually-hidden">{text.apiAccess}</caption>
               <thead role="rowgroup">
                 <tr role="row">
@@ -297,7 +306,7 @@ export default function ApiAccess({ language }: PageProps) {
                     <tr key={key.id} role="row">
                       <td role="cell" className="is-main" data-label={text.keyName}>
                         <div className="admin-person">
-                          <span className="admin-tile"><i className="bi bi-key" aria-hidden="true" /></span>
+                          <span className="bookit-tile"><i className="bi bi-key" aria-hidden="true" /></span>
                           <span><strong><bdi>{key.name}</bdi></strong></span>
                         </div>
                       </td>
@@ -308,12 +317,11 @@ export default function ApiAccess({ language }: PageProps) {
                       </td>
                       <td role="cell" data-label={text.expires}>{key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry}</td>
                       <td role="cell" data-label={text.lastUsed}>{key.lastUsedAt ? formatDate(key.lastUsedAt, language) : text.never}</td>
-                      <td role="cell" data-label={text.status}><span className={`admin-status is-${key.revokedAt || expired ? 'neutral' : 'success'}`}>{status}</span></td>
+                      <td role="cell" data-label={text.status}><span className={`badge bookit-status text-bg-${key.revokedAt || expired ? 'secondary' : 'success'}`}>{status}</span></td>
                       <td role="cell" className="is-actions" data-label={text.actions}>
                         <div className="admin-row-actions">
                           <Button
-                            variant="outline-secondary"
-                            className="admin-btn-danger"
+                            variant="outline-danger"
                             disabled={Boolean(key.revokedAt) || busy}
                             onClick={() => {
                               setRevoking(key);
@@ -330,40 +338,68 @@ export default function ApiAccess({ language }: PageProps) {
             </table>
           </div>
         )}
-      </Panel>
-      <Panel flush>
+      </Card>
+      <Card title={text.documentation}>
+        <p>{text.authHint}</p>
+        <pre className="bg-body-tertiary p-3 rounded" dir="ltr"><code>{`curl '${baseUrl}/rooms' \\
+  -H 'Authorization: Bearer YOUR_API_KEY'`}</code></pre>
+        <a className="btn btn-outline-primary" href="/campus-api/api/docs#/public-api" target="_blank" rel="noreferrer">
+          {text.openSwagger}
+        </a>
+        <p className="form-text mb-0">{text.swaggerHint}</p>
+      </Card>
+      <Card flush>
         <details className="admin-details">
           <summary>
             {text.apiExamples}
             <i className="bi bi-chevron-down" aria-hidden="true" />
           </summary>
           <ul className="admin-endpoints" role="list" dir="ltr">
-            {endpoints.map(([method, path]) => (
+            {endpoints.map(([method, path, scope]) => (
               <li key={method + path}>
-                <code>
+                <code className="text-break">
                   <span className={method === 'DELETE' ? 'admin-method is-danger' : 'admin-method'}>{method}</span>{' '}
-                  {path}
+                  /campus-api/api/public{path}
                 </code>
+                <small className="d-block text-secondary mt-1">{scope}</small>
               </li>
             ))}
           </ul>
         </details>
-      </Panel>
+      </Card>
+      <Card title={text.requestExamples}>
+        <details>
+          <summary dir="ltr">{text.roomExample}</summary>
+          <p className="form-text">{text.roomHint}</p>
+          <pre className="bg-body-tertiary p-3 rounded" dir="ltr"><code>{JSON.stringify({
+            name: 'Meeting Room A', type: 'meeting', capacity: 6,
+            location: 'First floor', active: true, equipment: ['wifi', 'power'],
+            availableHours: [8, 9, 10, 14, 15],
+          }, null, 2)}</code></pre>
+        </details>
+        <details className="mt-3">
+          <summary dir="ltr">{text.bookingExample}</summary>
+          <p className="form-text">{text.bookingHint}</p>
+          <pre className="bg-body-tertiary p-3 rounded" dir="ltr"><code>{JSON.stringify({
+            roomId: 'ROOM_ID', startTime: 'SLOT_START_TIME',
+          }, null, 2)}</code></pre>
+        </details>
+        <p className="form-text mt-3 mb-0">{text.errorsHint}</p>
+      </Card>
       <Alert variant="info">{text.apiRulesHint}</Alert>
-      <Dialog
-        language={language}
+      <ConfirmDialog
         open={revoking !== null}
         title={text.revokeKey}
         onCancel={() => setRevoking(null)}
         onConfirm={revoke}
         busy={busy}
-        error={actionError}
+        error={apiErrorMessage(actionError, language) || actionError}
         confirmLabel={text.revokeKey}
         cancelLabel={text.cancel}
         closeLabel={text.close}
       >
         <p><strong><bdi>{revoking?.name}</bdi></strong></p>
-      </Dialog>
+      </ConfirmDialog>
     </AdminLayout>
   );
 }

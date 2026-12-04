@@ -8,7 +8,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
 import PasswordInput from './PasswordInput';
-import type { AuthPageProps, RegistrationValues } from './authTypes';
+import type { RegistrationValues } from './authTypes';
 import {
   passwordChecks,
   validateRegistration,
@@ -17,7 +17,7 @@ import {
   type RegistrationFormValues,
 } from './authValidation';
 
-type RegisterProps = AuthPageProps & {
+type RegisterProps = {
   onSubmit: (values: RegistrationValues) => Promise<void>;
 };
 
@@ -30,8 +30,7 @@ const fieldIds: Record<keyof RegistrationFormValues, string> = {
 };
 
 export default function Register(properties: RegisterProps) {
-  const { language: providedLanguage, onLanguageChange, loading = false, error } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const { language, setLanguage } = useLanguage();
   const text = authText[language];
   const [values, setValues] = useState<RegistrationFormValues>({
     fullName: '',
@@ -41,10 +40,9 @@ export default function Register(properties: RegisterProps) {
     acceptedTerms: false,
   });
   const [errors, setErrors] = useState<RegistrationErrors>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [submissionError, setSubmissionError] = useState<unknown>();
   const [emailRejected, setEmailRejected] = useState(false);
-  const busy = loading || submitting;
   const checks = passwordChecks(values.password);
   const rules: { key: PasswordRule; label: string }[] = [
     { key: 'length', label: text.ruleLength },
@@ -72,7 +70,7 @@ export default function Register(properties: RegisterProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !validate()) return;
-    setSubmitting(true);
+    setBusy(true);
     setSubmissionError(undefined);
     setEmailRejected(false);
     try {
@@ -86,13 +84,12 @@ export default function Register(properties: RegisterProps) {
       setSubmissionError(failure);
       setEmailRejected(failure instanceof ApiError && failure.code === 'EMAIL_ALREADY_EXISTS');
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
   const duplicateEmail = submissionError instanceof ApiError && submissionError.code === 'EMAIL_ALREADY_EXISTS';
-  const errorMessage = error
-    || (duplicateEmail ? text.emailTaken : submissionError ? apiErrorText(submissionError, language) : undefined);
+  const errorMessage = (duplicateEmail ? text.emailTaken : submissionError ? apiErrorText(submissionError, language) : undefined);
 
   const termsLabel = text.termsAcceptance
     .split(/({terms}|{privacy})/)

@@ -1,3 +1,5 @@
+import type { ApiRoom } from '../../api/student';
+
 type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 type UserRole = 'student' | 'admin';
 export type AdminUser = {
@@ -10,36 +12,11 @@ export type AdminUser = {
   createdAt: string;
 };
 
-type RoomType = 'study' | 'meeting';
-export type AdminRoom = {
-  id: string;
-  name: string;
-  location: string;
-  capacity: number;
-  type: RoomType;
-  active: boolean;
-  equipment: string[];
-  imageUrl?: string | null;
-};
+export type AdminRoom = ApiRoom;
 
-export type OverviewData = {
-  date: string;
-  todayBookings: number;
-  activeRooms: number;
-  inactiveRooms: number;
-  approvedStudents: number;
-  pendingApplications: number;
-  dailyBookings: { date: string; value: number }[];
-  sessions: {
-    id: string;
-    room: string;
-    student: string;
-    startsAt: string;
-    endsAt: string;
-  }[];
+export type RoomInput = Omit<AdminRoom, 'id' | 'availableHours'> & {
+  availableHours?: number[];
 };
-
-export type RoomInput = Omit<AdminRoom, 'id'>;
 export type UserInput = Pick<AdminUser, 'name' | 'email' | 'role'> & { password?: string };
 export type RoomFile = {
   id: string;

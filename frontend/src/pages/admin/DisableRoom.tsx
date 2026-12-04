@@ -6,8 +6,8 @@ import { apiRequest, useAdminData, getAllBookings, type ApiBooking } from './adm
 import type { AdminRoom } from './adminData';
 import { useNow } from './adminHelpers';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import Empty from './ui/Empty';
-import Panel from './ui/Panel';
+import EmptyState from '../../components/EmptyState';
+import Card from '../../components/Card';
 import When from './ui/When';
 
 type DisableRoomProps = PageProps & {
@@ -79,11 +79,11 @@ function DisableRoomContent({ room, language }: DisableRoomProps) {
       onRetry={api.reload}
       actionError={actionError}
     >
-      <Panel title={text.affectedBookings} className="admin-narrow">
+      <Card title={text.affectedBookings} className="admin-narrow">
         <div className="admin-form">
           {room.active && <Alert variant="warning">{text.disableHint}</Alert>}
           {affected.length === 0 ? (
-            <Empty icon="calendar-check" title={text.noAffectedBookings} />
+            <EmptyState icon="calendar-check" title={text.noAffectedBookings} />
           ) : (
             <ul className="admin-lines" role="list">
               {affected.map((booking) => (
@@ -103,7 +103,7 @@ function DisableRoomContent({ room, language }: DisableRoomProps) {
             </Button>
           </div>
         </div>
-      </Panel>
+      </Card>
     </AdminLayout>
   );
 }

@@ -33,9 +33,10 @@ The contract must be reviewed and approved by both teams before implementation. 
 | Swagger UI                | `/api/docs`   |
 | Health Check              | `/health`     |
 
-Swagger defaults to `/campus-api`, matching the bundled Caddy `handle_path`
-proxy. Set `SWAGGER_SERVER_URL=/` when opening Swagger directly on the NestJS
-port without Caddy. Caddy strips `/campus-api` before forwarding requests.
+Swagger selects `/campus-api` behind Caddy and `/` when accessed directly.
+`SWAGGER_SERVER_URL` is an optional override; leave it unset for this automatic
+selection. Caddy strips `/campus-api` before forwarding requests.
+With default Compose ports, open `https://localhost:4430/campus-api/api/docs`.
 
 ### Resource security review
 
@@ -356,7 +357,7 @@ Response body:
 - The backend must not reveal whether an email exists when credentials are invalid.
 - Failed credentials are limited per email and client IP: five failures are
   allowed in a 15-minute window; subsequent attempts return `429
-RATE_LIMIT_EXCEEDED` until the window expires. The window is process-local.
+RATE_LIMIT_EXCEEDED` until the window expires. Runtime counters are stored in PostgreSQL.
 
 **Possible errors:**
 
@@ -439,68 +440,29 @@ Only approved administrators can manage public API keys:
 | `GET`    | `/admin/api-keys`     | List key metadata |
 | `DELETE` | `/admin/api-keys/:id` | Revoke a key      |
 
-Creation accepts `name`, a non-empty list of supported scopes, and an optional
-future ISO 8601 `expiresAt`. Supported scopes are `rooms:read`, `bookings:read`,
-`rooms:write`, `bookings:write`, `analytics:read`, `users:read`, and
-`notifications:read`. The raw `tk_live_...` key is returned only in the
-creation response; only its SHA-256 hash is persisted.
+Creation accepts `name`, a non-empty `scopes` list, optional future ISO 8601
+`expiresAt`, and `userId` when a booking permission is selected. Only these four
+scopes are accepted for new keys: `rooms:read`, `rooms:write`, `bookings:read`
+and `bookings:write`. Booking scopes require an approved student identity.
+The secret `tk_live_...` is returned once; only its SHA-256 hash is persisted.
+Key listings never return the secret or hash. Revocation blocks subsequent requests.
 
-Public endpoints must opt into API-key authentication with the reusable
-`ApiKeyGuard` and declare required scopes using `@ApiKeyScopes(...)`. Clients
-send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
-`401 API_KEY_INVALID`; valid keys without a required scope return `403
-FORBIDDEN`. Key listings never expose the raw key or its hash.
+Public clients send `Authorization: Bearer <key>`. The 14 operations under
+`/api/public` use the shared room and booking services. Browser sessions are
+required to manage keys; public keys cannot manage other keys. Bookings are
+visible only to the key that created them. Creation returns `201` with status
+`pending` for admin approval; cancellation uses the same student rules as the app.
 
-Clients authenticate public endpoints with `Authorization: Bearer <key>`.
+The default limit is 100 requests per 60-second fixed window per key, configured
+with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Runtime counters
+use atomic PostgreSQL `RateLimitBucket` updates, shared across backend instances.
+Authorized responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+`Retry-After`; exhausted quotas return `429 RATE_LIMIT_EXCEEDED`.
 
-The following secured public endpoints use the shared room and booking
-services:
-
-| Method   | Endpoint                   | Required scope   | Purpose                            |
-| -------- | -------------------------- | ---------------- | ---------------------------------- |
-| `GET`    | `/api/public/rooms`        | `rooms:read`     | List active rooms                  |
-| `GET`    | `/api/public/rooms/search` | `rooms:read`     | Search and paginate active rooms   |
-| `GET`    | `/api/public/rooms/:id`    | `rooms:read`     | Get one active room                |
-| `POST`   | `/api/public/rooms`        | `rooms:write`    | Create a room                      |
-| `PATCH`  | `/api/public/rooms/:id`    | `rooms:write`    | Update a room                      |
-| `DELETE` | `/api/public/rooms/:id`    | `rooms:write`    | Deactivate a room                  |
-| `GET`    | `/api/public/bookings`     | `bookings:read`  | List bookings owned by the API key |
-| `POST`   | `/api/public/bookings`     | `bookings:write` | Create a booking                   |
-| `GET`    | `/api/public/bookings/:id` | `bookings:read`  | Get an owned booking               |
-
-Booking creation accepts `roomId` and `startTime` (ISO timestamp with Z or an explicit UTC offset). Optional `endTime` must equal the end calculated by the server: one hour for meeting rooms, four hours for study rooms. Booking keys must be linked to an approved student through `userId`; browser requests and all keys share the student limits below. Invalid times return `400`, missing rooms `404`, and inactive, incomplete or conflicting rooms `409`. Booking reads are
-filtered by the authenticated API key, so one client cannot read another
-client's bookings. All public endpoints return `401` for invalid keys, `403` for
-missing scopes, and are subject to the documented per-key rate limit.
-
-Room search accepts optional `search`, `page`, and `pageSize` query parameters.
-Booking listing accepts numeric `page` and `pageSize`. Both use defaults of
-`1` and `20`, and limit `pageSize` to `100`.
-
-`POST /admin/api-keys` accepts this JSON body:
-
-```json
-{
-  "name": "Campus analytics",
-  "scopes": ["rooms:read", "bookings:read"],
-  "expiresAt": "2027-01-01T00:00:00.000Z"
-}
-```
-
-`name` is required and 1–100 characters; `scopes` is a required, non-empty
-array of supported values; `expiresAt` is optional, ISO 8601, and must be in
-the future. The raw key appears only in the creation response.
-
-API-key-authenticated public endpoints are limited independently per API key to
-100 requests per 60-second fixed window. The counter uses the API key ID, so
-different keys have independent quotas. Valid requests include
-`X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` headers. Once
-the quota is exhausted, requests return `429 RATE_LIMIT_EXCEEDED` with the
-same headers; `Retry-After` is the number of seconds before the window resets.
-Clients must send the Bearer authorization scheme and the raw API key.
-The default limit and window can be changed with `PUBLIC_API_RATE_LIMIT` and
-`PUBLIC_API_RATE_WINDOW_MS`. Counters are process-local; a shared store such as
-Redis is required before running multiple backend instances.
+See [the public API guide](PUBLIC_API.md) for all endpoints, scopes, valid key
+creation bodies, full PUT versus partial PATCH, booking examples and error codes.
+Swagger is served at `/api/docs` directly and `/campus-api/api/docs` through Caddy;
+it selects the matching server prefix unless `SWAGGER_SERVER_URL` overrides it.
 
 ### 4.7 Suspend or reactivate an account
 
@@ -886,9 +848,11 @@ The following points must be confirmed before considering this contract final:
   The interval must end by midnight on the selected campus day. Midnight is an exclusive end,
   so a Sunday booking can finish exactly at the following Monday's midnight.
 - Each student may reserve each type once per campus day and three times per campus week.
-  Completed, running and future confirmed bookings count; cancelled bookings do not.
+  Completed, running and future confirmed bookings count. Late student cancellations
+  of confirmed bookings (30 minutes or less before start) also count and block that day.
   The two types may be booked on the same day if their intervals do not overlap.
-- Cancelling before the start refunds daily and weekly quota. Cancellation after the start is refused.
+- Cancelling more than 30 minutes before start restores quota; pending cancellations
+  and admin cancellations do not penalize students. Cancellation after the start is refused.
 - `GET /bookings/policy` returns timezone, week dates and boundaries, durations and limits.
 - `GET /bookings/usage` returns `userId`, policy fields, `used`, `remaining` and per-day counts.
   Students see themselves; admins must provide `?userId=<student-id>`.
@@ -910,8 +874,13 @@ Room rules:
 - Room type changes are refused while running/future confirmed bookings exist (`ROOM_TYPE_CONFLICT`).
   Historical bookings keep a type snapshot, so later room edits cannot reclassify old report counts.
 - Room imports identify existing rooms by `id`; names are not unique identifiers.
-  CSV columns: `id,name,type,capacity,location,active,equipment`.
-  `equipment` is a JSON array inside the CSV cell. Import is atomic.
+  CSV columns: `id,name,type,capacity,location,active,equipment,availableHours`.
+  Older CSV files without the schedule column remain accepted.
+  `equipment` and `availableHours` are JSON arrays inside their CSV cells. Import is atomic.
+- Daily `availableHours` contains selected hour starts (integers 0–23); [] closes all slots.
+  Study sessions at 08–12, 12–16 and 16–20 require every hour of that slot enabled.
+  Room hour edits conflicting with pending/confirmed bookings return 409.
+  Public PUT requires the complete list; PATCH preserves omitted fields.
 
 Additional errors: `BOOKING_OUTSIDE_WEEK`, `BOOKING_CROSSES_DAY`, `DAILY_BOOKING_LIMIT`,
 `WEEKLY_BOOKING_LIMIT`, `STUDENT_BOOKING_OVERLAP`,
@@ -924,6 +893,7 @@ Daily `bookings` includes both; daily `confirmed` and `cancelled` are available 
 Occupied hours count only confirmed intervals and are clipped to the requested report range.
 Room metadata in `byRoom` is current metadata; booking type filters use the saved booking type.
 
-Migrations preserve legacy intervals as `policyVersion: 1`; all normal new bookings use version 2.
+Migrations preserve legacy intervals and policy versions. New bookings use `policyVersion: 3`
+with pending approval and shared study seats.
 Legacy confirmed bookings still count toward current-week quotas and conflict checks.
 Legacy rows that could not satisfy the new rules are retained rather than rewritten.

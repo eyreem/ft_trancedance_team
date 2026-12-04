@@ -78,7 +78,7 @@ const en = {
   roomUnavailable: "Room unavailable",
 };
 
-type StudentText = Record<keyof typeof en, string>;
+type StudentText = typeof en;
 
 const fr: StudentText = {
   placesLeft: "{count} places restantes",

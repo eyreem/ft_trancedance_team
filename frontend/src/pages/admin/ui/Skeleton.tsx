@@ -1,7 +1,7 @@
 /** Placeholder shown while a page loads. It appears after a short delay, so fast loads never flash. */
 export default function Skeleton({ label }: { label: string }) {
   return (
-    <div className="admin-panel admin-skeleton" role="status">
+    <div className="card card-body admin-skeleton" role="status">
       <span className="visually-hidden">{label}</span>
       {[46, 34, 52, 40, 30].map((width, index) => (
         <div key={index} className="admin-skeleton-row" aria-hidden="true">

@@ -50,7 +50,7 @@ const en = {
   cancellationUnavailable: "Only pending or confirmed reservations that have yet to start can be cancelled.",
 };
 
-type BookingText = Record<keyof typeof en, string>;
+type BookingText = typeof en;
 
 const fr: BookingText = {
   lateCancelWarning: "Annuler une réservation confirmée à 30 minutes ou moins du début libère la place, mais bloque toute nouvelle réservation ce jour-là. Le quota hebdomadaire n’est pas rétabli.",

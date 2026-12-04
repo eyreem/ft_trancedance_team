@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '../../components';
+import { Alert, Button, EmptyState, Spinner } from '../../components';
+import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import { notificationsText, notificationTitles } from '../../i18n/admin/notifications';
-import { locales } from '../../i18n/languages';
+import { apiErrorMessage } from '../../i18n/apiErrors';
+import type { Language } from '../../i18n/languages';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminNotification } from './adminData';
-import { dateKey, formatDay, formatTime } from './adminHelpers';
-import AdminLayout, { type PageProps } from './AdminLayout';
-import Empty from './ui/Empty';
-import Panel from './ui/Panel';
+import { formatDate } from './adminHelpers';
 
 function icon(item: AdminNotification) {
   const type = item.type ?? '';
@@ -21,26 +20,52 @@ function icon(item: AdminNotification) {
   return 'bell';
 }
 
-export default function Notifications({ language }: PageProps) {
+export default function Notifications({ language }: { language: Language }) {
   const navigate = useNavigate();
   const text = notificationsText[language];
-  const api = useAdminData<{ notifications: AdminNotification[] }>('notifications');
+  const common = adminLayoutText[language];
+  const api = useAdminData<{ notifications: AdminNotification[] }>('notifications?page=1&pageSize=10');
   const source = api.data?.notifications ?? [];
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const unread = source.filter((item) => !item.isRead);
-  const visible = [...(filter === 'unread' ? unread : source)].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
-  );
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const visible = source.slice(0, expanded ? 10 : 4);
+  const unread = source.some((item) => !item.isRead);
+  const locked = busy || api.loading;
+
+  function close() {
+    setMenuOpen(false);
+    setExpanded(false);
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function outside(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) close();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        close();
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [menuOpen]);
 
   async function markRead(id?: string) {
-    if (busy) return;
+    if (locked) return;
     setBusy(true);
     setActionError('');
     try {
       await apiRequest(id ? `notifications/${id}/read` : 'notifications/read-all', { method: 'PATCH' });
-
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
@@ -50,23 +75,22 @@ export default function Notifications({ language }: PageProps) {
   }
 
   async function remove(id: string) {
-    if (busy) return;
+    if (locked) return;
     setBusy(true);
     setActionError('');
     try {
       await apiRequest(`notifications/${id}`, { method: 'DELETE' });
-      api.reload();
-
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
     } finally {
+      api.reload();
       setBusy(false);
     }
   }
 
   function target(item: AdminNotification) {
     if (item.type === 'user.deleted') return '/admin/users';
-    if (item.type === 'application.created') return '/admin/applications';
+    if (item.type === 'application.created') return '/admin/users?status=pending';
     if (item.targetType === 'user' && item.targetId) return `/admin/users/${item.targetId}/edit`;
     if (item.targetType === 'booking')
       return item.targetId ? `/admin/reservations?bookingId=${encodeURIComponent(item.targetId)}` : '/admin/reservations';
@@ -95,13 +119,14 @@ export default function Notifications({ language }: PageProps) {
     return [details, reason, count].filter(Boolean).join(' · ') || item.message;
   }
 
-  async function open(item: AdminNotification) {
+  async function openNotification(item: AdminNotification) {
     const path = target(item);
-    if (busy || !path) return;
+    if (locked || !path) return;
     setBusy(true);
     setActionError('');
     try {
       if (!item.isRead) await apiRequest(`notifications/${item.id}/read`, { method: 'PATCH' });
+      close();
       navigate(path);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : text.actionError);
@@ -111,102 +136,70 @@ export default function Notifications({ language }: PageProps) {
     }
   }
 
-  /* The list is already newest first, so each campus day is one run of items. */
-  const days: { key: string; items: AdminNotification[] }[] = [];
-  for (const item of visible) {
-    const key = dateKey(item.createdAt);
-    const last = days.at(-1);
-    if (last?.key === key) last.items.push(item);
-    else days.push({ key, items: [item] });
-  }
-  const locked = busy || api.loading;
-  const number = new Intl.NumberFormat(locales[language]);
-
   return (
-    <AdminLayout
-      language={language}
-      activePage="notifications"
-      title={text.notifications}
-      description={text.notificationsDescription}
-      loading={api.loading && !api.data}
-      error={api.error}
-      onRetry={api.reload}
-      actionError={actionError}
-      actions={
-        <Button
-          variant="outline-secondary"
-          disabled={!unread.length || locked}
-          onClick={() => markRead()}
-        >
-          <i className="bi bi-check2-all" aria-hidden="true" />
-          {text.markAllRead}
-        </Button>
-      }
-    >
-      <div className="admin-segmented" role="group" aria-label={text.notifications}>
-        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-          {text.all}
-        </button>
-        <button type="button" aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>
-          {text.unread}
-          <span className="admin-segmented-count">{number.format(unread.length)}</span>
-        </button>
-      </div>
-      {visible.length === 0 && (
-        <Panel>
-          <Empty icon="bell" title={text.noNotifications} />
-        </Panel>
-      )}
-      {days.map((day) => (
-        <section key={day.key} className="admin-day">
-          <h2><time dateTime={day.key}>{formatDay(`${day.key}T12:00:00Z`, language)}</time></h2>
-          <div className="admin-panel is-flush">
-            {day.items.map((item) => (
-              <article key={item.id} className={item.isRead ? 'admin-note' : 'admin-note is-unread'}>
-                <span className="admin-tile"><i className={`bi bi-${icon(item)}`} aria-hidden="true" /></span>
-                <div className="admin-note-text">
-                  <h3>
-                    {!item.isRead && <span className="visually-hidden">{text.unread}: </span>}
-                    {target(item) ? (
-                      <button type="button" className="admin-note-link" disabled={locked} onClick={() => open(item)}>
-                        {title(item)}
-                      </button>
-                    ) : (
-                      title(item)
-                    )}
-                  </h3>
-                  <p>{description(item)}</p>
-                </div>
-                <time dateTime={item.createdAt} dir="ltr">{formatTime(item.createdAt, language)}</time>
-                <div className="admin-note-actions">
+    <div ref={root} className="admin-notifications">
+      <button
+        ref={trigger}
+        type="button"
+        className="bookit-icon-button position-relative"
+        aria-label={text.notifications}
+        aria-expanded={menuOpen}
+        aria-controls="admin-notifications-panel"
+        onClick={() => menuOpen ? close() : setMenuOpen(true)}
+      >
+        <i className="bi bi-bell" aria-hidden="true" />
+        {unread && <span className="position-absolute top-0 end-0 p-1 bg-danger rounded-circle" aria-hidden="true" />}
+      </button>
+      {menuOpen && (
+        <section id="admin-notifications-panel" className="admin-notifications-panel" aria-label={text.notifications}>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
+            <h2 className="fs-6 m-0">{text.notifications}</h2>
+            <Button variant="link" className="btn-sm" disabled={!unread || locked} onClick={() => markRead()}>
+              {text.markAllRead}
+            </Button>
+          </div>
+          {actionError && <Alert variant="danger" role="alert">{apiErrorMessage(actionError, language) || actionError}</Alert>}
+          {api.loading && !api.data ? (
+            <div className="p-3"><Spinner label={common.loading} /></div>
+          ) : api.error ? (
+            <div className="p-3">
+              <Alert variant="danger" role="alert">{apiErrorMessage(api.error, language) || api.error}</Alert>
+              <Button variant="link" onClick={api.reload}>{common.retry}</Button>
+            </div>
+          ) : visible.length === 0 ? (
+            <EmptyState icon="bell" title={text.noNotifications} />
+          ) : visible.map((item) => (
+            <article key={item.id} className={item.isRead ? 'admin-note' : 'admin-note is-unread'}>
+              <i className={`bi bi-${icon(item)} text-primary`} aria-hidden="true" />
+              <div className="admin-note-content">
+                <h3>
+                  {!item.isRead && <span className="visually-hidden">{text.unread}: </span>}
+                  {target(item) ? (
+                    <button type="button" className="admin-note-link" disabled={locked} onClick={() => openNotification(item)}>{title(item)}</button>
+                  ) : title(item)}
+                </h3>
+                <p>{description(item)}</p>
+                <time className="small text-secondary" dateTime={item.createdAt}>{formatDate(item.createdAt, language)}</time>
+                <div className="d-flex justify-content-end gap-1">
                   {!item.isRead && (
-                    <button
-                      type="button"
-                      className="admin-icon-button"
-                      title={text.markRead}
-                      aria-label={text.markRead}
-                      disabled={locked}
-                      onClick={() => markRead(item.id)}
-                    >
+                    <button type="button" className="bookit-icon-button" title={text.markRead} aria-label={text.markRead} disabled={locked} onClick={() => markRead(item.id)}>
                       <i className="bi bi-check2" aria-hidden="true" />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="admin-icon-button is-danger"
-                    title={text.delete}
-                    aria-label={text.delete}
-                    disabled={locked}
-                    onClick={() => remove(item.id)}
-                  >
+                  <button type="button" className="bookit-icon-button is-danger" title={text.delete} aria-label={text.delete} disabled={locked} onClick={() => remove(item.id)}>
                     <i className="bi bi-trash3" aria-hidden="true" />
                   </button>
                 </div>
-              </article>
-            ))}
-          </div>
+              </div>
+            </article>
+          ))}
+          {!expanded && source.length > 4 && (
+            <div className="p-2 border-top">
+              <Button variant="link" className="w-100" onClick={() => setExpanded(true)}>{text.showMore}</Button>
+            </div>
+          )}
         </section>
-      ))}
-    </AdminLayout>
+      )}
+    </div>
   );
 }

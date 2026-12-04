@@ -7,7 +7,7 @@ export type RegistrationFormValues = Omit<RegistrationValues, 'acceptedTerms'> &
 };
 export type RegistrationErrors = Partial<Record<keyof RegistrationFormValues, string>>;
 
-export type ValidationMessages = {
+type ValidationMessages = {
   required: string;
   email: string;
   passwordRule: string;

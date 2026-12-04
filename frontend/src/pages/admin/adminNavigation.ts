@@ -2,15 +2,12 @@ import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
 
 export type AdminSection =
-  | 'overview'
-  | 'applications'
+  | 'dashboard'
   | 'users'
   | 'rooms'
   | 'reservations'
-  | 'analytics'
   | 'importExport'
-  | 'apiAccess'
-  | 'notifications';
+  | 'apiAccess';
 
 export type AdminNavItem = {
   id: AdminSection;
@@ -26,14 +23,11 @@ export function adminNavigation(language: Language): AdminNavItem[] {
     ({ id, href: `/admin/${id}`, label, icon, group });
 
   return [
-    item('overview', text.overview, 'grid-1x2', 'workspace'),
-    item('applications', text.navApplications, 'person-check', 'workspace'),
-    item('users', text.people, 'people', 'workspace'),
+    item('dashboard', text.dashboard, 'bar-chart', 'workspace'),
+    item('users', text.users, 'people', 'workspace'),
     item('rooms', text.navRooms, 'door-closed', 'workspace'),
     item('reservations', text.reservations, 'calendar-event', 'workspace'),
-    item('analytics', text.reports, 'bar-chart', 'workspace'),
     item('importExport', text.imports, 'upload', 'tools'),
     item('apiAccess', text.apiAccess, 'key', 'tools'),
-    item('notifications', text.navNotifications, 'bell', 'tools'),
   ];
 }

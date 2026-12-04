@@ -1,5 +1,6 @@
+import { apiErrorMessage } from '../../i18n/apiErrors';
 import { useContext, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { Alert, Avatar, Button, Input, Select } from '../../components';
 import { userFormText } from '../../i18n/admin/userForm';
 import { authText } from '../../i18n/auth';
@@ -8,8 +9,8 @@ import PasswordInput from '../auth/PasswordInput';
 import { apiRequest, useAdminData, toAdminUser, type ApiUser } from './adminApi';
 import type { AdminUser, UserInput } from './adminData';
 import AdminLayout, { type PageProps } from './AdminLayout';
-import Dialog from './ui/Dialog';
-import Panel from './ui/Panel';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import Card from '../../components/Card';
 
 type UserFormProps = PageProps & {
   user?: AdminUser;
@@ -75,7 +76,7 @@ function UserFormContent(properties: UserFormProps) {
     passwordBytes <= 72 &&
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/.test(password);
   const valid = Boolean(
-    values.name.trim() && values.email.trim() && ((user && !password) || validPassword),
+    values.name.trim() && values.email.trim() && (user || validPassword),
   );
 
   async function save() {
@@ -87,7 +88,7 @@ function UserFormContent(properties: UserFormProps) {
         name: values.name.trim(),
         email: values.email.trim(),
         role: values.role.toUpperCase(),
-        ...(password ? { password } : {}),
+        ...(!user ? { password } : {}),
       };
       await apiRequest(user ? `admin/users/${user.id}` : 'admin/users', {
         method: user ? 'PATCH' : 'POST',
@@ -143,137 +144,123 @@ function UserFormContent(properties: UserFormProps) {
       description={text.usersDescription}
       actionError={actionError}
     >
-      <div className="admin-split is-form">
-        <Panel title={text.userDetails}>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (accessChanged) {
-                setConfirmation('save');
-              } else {
-                void save();
-              }
-            }}
-          >
-            <fieldset disabled={busy} className="admin-form">
-              {user && (
-                <div className="admin-person">
-                  <Avatar name={user.name} size={56} />
-                  <span>
-                    <strong><bdi>{user.name}</bdi></strong>
-                    <small><bdi>{user.email}</bdi></small>
-                  </span>
-                </div>
-              )}
-              <div className="admin-fields">
-                <Input
-                  id="user-name"
-                  label={text.name}
-                  required
-                  maxLength={120}
-                  value={values.name}
-                  onChange={(event) => setValues({ ...values, name: event.target.value })}
-                />
-                <Input
-                  id="user-email"
-                  label={text.email}
-                  type="email"
-                  required
-                  maxLength={254}
-                  value={values.email}
-                  onChange={(event) => setValues({ ...values, email: event.target.value })}
-                />
-                <div>
-                  <Select
-                    disabled={ownAccount || primaryAdmin}
-                    id="user-role"
-                    label={text.role}
-                    value={values.role}
-                    onChange={(event) =>
-                      setValues({ ...values, role: event.target.value as UserInput['role'] })
-                    }
-                  >
-                    <option value="student">{text.student}</option>
-                    <option value="admin" disabled={Boolean(user && user.status !== 'approved')}>
-                      {text.admin}
-                    </option>
-                  </Select>
-                  {user && user.status !== 'approved' && <p className="form-text">{text.approvedRoleHint}</p>}
-                </div>
-                <div>
-                  <p className="form-label">{text.status}</p>
-                  <p className="admin-readonly"><span className={`admin-status is-${statusTones[status]}`}>{text[status]}</span></p>
-                </div>
-                <div className="is-full">
-                  <PasswordInput
-                    id="user-password"
-                    label={user ? text.newPassword : text.password}
-                    required={!user}
-                    maxLength={72}
-                    error={password && !validPassword ? text.passwordHint : undefined}
-                    autoComplete="new-password"
-                    hint={user ? text.passwordOptional : text.passwordHint}
-                    showPassword={authText[language].showPassword}
-                    hidePassword={authText[language].hidePassword}
-                    value={values.password}
-                    onChange={(event) => setValues({ ...values, password: event.target.value })}
-                  />
-                </div>
+      <Card title={text.userDetails}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (accessChanged) {
+              setConfirmation('save');
+            } else {
+              void save();
+            }
+          }}
+        >
+          <fieldset disabled={busy} className="admin-form">
+            {user && (
+              <div className="admin-person">
+                <Avatar name={user.name} size={56} />
+                <span>
+                  <strong><bdi>{user.name}</bdi></strong>
+                  <small><bdi>{user.email}</bdi></small>
+                </span>
               </div>
-              {accessChanged && <Alert variant="warning">{text.permissionWarning}</Alert>}
-              <div className="admin-form-actions">
-                <Button type="submit" loading={busy} disabled={!valid}>{text.save}</Button>
-                <Button variant="outline-secondary" disabled={busy} onClick={onBack}>{text.cancel}</Button>
-              </div>
-            </fieldset>
-          </form>
-        </Panel>
-        <Panel title={text.userActions}>
-          {primaryAdmin && <p className="admin-muted">{text.primaryAdminHint}</p>}
-          {user ? (
-            <div className="admin-stack">
-              <Link className="btn btn-outline-secondary" to={`/admin/users/${user.id}/activity`}>
-                <i className="bi bi-activity" aria-hidden="true" />
-                {text.viewActivity}
-              </Link>
-              {!ownAccount && !primaryAdmin && user.status === 'approved' && (
-                <Button variant="outline-secondary" disabled={busy} onClick={() => setConfirmation('suspend')}>
-                  <i className="bi bi-pause-circle" aria-hidden="true" />
-                  {text.suspendAccount}
-                </Button>
-              )}
-              {!ownAccount && user.status === 'suspended' && (
-                <Button variant="outline-secondary" disabled={busy} onClick={() => setConfirmation('reactivate')}>
-                  <i className="bi bi-play-circle" aria-hidden="true" />
-                  {text.reactivateAccount}
-                </Button>
-              )}
-              {!ownAccount && !primaryAdmin && (
-                <Button
-                  variant="outline-secondary"
-                  className="admin-btn-danger"
-                  disabled={busy}
-                  onClick={() => setConfirmation('delete')}
+            )}
+            <div className="admin-fields">
+              <Input
+                id="user-name"
+                label={text.name}
+                required
+                maxLength={120}
+                value={values.name}
+                onChange={(event) => setValues({ ...values, name: event.target.value })}
+              />
+              <Input
+                id="user-email"
+                label={text.email}
+                type="email"
+                required
+                maxLength={254}
+                value={values.email}
+                onChange={(event) => setValues({ ...values, email: event.target.value })}
+              />
+              <div>
+                <Select
+                  disabled={ownAccount || primaryAdmin}
+                  id="user-role"
+                  label={text.role}
+                  value={values.role}
+                  onChange={(event) =>
+                    setValues({ ...values, role: event.target.value as UserInput['role'] })
+                  }
                 >
-                  <i className="bi bi-trash3" aria-hidden="true" />
-                  {text.deleteUser}
-                </Button>
-              )}
+                  <option value="student">{text.student}</option>
+                  <option value="admin" disabled={Boolean(user && user.status !== 'approved')}>
+                    {text.admin}
+                  </option>
+                </Select>
+                {user && user.status !== 'approved' && <p className="form-text">{text.approvedRoleHint}</p>}
+              </div>
+              <div>
+                <p className="form-label">{text.status}</p>
+                <p className="admin-readonly"><span className={`badge bookit-status text-bg-${statusTones[status]}`}>{text[status]}</span></p>
+              </div>
+              {!user && <div className="is-full">
+                <PasswordInput
+                  id="user-password"
+                  label={text.password}
+                  required
+                  maxLength={72}
+                  error={password && !validPassword ? text.passwordHint : undefined}
+                  autoComplete="new-password"
+                  hint={text.passwordHint}
+                  showPassword={authText[language].showPassword}
+                  hidePassword={authText[language].hidePassword}
+                  value={values.password}
+                  onChange={(event) => setValues({ ...values, password: event.target.value })}
+                />
+              </div>}
             </div>
-          ) : (
-            <p className="admin-muted">{text.accountHint}</p>
-          )}
-        </Panel>
-      </div>
-      <Dialog
-        language={language}
+            {accessChanged && <Alert variant="warning">{text.permissionWarning}</Alert>}
+            <div className="admin-form-actions">
+              <Button type="submit" loading={busy} disabled={!valid}>{text.save}</Button>
+              <Button variant="outline-secondary" disabled={busy} onClick={onBack}>{text.cancel}</Button>
+            </div>
+          </fieldset>
+        </form>
+        {user && !ownAccount && !primaryAdmin && (
+          <div className="d-flex flex-wrap gap-2 border-top mt-4 pt-4">
+            {user.status === 'approved' && (
+              <Button variant="outline-secondary" disabled={busy} onClick={() => setConfirmation('suspend')}>
+                <i className="bi bi-pause-circle" aria-hidden="true" />
+                {text.suspendAccount}
+              </Button>
+            )}
+            {user.status === 'suspended' && (
+              <Button variant="outline-secondary" disabled={busy} onClick={() => setConfirmation('reactivate')}>
+                <i className="bi bi-play-circle" aria-hidden="true" />
+                {text.reactivateAccount}
+              </Button>
+            )}
+            <Button
+              variant="outline-danger"
+              disabled={busy}
+              onClick={() => setConfirmation('delete')}
+            >
+              <i className="bi bi-trash3" aria-hidden="true" />
+              {text.deleteUser}
+            </Button>
+          </div>
+        )}
+        {!user && <p className="admin-muted">{text.accountHint}</p>}
+      </Card>
+      <ConfirmDialog
         open={confirmation !== null}
         title={confirmationTitle}
         tone={confirmation === 'delete' || confirmation === 'suspend' ? 'danger' : 'primary'}
         onCancel={() => setConfirmation(null)}
         onConfirm={confirm}
         busy={busy}
-        error={actionError}
+        error={apiErrorMessage(actionError, language) || actionError}
         confirmLabel={text.confirm}
         cancelLabel={text.cancel}
         closeLabel={text.close}
@@ -282,7 +269,7 @@ function UserFormContent(properties: UserFormProps) {
         {confirmation === 'delete' && <p>{text.deleteHint}</p>}
         {confirmation === 'suspend' && <p>{text.suspendHint}</p>}
         {confirmation === 'save' && <p>{text.permissionWarning}</p>}
-      </Dialog>
+      </ConfirmDialog>
     </AdminLayout>
   );
 }

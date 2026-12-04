@@ -1,10 +1,10 @@
 import { useId } from 'react';
 
-type ProgressBarProps = { value: number; label: string; showValue?: boolean };
+type ProgressBarProps = { value: number; label: string; showValue?: boolean; text?: string };
 
 export default function ProgressBar(properties: ProgressBarProps)
 {
-  const { value, label, showValue = true } = properties;
+  const { value, label, showValue = true, text } = properties;
 
   const id = useId();
   let progress = 0;
@@ -12,9 +12,9 @@ export default function ProgressBar(properties: ProgressBarProps)
 
   return (
     <div>
-      <div className="d-flex justify-content-between gap-2 small mb-1">
-        <label htmlFor={id}>{label}</label>
-        {showValue && <span>{Math.round(progress)}%</span>}
+      <div className="bookit-progress-heading">
+        <label htmlFor={id}><bdi>{label}</bdi></label>
+        {showValue && <strong>{text ?? `${Math.round(progress)}%`}</strong>}
       </div>
       <progress id={id} className="bookit-progress" max={100} value={progress} />
     </div>

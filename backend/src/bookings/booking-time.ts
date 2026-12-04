@@ -36,6 +36,18 @@ export function campusDate(instant: Date): string {
   return localTimestamp(instant).slice(0, 10);
 }
 
+export function withinRoomHours(
+  room: { availableHours: number[] },
+  start: Date,
+  end: Date,
+) {
+  for (let time = start.getTime(); time < end.getTime(); time += HOUR_MS) {
+    const hour = Number(localTimestamp(new Date(time)).slice(11, 13));
+    if (!room.availableHours.includes(hour)) return false;
+  }
+  return true;
+}
+
 export function calendarDate(value: string): Date {
   const date = new Date(`${value}T00:00:00Z`);
   if (

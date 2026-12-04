@@ -8,6 +8,7 @@ export type ApiUser = {
   role: 'ADMIN' | 'STUDENT';
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
   createdAt: string;
+  isPrimaryAdmin?: boolean;
 };
 
 export const login = (values: LoginValues) =>

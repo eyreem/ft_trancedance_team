@@ -38,11 +38,6 @@
 }
 
 .student-review-actions .btn {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   margin-bottom: 10px;
 }
 
@@ -83,34 +78,13 @@
   color: var(--color-text-muted);
 }
 
-.student-success-card > .card-body > .btn {
-  min-height: 48px;
-}
-
 .student-success-card small {
   color: var(--color-text-muted);
   font-size: 10px;
 }
 
 .student-booking-tabs {
-  display: flex;
-  gap: 32px;
   margin-top: 24px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.student-booking-tabs button {
-  padding: 0 0 12px;
-  border: 0;
-  border-bottom: 3px solid var(--color-transparent);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-.student-booking-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--color-primary);
-  color: var(--color-primary);
 }
 
 .student-booking-panel {
@@ -164,13 +138,6 @@
   gap: 9px;
 }
 
-.student-booking-card-actions .btn {
-  display: flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-}
-
 .student-bookings > .alert:last-of-type {
   margin-top: 20px;
 }
@@ -215,15 +182,6 @@
 
   .student-booking-success {
     margin-top: 0;
-  }
-
-  .student-booking-tabs {
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .student-booking-tabs button {
-    font-size: 11px;
   }
 
   .student-booking-card .card-body {

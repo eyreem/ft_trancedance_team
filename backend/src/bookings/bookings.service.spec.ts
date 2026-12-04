@@ -21,6 +21,7 @@ describe("BookingsService", () => {
           name: "Room",
           capacity: 10,
           active: true,
+          availableHours: Array.from({ length: 24 }, (_, hour) => hour),
           type: "meeting", equipment: ["wifi", "power"],
         }),
       },

@@ -1,20 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { Button, Checkbox, Input, Select, Spinner } from '../../components';
+import { useNavigate, useParams } from 'react-router';
+import { Button, Checkbox, Input, Select } from '../../components';
 import { apiUrl } from '../../api/http';
-import type { Availability } from '../../api/student';
 import studyImage from '../../assets/rooms/study-room.jpg';
 import meetingImage from '../../assets/rooms/meeting-room.jpg';
 import { deleteRoomText } from '../../i18n/admin/deleteRoom';
 import { roomFilesText } from '../../i18n/admin/roomFiles';
 import { roomFormText } from '../../i18n/admin/roomForm';
-import { campusDate, campusMonday, addDays } from '../student/studentAvailability';
 import { apiRequest, useAdminData } from './adminApi';
 import type { AdminRoom, RoomInput } from './adminData';
 import AdminLayout, { type PageProps } from './AdminLayout';
 import DeleteRoomDialog from './DeleteRoomDialog';
 import Dropzone from './ui/Dropzone';
-import Panel from './ui/Panel';
+import Card from '../../components/Card';
 
 type RoomFormProps = PageProps & {
   room?: AdminRoom;
@@ -74,6 +72,9 @@ function RoomFormContent(properties: RoomFormProps) {
   const [equipment, setEquipment] = useState<string[]>(() =>
     (room?.equipment ?? []).map((item) => equipmentAliases[item] ?? item),
   );
+  const [availableHours, setAvailableHours] = useState<number[]>(
+    room?.availableHours ?? Array.from({ length: 24 }, (_, hour) => hour),
+  );
   const [newEquipment, setNewEquipment] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -82,10 +83,6 @@ function RoomFormContent(properties: RoomFormProps) {
   const [savedId, setSavedId] = useState(room?.id);
   const [photo, setPhoto] = useState<File>();
   const [photoPreview, setPhotoPreview] = useState('');
-  const [availabilityDate, setAvailabilityDate] = useState(() => campusDate());
-  const availability = useAdminData<Availability>(
-    room ? `rooms/${room.id}/availability?date=${availabilityDate}` : '',
-  );
   useEffect(() => {
     return () => {
       if (photoPreview) URL.revokeObjectURL(photoPreview);
@@ -110,6 +107,14 @@ function RoomFormContent(properties: RoomFormProps) {
     setPhoto(file);
     setPhotoPreview(file ? URL.createObjectURL(file) : '');
   }
+  function toggleHour(hour: number) {
+    if (availableHours.includes(hour)) {
+      setAvailableHours(availableHours.filter((value) => value !== hour));
+    } else {
+      setAvailableHours([...availableHours, hour].sort((a, b) => a - b));
+    }
+  }
+
   function addEquipment() {
     const item = newEquipment.trim();
     if (item && !equipment.includes(item)) setEquipment([...equipment, item]);
@@ -130,6 +135,7 @@ function RoomFormContent(properties: RoomFormProps) {
       type,
       equipment,
       active: room?.active ?? true,
+      availableHours,
     };
     setBusy(true);
     setActionError('');
@@ -167,205 +173,177 @@ function RoomFormContent(properties: RoomFormProps) {
       description={text.roomsDescription}
       actionError={actionError}
     >
-      <div className="admin-split is-form">
-        <Panel title={text.roomInformation}>
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <fieldset disabled={busy} className="admin-form">
-              <div className="admin-photo">
-                <img src={image} alt={text.photo} />
-                <Dropzone
-                  id="room-photo"
-                  label={text.photo}
-                  accept=".png,.jpg,.jpeg"
-                  maxSizeMB={10}
-                  disabled={busy}
-                  onFileChange={selectPhoto}
-                  helpText={text.photoHint}
-                  errorMessages={{
-                    type: text.photoType,
-                    size: roomFilesText[language].fileTooLarge.replace(
-                      '{size}',
-                      new Intl.NumberFormat(language).format(10),
-                    ),
+      <Card
+        title={text.roomInformation}
+        action={room && (
+          <span className={`badge bookit-status text-bg-${room.active ? 'success' : 'secondary'}`}>
+            {room.active ? text.active : text.disabled}
+          </span>
+        )}
+      >
+        {room && (
+          <section className="border-bottom mb-4 pb-4">
+            <h3 className="h6">{text.roomActions}</h3>
+            <div className="d-flex flex-wrap gap-2">
+              <Button
+                variant={room.active ? 'outline-danger' : 'outline-secondary'}
+                disabled={busy}
+                onClick={() => navigate(`/admin/rooms/${room.id}/disable`)}
+              >
+                {room.active ? text.disableRoom : text.enableRoom}
+              </Button>
+              <Button variant="outline-danger" disabled={busy} onClick={() => setDeleting(true)}>
+                <i className="bi bi-trash3" aria-hidden="true" />
+                {deleteRoomText[language].deleteRoom}
+              </Button>
+            </div>
+          </section>
+        )}
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <fieldset disabled={busy} className="admin-form">
+            <div className="admin-photo">
+              <img src={image} alt={text.photo} />
+              <Dropzone
+                id="room-photo"
+                label={text.photo}
+                accept=".png,.jpg,.jpeg"
+                maxSizeMB={10}
+                disabled={busy}
+                onFileChange={selectPhoto}
+                helpText={text.photoHint}
+                errorMessages={{
+                  type: text.photoType,
+                  size: roomFilesText[language].fileTooLarge.replace(
+                    '{size}',
+                    new Intl.NumberFormat(language).format(10),
+                  ),
+                }}
+              />
+            </div>
+            <div className="admin-fields">
+              <Input
+                id="room-name"
+                invalid={isMissing('room-name')}
+                label={text.name}
+                required
+                maxLength={120}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <Select
+                id="room-type"
+                label={text.type}
+                value={type}
+                onChange={(event) => setType(event.target.value as AdminRoom['type'])}
+              >
+                <option value="study">{text.study}</option>
+                <option value="meeting">{text.meeting}</option>
+              </Select>
+              <Input
+                id="room-location"
+                invalid={isMissing('room-location')}
+                label={text.location}
+                required
+                maxLength={200}
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+              />
+              <Input
+                id="room-capacity"
+                invalid={isMissing('room-capacity')}
+                label={text.capacity}
+                type="number"
+                min={1}
+                max={1000}
+                step={1}
+                required
+                value={capacity}
+                onChange={(event) => setCapacity(event.target.value)}
+              />
+            </div>
+            <fieldset className="border rounded p-3">
+              <legend className="float-none w-auto px-2 fs-6 fw-semibold">{text.availableHours}</legend>
+              <div className="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-6 g-2">
+                {Array.from({ length: 24 }, (_, hour) => (
+                  <div className="col" key={hour}>
+                    <Button
+                      variant={availableHours.includes(hour) ? 'primary' : 'outline-secondary'}
+                      className="w-100 px-1 rounded-2"
+                      aria-pressed={availableHours.includes(hour)}
+                      onClick={() => toggleHour(hour)}
+                    >
+                      <bdi dir="ltr" className="small text-nowrap">{String(hour).padStart(2, '0')}:00–{String((hour + 1) % 24).padStart(2, '0')}:00</bdi>
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <p className="form-text mt-3 mb-0">{text.hoursHint}</p>
+              <p className="form-text mb-0">{text.slotHint}</p>
+            </fieldset>
+            <fieldset className="admin-equipment">
+              <legend>{text.equipment}</legend>
+              <div className="admin-chips">
+                {options.map((item, index) => (
+                  <Checkbox
+                    key={item}
+                    id={`equipment-${index}`}
+                    label={
+                      <>
+                        <i className={`bi bi-${equipmentIcons[item] ?? 'plus-square'}`} aria-hidden="true" />
+                        {equipmentLabels[item] || item}
+                      </>
+                    }
+                    checked={equipment.includes(item)}
+                    onChange={(event) =>
+                      setEquipment(
+                        event.target.checked
+                          ? [...equipment, item]
+                          : equipment.filter((value) => value !== item),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+              <div className="admin-add">
+                <Input
+                  id="extra-equipment"
+                  label={text.extraEquipment}
+                  value={newEquipment}
+                  maxLength={50}
+                  onChange={(event) => setNewEquipment(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || !newEquipment.trim() || equipment.length >= 20) return;
+                    event.preventDefault();
+                    addEquipment();
                   }}
                 />
-              </div>
-              <div className="admin-fields">
-                <Input
-                  id="room-name"
-                  invalid={isMissing('room-name')}
-                  label={text.name}
-                  required
-                  maxLength={120}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                />
-                <Select
-                  id="room-type"
-                  label={text.type}
-                  value={type}
-                  onChange={(event) => setType(event.target.value as AdminRoom['type'])}
+                <Button
+                  variant="outline-secondary"
+                  disabled={!newEquipment.trim() || equipment.length >= 20}
+                  onClick={addEquipment}
                 >
-                  <option value="study">{text.study}</option>
-                  <option value="meeting">{text.meeting}</option>
-                </Select>
-                <Input
-                  id="room-location"
-                  invalid={isMissing('room-location')}
-                  label={text.location}
-                  required
-                  maxLength={200}
-                  value={location}
-                  onChange={(event) => setLocation(event.target.value)}
-                />
-                <Input
-                  id="room-capacity"
-                  invalid={isMissing('room-capacity')}
-                  label={text.capacity}
-                  type="number"
-                  min={1}
-                  max={1000}
-                  step={1}
-                  required
-                  value={capacity}
-                  onChange={(event) => setCapacity(event.target.value)}
-                />
-              </div>
-              <fieldset className="admin-equipment">
-                <legend>{text.equipment}</legend>
-                <div className="admin-chips">
-                  {options.map((item, index) => (
-                    <Checkbox
-                      key={item}
-                      id={`equipment-${index}`}
-                      label={
-                        <>
-                          <i className={`bi bi-${equipmentIcons[item] ?? 'plus-square'}`} aria-hidden="true" />
-                          {equipmentLabels[item] || item}
-                        </>
-                      }
-                      checked={equipment.includes(item)}
-                      onChange={(event) =>
-                        setEquipment(
-                          event.target.checked
-                            ? [...equipment, item]
-                            : equipment.filter((value) => value !== item),
-                        )
-                      }
-                    />
-                  ))}
-                </div>
-                <div className="admin-add">
-                  <Input
-                    id="extra-equipment"
-                    label={text.extraEquipment}
-                    value={newEquipment}
-                    maxLength={50}
-                    onChange={(event) => setNewEquipment(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' || !newEquipment.trim() || equipment.length >= 20) return;
-                      event.preventDefault();
-                      addEquipment();
-                    }}
-                  />
-                  <Button
-                    variant="outline-secondary"
-                    disabled={!newEquipment.trim() || equipment.length >= 20}
-                    onClick={addEquipment}
-                  >
-                    {text.addEquipment}
-                  </Button>
-                </div>
-              </fieldset>
-              {showMissing && missing.length > 0 && (
-                <p className="admin-field-error" role="alert">
-                  {text.missingFields} {missing.map((field) => field.label).join(language === 'ar' ? '، ' : ', ')}
-                </p>
-              )}
-              <div className="admin-form-actions">
-                <Button type="submit" loading={busy}>{text.save}</Button>
-                <Button variant="outline-secondary" disabled={busy} onClick={onBack}>{text.cancel}</Button>
+                  {text.addEquipment}
+                </Button>
               </div>
             </fieldset>
-          </form>
-        </Panel>
-        <div className="admin-body">
-          {room && (
-            <Panel
-              title={text.availability}
-              action={
-                <span className={`admin-status is-${room.active ? 'success' : 'neutral'}`}>{room.active ? text.active : text.disabled}</span>
-              }
-            >
-              <div className="admin-stack">
-                <p className="admin-muted">{text.slotHint}</p>
-                <Input
-                  id="availability-date"
-                  label={text.date}
-                  type="date"
-                  value={availabilityDate}
-                  min={campusMonday()}
-                  max={addDays(campusMonday(), 6)}
-                  onChange={(event) => {
-                    if (event.target.value) setAvailabilityDate(event.target.value);
-                  }}
-                />
-                {availability.loading && !availability.data && <Spinner label={text.loadingAvailability} />}
-                {availability.error && <p className="admin-field-error" role="alert">{text.actionError}</p>}
-                {availability.data && availability.data.slots.length === 0 && (
-                  <p className="admin-muted">{text.noSessions}</p>
-                )}
-                {availability.data && availability.data.slots.length > 0 && (
-                  <ul className="admin-slots" role="list">
-                    {availability.data.slots.map((slot) => (
-                      <li key={slot.startsAt}>
-                        <bdi dir="ltr">{slot.localStart.slice(11, 16)} – {slot.localEnd.slice(11, 16)}</bdi>
-                        <span>{text.placesLeft.replace('{count}', String(slot.remainingPlaces))}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <Button
-                  variant="outline-secondary"
-                  className={room.active ? 'admin-btn-danger' : ''}
-                  disabled={busy}
-                  onClick={() => navigate(`/admin/rooms/${room.id}/disable`)}
-                >
-                  {room.active ? text.disableRoom : text.enableRoom}
-                </Button>
-                <Button
-                  variant="outline-secondary"
-                  className="admin-btn-danger"
-                  disabled={busy}
-                  onClick={() => setDeleting(true)}
-                >
-                  <i className="bi bi-trash3" aria-hidden="true" />
-                  {deleteRoomText[language].deleteRoom}
-                </Button>
-              </div>
-            </Panel>
-          )}
-          <Panel title={text.files}>
-            <div className="admin-stack">
-              <p className="admin-muted">{roomFilesText[language].filesDescription}</p>
-              {room ? (
-                <Link className="btn btn-outline-secondary" to={`/admin/rooms/${room.id}/files`}>
-                  <i className="bi bi-paperclip" aria-hidden="true" />
-                  {text.manageFiles}
-                </Link>
-              ) : (
-                <Button variant="outline-secondary" disabled>{text.manageFiles}</Button>
-              )}
+            {showMissing && missing.length > 0 && (
+              <p className="bookit-field-error" role="alert">
+                {text.missingFields} {missing.map((field) => field.label).join(language === 'ar' ? '، ' : ', ')}
+              </p>
+            )}
+            <div className="admin-form-actions">
+              <Button type="submit" loading={busy}>{text.save}</Button>
+              <Button variant="outline-secondary" disabled={busy} onClick={onBack}>{text.cancel}</Button>
             </div>
-          </Panel>
-        </div>
-      </div>
+          </fieldset>
+        </form>
+      </Card>
       {room && (
         <DeleteRoomDialog
           language={language}

@@ -477,11 +477,14 @@ describe("M3 accounts, sessions, notifications and public API", () => {
         .put(`/api/public/rooms/${r.id}`)
         .auth(key.body.key, { type: "bearer" });
     await call().send({ name: "Incomplete" }).expect(400);
-    const { id, ...fields } = r;
+    const { id, type, capacity, location, active } = r;
+    const replacement = { name: "Replaced", type, capacity, location, active, equipment: ["wifi", "power"] };
+    await call().send(replacement).expect(400);
     const replaced = await call()
-      .send({ ...fields, name: "Replaced", equipment: ["wifi", "power"] })
+      .send({ ...replacement, availableHours: [8, 9, 14] })
       .expect(200);
     expect(replaced.body.equipment).toEqual(["wifi", "power"]);
+    expect(replaced.body.availableHours).toEqual([8, 9, 14]);
     await request(app.getHttpServer())
       .patch(`/api/public/rooms/${id}`)
       .auth(key.body.key, { type: "bearer" })
@@ -490,6 +493,8 @@ describe("M3 accounts, sessions, notifications and public API", () => {
     expect(
       (await db.room.findUniqueOrThrow({ where: { id } })).equipment,
     ).toEqual(["wifi", "power"]);
+    expect((await db.room.findUniqueOrThrow({ where: { id } })).availableHours)
+      .toEqual([8, 9, 14]);
   });
 
   it("keeps notification ownership and does not generate notifications for read/delete operations", async () => {

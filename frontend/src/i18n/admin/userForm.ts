@@ -1,13 +1,10 @@
 const en = {
-  newPassword: 'New password (optional)',
   approvedRoleHint: 'Only approved accounts can become administrators.',
-  primaryAdminHint: 'The first administrator cannot be suspended, deleted or demoted.',
   reactivateAccount: 'Reactivate account',
   deleteHint:
     'A running booking must finish first. Future bookings will be cancelled and booking history will be kept.',
   suspendHint: 'Future bookings will be cancelled and existing sessions will be closed.',
 
-  passwordOptional: 'Leave empty to keep the current password.',
   passwordHint: 'Use 8–72 UTF-8 bytes with uppercase, lowercase, a number and a special character.',
   password: 'Password',
   accountHint:
@@ -26,7 +23,6 @@ const en = {
   name: 'Name',
   pending: 'Pending',
   permissionWarning: 'Confirm changes to roles or account access.',
-  reason: 'Reason',
   rejected: 'Rejected',
   role: 'Role',
   save: 'Save changes',
@@ -34,24 +30,19 @@ const en = {
   student: 'Student',
   suspendAccount: 'Suspend account',
   suspended: 'Suspended',
-  userActions: 'User actions',
   userDetails: 'Account details',
   usersDescription: 'Find students, review access, and maintain secure accounts.',
-  viewActivity: 'View activity',
 };
 
 type UserFormText = typeof en;
 
 const fr: UserFormText = {
-  newPassword: 'Nouveau mot de passe (facultatif)',
   approvedRoleHint: 'Seuls les comptes approuvés peuvent devenir administrateurs.',
-  primaryAdminHint: 'Le premier administrateur ne peut être suspendu, supprimé ou rétrogradé.',
   reactivateAccount: 'Réactiver le compte',
   deleteHint:
     'Une réservation en cours doit se terminer. Les réservations futures seront annulées et l’historique sera conservé.',
   suspendHint: 'Les réservations futures seront annulées et les sessions seront fermées.',
 
-  passwordOptional: 'Laissez vide pour conserver le mot de passe actuel.',
   passwordHint:
     'Utilisez 8 à 72 octets UTF-8, avec majuscule, minuscule, chiffre et caractère spécial.',
   password: 'Mot de passe',
@@ -71,7 +62,6 @@ const fr: UserFormText = {
   name: 'Nom',
   pending: 'En attente',
   permissionWarning: 'Confirmez les changements de rôle ou d’accès.',
-  reason: 'Motif',
   rejected: 'Rejeté',
   role: 'Rôle',
   save: 'Enregistrer',
@@ -79,22 +69,17 @@ const fr: UserFormText = {
   student: 'Étudiant',
   suspendAccount: 'Suspendre le compte',
   suspended: 'Suspendu',
-  userActions: 'Actions du compte',
   userDetails: 'Détails du compte',
   usersDescription: 'Gérez les comptes, les rôles et les accès.',
-  viewActivity: 'Voir l’activité',
 };
 
 const ar: UserFormText = {
-  newPassword: 'كلمة مرور جديدة (اختياري)',
   approvedRoleHint: 'يمكن ترقية الحسابات المقبولة فقط إلى مسؤول.',
-  primaryAdminHint: 'لا يمكن إيقاف المسؤول الأول أو حذفه أو إزالة دوره.',
   reactivateAccount: 'إعادة تفعيل الحساب',
   deleteHint:
     'يجب انتظار نهاية الحجز الجاري. ستلغى الحجوزات المستقبلية مع الاحتفاظ بتاريخ الحجوزات.',
   suspendHint: 'ستلغى الحجوزات المستقبلية وتغلق جلسات الدخول الحالية.',
 
-  passwordOptional: 'اتركها فارغة للاحتفاظ بكلمة المرور الحالية.',
   passwordHint: 'من 8 إلى 72 بايت UTF-8، مع حرف كبير وصغير ورقم ورمز خاص.',
   password: 'كلمة المرور',
   accountHint: 'الحسابات التي تنشئها هنا مقبولة مباشرة. التسجيل العام يبقى في انتظار المراجعة.',
@@ -112,7 +97,6 @@ const ar: UserFormText = {
   name: 'الاسم',
   pending: 'قيد المراجعة',
   permissionWarning: 'أكد تغييرات الدور أو صلاحية الدخول.',
-  reason: 'السبب',
   rejected: 'مرفوض',
   role: 'الدور',
   save: 'حفظ التغييرات',
@@ -120,10 +104,8 @@ const ar: UserFormText = {
   student: 'طالب',
   suspendAccount: 'إيقاف الحساب',
   suspended: 'موقوف',
-  userActions: 'إجراءات الحساب',
   userDetails: 'تفاصيل الحساب',
   usersDescription: 'إدارة الحسابات والأدوار والوصول.',
-  viewActivity: 'عرض النشاط',
 };
 
 export const userFormText = { en, fr, ar };

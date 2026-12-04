@@ -11,11 +11,6 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { accountError, accountStatus, SessionContext } from '../../Session';
 import PublicLayout from './PublicLayout';
 
-type HomeProps = {
-  language?: PublicLanguage;
-  onLanguageChange?: (language: PublicLanguage) => void;
-};
-
 const stepIcons = ['person-check', 'search', 'calendar-event', 'journal-check'];
 const homeSections = ['.home-hero', '.home-steps', '.home-spaces'] as const;
 const sectionKeys = ['home', 'how-it-works', 'spaces'] as const;
@@ -23,8 +18,8 @@ const spaceVisuals = [
   { icon: 'people', photo: meetingRoomPhoto, width: 978, height: 794 },
   { icon: 'laptop', photo: studyRoomPhoto, width: 914, height: 516 },
 ];
-export default function Home(properties: HomeProps = {}) {
-  const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
+export default function Home() {
+  const { language, setLanguage } = useLanguage();
   const text = publicText[language];
   const { hash, search, key } = useLocation();
   const section = new URLSearchParams(search).get('section');
@@ -74,7 +69,7 @@ export default function Home(properties: HomeProps = {}) {
   const user = session.user;
   const status = accountStatus(user) ?? accountError(session.error);
   const destination = status ? { href: '/#account/' + status, label: authText[language].accountAccess }
-    : user?.role === 'ADMIN' ? { href: '/admin/overview', label: text.adminDashboard }
+    : user?.role === 'ADMIN' ? { href: '/admin/dashboard', label: text.adminDashboard }
     : user?.status === 'APPROVED' ? { href: '/#rooms', label: text.myRooms }
     : { href: '/#auth/register', label: text.createAccount };
 

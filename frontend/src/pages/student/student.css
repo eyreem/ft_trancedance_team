@@ -167,12 +167,6 @@
   clip-path: inset(50%);
 }
 
-.student-filter-grid .form-control,
-.student-filter-grid .form-select {
-  min-height: 48px;
-  background-color: var(--color-surface);
-}
-
 .student-search-field {
   position: relative;
 }
@@ -198,10 +192,6 @@
 
 .student-sort-control {
   width: 210px;
-}
-
-.student-sort-control .form-select {
-  background-color: var(--color-transparent);
 }
 
 .student-catalog > .alert {

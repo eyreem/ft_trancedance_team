@@ -70,7 +70,7 @@ const en = {
   notFoundHint: 'This page doesn’t exist, or its address has changed.',
 };
 
-type AuthText = Record<keyof typeof en, string>;
+type AuthText = typeof en;
 
 const fr: AuthText = {
   backToStart: 'Retour à l’accueil',

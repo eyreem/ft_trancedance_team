@@ -7,6 +7,7 @@ export type ApiRoom = {
   capacity: number;
   type: 'study' | 'meeting';
   active: boolean;
+  availableHours: number[];
   equipment: string[];
   imageUrl?: string | null;
 };

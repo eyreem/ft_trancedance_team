@@ -20,9 +20,7 @@ type AdminLayoutProps = PageProps & {
   back?: boolean;
   actionError?: string;
   loading?: boolean;
-  loadingLabel?: string;
   error?: string;
-  errorTitle?: string;
   onRetry?: () => void;
   children?: ReactNode;
 };
@@ -38,9 +36,7 @@ export default function AdminLayout(properties: AdminLayoutProps) {
     back = false,
     actionError,
     loading = false,
-    loadingLabel,
     error,
-    errorTitle,
     onRetry,
     children,
   } = properties;
@@ -59,12 +55,12 @@ export default function AdminLayout(properties: AdminLayoutProps) {
 
   let content: ReactNode;
   if (loading) {
-    content = <Skeleton label={loadingLabel ?? text.loading} />;
+    content = <Skeleton label={text.loading} />;
   } else if (error) {
     content = (
-      <div className="admin-panel admin-failure" role="alert">
-        <span className="admin-tile is-danger"><i className="bi bi-exclamation-circle" aria-hidden="true" /></span>
-        <h2>{errorTitle ?? text.loadError}</h2>
+      <div className="card card-body admin-failure" role="alert">
+        <span className="bookit-tile is-danger"><i className="bi bi-exclamation-circle" aria-hidden="true" /></span>
+        <h2>{text.loadError}</h2>
         <p>{errorMessage(error)}</p>
         {onRetry && <Button onClick={onRetry}>{text.retry}</Button>}
       </div>

@@ -53,7 +53,7 @@ const en = {
   allUpcoming: "Across all dates",
 };
 
-type EngagementText = Record<keyof typeof en, string>;
+type EngagementText = typeof en;
 
 const fr: EngagementText = {
   bookingCancelledLate: "Annuler une réservation confirmée à 30 minutes ou moins du début libère la place, mais bloque toute nouvelle réservation ce jour-là. Le quota hebdomadaire n’est pas rétabli.",

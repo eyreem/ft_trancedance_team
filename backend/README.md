@@ -61,8 +61,9 @@ end of the current day in Africa/Casablanca. Explicit report ranges are supporte
 
 ## Reverse proxy and login limits
 
-Swagger defaults to `/campus-api`, matching the bundled Caddy proxy. Set
-`SWAGGER_SERVER_URL=/` when opening the backend directly without Caddy. Set
+Open Swagger at `https://localhost:4430/campus-api/api/docs` with default Compose
+ports. It selects `/campus-api` behind Caddy and `/` on the direct backend URL.
+Leave `SWAGGER_SERVER_URL` unset unless overriding this automatic selection. Set
 `TRUST_PROXY_HOPS=1` when Caddy is the only trusted proxy. Keep the backend
 inaccessible to untrusted direct clients when trusting forwarded IP headers.
 

@@ -22,6 +22,7 @@ const COLUMNS = [
   "location",
   "active",
   "equipment",
+  "availableHours",
 ];
 export const MAX_IMPORT_BYTES = 1024 * 1024;
 
@@ -109,7 +110,7 @@ export class RoomTransferService {
     // Validate every row before writing anything. IDs make exported files
     // reimportable; records without an ID receive a new UUID.
     const prepared = rows
-      .map(({ id, name, type, capacity, location, active, equipment }) => ({
+      .map(({ id, name, type, capacity, location, active, equipment, availableHours }) => ({
         id: id ?? randomUUID(),
         name,
         type,
@@ -117,6 +118,7 @@ export class RoomTransferService {
         location,
         active,
         equipment,
+        availableHours,
       }))
       .sort((a, b) => a.id.localeCompare(b.id));
     const batch = await this.prisma
@@ -192,6 +194,7 @@ export class RoomTransferService {
       rooms.map((room) => ({
         ...room,
         equipment: JSON.stringify(room.equipment),
+        availableHours: JSON.stringify(room.availableHours),
       })),
       {
         columns: COLUMNS,
@@ -237,6 +240,10 @@ export class RoomTransferService {
           data.capacity = /^\d+$/.test(row.capacity)
             ? Number(row.capacity)
             : row.capacity;
+        if (row.availableHours !== undefined) {
+          try { data.availableHours = JSON.parse(row.availableHours); }
+          catch { data.availableHours = row.availableHours; }
+        }
         if (row.active !== undefined)
           data.active =
             row.active === "true"

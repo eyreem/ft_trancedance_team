@@ -90,7 +90,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
         </Button>
       );
     } else if (user?.role === 'ADMIN') {
-      actions = <Link className={primary} to="/admin/overview">{text.adminDashboard}</Link>;
+      actions = <Link className={primary} to="/admin/dashboard">{text.adminDashboard}</Link>;
     } else if (user?.status === 'APPROVED') {
       actions = (
         <>

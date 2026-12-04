@@ -1,189 +1,230 @@
-# Public API guide
+# BookIt public API
 
-The public API is available under `/api/public` and is documented interactively
-at `http://localhost:3000/api/docs`. The OpenAPI JSON is available at
-`http://localhost:3000/api/docs-json`.
+## Address and interactive documentation
 
-## Authentication
+Start the project with `make`. With the default Compose settings:
 
-An approved administrator creates an API key with `POST /admin/api-keys`. The
-raw `tk_live_...` value is returned only once. Store it securely and send it
-on every public request:
+- Website: `https://localhost:4430`
+- Swagger: `https://localhost:4430/campus-api/api/docs#/public-api`
+- OpenAPI JSON: `https://localhost:4430/campus-api/api/docs-json`
+- Public API base: `https://localhost:4430/campus-api/api/public`
+
+If `HTTPS_PORT` changes, use that port for all four URLs. On another computer,
+`localhost` refers to that computer; start the project there first. A local Caddy
+certificate must be trusted by the browser or HTTP client.
+
+For local backend development, Swagger is also available at
+`http://localhost:3000/api/docs` when the backend port is published. Swagger
+selects `/` for direct requests and `/campus-api` behind Caddy. An explicit
+`SWAGGER_SERVER_URL` overrides this selection. The normal website and API use
+Caddy's HTTPS address, without publishing the database or backend publicly.
+
+The paths below are relative to the public API base. In Swagger, open the
+`public-api` group. Request schemas, responses and errors are documented there.
+
+## Create a key and authenticate
+
+An **approved administrator** creates a key in **Admin → API Access**. Select
+only the required permissions, choose an expiration date and save the complete
+`tk_live_...` secret: it is shown once. Key listings show metadata, never the
+secret or its SHA-256 hash.
+
+Public requests use a key, rather than the browser's login cookie:
 
 ```http
 Authorization: Bearer YOUR_API_KEY
 ```
 
-Example:
+In Swagger, click **Authorize** and paste the raw key into **bearer** (Swagger
+adds `Bearer`). The cookie authentication field is for the application's
+session endpoints, not public API authentication.
 
 ```bash
-curl http://localhost:3000/api/public/rooms \
-  -H "Authorization: Bearer YOUR_API_KEY"
+# Use your configured HTTPS port and a trusted local Caddy certificate.
+BASE_URL='https://localhost:4430/campus-api/api/public'
+API_KEY='YOUR_API_KEY'
+curl "$BASE_URL/rooms" -H "Authorization: Bearer $API_KEY"
 ```
 
-Missing, malformed, invalid, expired, or revoked keys return `401` with
-`API_KEY_INVALID`. A valid key without the endpoint's scope returns `403`.
+Do not put keys in URLs, screenshots, frontend source code or Git.
 
-## Scopes
+### Supported permissions
 
-| Scope                | Permission                                     |
-| -------------------- | ---------------------------------------------- |
-| `rooms:read`         | Read active room summaries                     |
-| `rooms:write`        | Create, update, or deactivate rooms            |
-| `bookings:read`      | Read bookings created by the current API key   |
-| `bookings:write`     | Create bookings                                |
-| `analytics:read`     | Reserved for authorized analytics endpoints    |
-| `users:read`         | Reserved for authorized user endpoints         |
-| `notifications:read` | Reserved for authorized notification endpoints |
+| Scope | Permission |
+| --- | --- |
+| `rooms:read` | List/search active rooms, read a room and booking policy |
+| `rooms:write` | Create, update, replace and deactivate rooms |
+| `bookings:read` | Read this key's bookings, the linked student's usage and room availability |
+| `bookings:write` | Submit booking requests and cancel this key's bookings |
 
-## Create an API key
+These are the four scopes accepted when creating a key. Old key metadata may
+contain legacy scopes; `analytics:read`, `users:read` and `notifications:read`
+do not expose public endpoints and cannot be selected for new keys.
 
-An approved administrator sends `POST /admin/api-keys` with:
+### Key management endpoints
+
+These paths are **backend paths**, outside `/api/public`. They require an
+approved admin **session cookie**; a public API key cannot manage keys.
+Through Caddy, prefix them with `/campus-api`.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| POST | `/admin/api-keys` | Create a key; return its secret once |
+| GET | `/admin/api-keys` | Return `{ "keys": [...] }` with metadata only |
+| DELETE | `/admin/api-keys/:id` | Revoke the key; subsequent public requests return 401 |
+
+Minimal room-reading key body:
 
 ```json
 {
-  "name": "Campus analytics",
-  "scopes": ["rooms:read", "bookings:read"],
-  "expiresAt": "2027-01-01T00:00:00.000Z"
+  "name": "Read campus rooms",
+  "scopes": ["rooms:read"]
 }
 ```
 
-`name` is required (1–100 characters), `scopes` is a required non-empty array
-of the listed scope values, and `expiresAt` is optional ISO 8601 and must be
-in the future. The response includes the raw key once; subsequent key listings
-show metadata only.
-
-## Endpoints
-
-All endpoints require a Bearer API key.
-
-### List rooms
-
-`GET /api/public/rooms`
-
-Required scope: `rooms:read`
-
-```bash
-curl http://localhost:3000/api/public/rooms \
-  -H "Authorization: Bearer YOUR_API_KEY"
-```
-
-Response `200`:
+For booking permissions, `userId` is **required** and must identify an
+**approved student**. Replace the example UUID with a real student's ID:
 
 ```json
 {
-  "rooms": [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "name": "Conference Room",
-      "capacity": 20,
-      "available": true
-    }
-  ]
+  "name": "Student booking integration",
+  "scopes": ["rooms:read", "bookings:read", "bookings:write"],
+  "userId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-### Get a room
+`name` is 1–100 characters. `scopes` is a non-empty array. Optional `expiresAt`
+is an ISO 8601 timestamp strictly in the future; omission creates a key without
+an expiry through the API. The admin UI requires an expiry date. Missing
+student identity with any booking permission returns `400 STUDENT_IDENTITY_REQUIRED`.
+Revocation stops API access; it does not itself cancel existing bookings.
 
-`GET /api/public/rooms/:id`
+## All 14 public operations
 
-Required scope: `rooms:read`
+All require a Bearer key with the listed scope.
 
-```bash
-curl http://localhost:3000/api/public/rooms/550e8400-e29b-41d4-a716-446655440000 \
-  -H "Authorization: Bearer YOUR_API_KEY"
-```
+| Method | Path | Scope | Purpose |
+| --- | --- | --- | --- |
+| GET | `/rooms` | `rooms:read` | List active rooms |
+| GET | `/rooms/search` | `rooms:read` | Search and paginate active rooms |
+| GET | `/rooms/:id` | `rooms:read` | Read one active room |
+| GET | `/booking-policy` | `rooms:read` | Read the current week and booking rules |
+| POST | `/rooms` | `rooms:write` | Create a room |
+| PATCH | `/rooms/:id` | `rooms:write` | Update selected fields |
+| PUT | `/rooms/:id` | `rooms:write` | Replace every editable field |
+| DELETE | `/rooms/:id` | `rooms:write` | Deactivate the room, preserving history |
+| GET | `/rooms/:id/availability?date=YYYY-MM-DD` | `bookings:read` | Read slots and linked-student eligibility |
+| GET | `/bookings` | `bookings:read` | List bookings created with this key |
+| GET | `/bookings/usage` | `bookings:read` | Read the linked student's daily/weekly usage |
+| GET | `/bookings/:id` | `bookings:read` | Read a booking owned by this key |
+| POST | `/bookings` | `bookings:write` | Submit a request for admin approval |
+| DELETE | `/bookings/:id` | `bookings:write` | Cancel an upcoming booking owned by this key |
 
-Returns `200` with one room, or `404` if the room does not exist or is inactive.
+### Rooms: requests and responses
 
-### Manage rooms
+`GET /rooms` returns `{ "rooms": [...] }`. Each room includes `id`, `name`,
+`type`, `capacity`, `location`, `active`, `equipment`, `availableHours` and the
+legacy `available` flag. **`available` means active**, not free at a chosen time.
+Use the availability operation for a time-specific answer.
 
-These operations require `rooms:write`:
+`GET /rooms/search?search=meeting&page=1&pageSize=20` returns
+`{ "rooms": [...], "total": 3, "page": 1, "pageSize": 20 }`.
+`pageSize` is capped at 100. The full query schema is in Swagger.
 
-- `POST /api/public/rooms` creates a room from the standard room fields.
-- `PATCH /api/public/rooms/:id` updates a subset of those fields.
-- `DELETE /api/public/rooms/:id` deactivates a room while preserving its
-  bookings and history.
-
-Room writes use the same validation and service rules as the
-session-authenticated admin endpoints. Invalid bodies return `400`; a missing
-room returns `404`.
-
-### List bookings
-
-`GET /api/public/bookings`
-
-Required scope: `bookings:read`
-
-```bash
-curl http://localhost:3000/api/public/bookings \
-  -H "Authorization: Bearer YOUR_API_KEY"
-```
-
-The response contains only bookings owned by the authenticated API key:
+Send JSON for room writes, with `Content-Type: application/json`:
 
 ```json
 {
-  "bookings": [
-    {
-      "id": "650e8400-e29b-41d4-a716-446655440000",
-      "roomId": "550e8400-e29b-41d4-a716-446655440000",
-      "startTime": "2026-11-20T10:00:00.000Z",
-      "endTime": "2026-11-20T11:00:00.000Z",
-      "createdAt": "2026-11-13T10:00:00.000Z"
-    }
-  ]
+  "name": "Meeting Room A",
+  "type": "meeting",
+  "capacity": 6,
+  "location": "First floor",
+  "active": true,
+  "equipment": ["wifi", "power"],
+  "availableHours": [8, 9, 10, 14, 15]
 }
 ```
 
-Optional numeric query parameters `page` and `pageSize` default to `1` and `20`;
-`pageSize` is limited to 100. Example: `GET /api/public/bookings?page=2&pageSize=10`.
+- **POST** requires `name`, `type`, `capacity` and `location`. Omitted `active`
+  defaults to true; omitted `equipment` defaults to an empty list; omitted
+  `availableHours` defaults to all 24 hours.
+- **PUT** requires **all seven fields** above, including `active`, `equipment`
+  and `availableHours`. Arrays replace the old lists. An omitted field is 400.
+- **PATCH** changes only supplied fields. An omitted array is preserved.
+- `type` is `study` or `meeting`; `capacity` is an integer from 1 to 1000.
+- `availableHours` contains unique integers 0–23; `8` opens 08:00–09:00 every
+  day. An empty array closes every slot. A study session needs all four of its
+  hours enabled. Editing hours cannot invalidate existing pending/confirmed
+  bookings; the API rejects a conflicting edit with 409.
+- Equipment is optional. Canonical Wi-Fi/power names are `wifi` and `power`;
+  other equipment labels are accepted (up to 20 unique labels).
 
-### Search rooms
+Successful POST returns **201** with the room; PATCH/PUT return **200** with the
+updated room. DELETE returns **200** with `active: false`. Deactivation keeps
+ongoing confirmed bookings, cancels future requests/bookings and notifies
+students. Reactivation does not restore cancellations. This public DELETE
+**does not permanently delete** a room.
 
-`GET /api/public/rooms/search`
+### Bookings: a complete flow
 
-Required scope: `rooms:read`. Supports optional `search` text, plus numeric
-`page` (default `1`) and `pageSize` (default `20`, maximum `100`). For example:
-`GET /api/public/rooms/search?search=conference&page=1&pageSize=20`.
+1. Create a key with `rooms:read`, `bookings:read` and `bookings:write`, linked
+   to the approved student's `userId`.
+2. Read `/booking-policy`, then choose a date within the current week.
+3. Read `/rooms/:id/availability?date=YYYY-MM-DD`. Choose a future slot whose
+   `bookable` is true. `available` describes physical space; `bookable` also
+   checks this student's eligibility. When false, inspect `reason`.
+4. POST `/bookings` using the room ID and the slot's **`startsAt`** value as
+   **`startTime`**. Replace both placeholders below before sending:
 
-### Create a booking
-
-`POST /api/public/bookings`
-
-Required scope: `bookings:write`
-
-```bash
-curl -X POST http://localhost:3000/api/public/bookings \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "roomId": "550e8400-e29b-41d4-a716-446655440000",
-    "startTime": "2026-11-20T10:00:00.000Z",
-    "endTime": "2026-11-20T11:00:00.000Z"
-  }'
+```json
+{
+  "roomId": "ROOM_ID",
+  "startTime": "SLOT_START_TIME"
+}
 ```
 
-Response `201` contains the created booking. The shared booking service
-rejects invalid or out-of-week times with `400`, missing rooms with `404`, and inactive rooms or booking conflicts with `409`. `endTime` is optional; when supplied it must match the server-derived duration (meeting: one hour, study: four hours). Booking keys require an approved student `userId` and share that student's daily/weekly quota.
-
-### Get a booking
-
-`GET /api/public/bookings/:id`
-
-Required scope: `bookings:read`
-
 ```bash
-curl http://localhost:3000/api/public/bookings/650e8400-e29b-41d4-a716-446655440000 \
-  -H "Authorization: Bearer YOUR_API_KEY"
+curl -X POST "$BASE_URL/bookings" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"roomId":"ROOM_ID","startTime":"SLOT_START_TIME"}'
 ```
 
-Only the API key that owns the booking can retrieve it. Other keys receive
-`404`, which avoids exposing whether another client's booking exists.
+`startTime` must contain `Z` or a UTC offset. Optional `endTime` must match the
+end derived by the server. Use current availability instead of copying old
+example dates.
 
-## Errors
+5. A **201** response contains the new booking, including `id`, `roomId`,
+   `startTime`, `endTime`, `createdAt` and **`status: "pending"`**. This is a
+   request, not confirmation. The admin approves/rejects it in Reservations.
+6. GET `/bookings/:id` to read its current status. GET `/bookings` returns
+   `{ "bookings": [...] }`, accepting `page` (default 1) and `pageSize`
+   (default 20, maximum 100). It lists only bookings **created with this key**,
+   not every booking made by the student through the app or other keys.
+7. DELETE `/bookings/:id` cancels an owned future request/booking and returns
+   **200** with `status: "cancelled"`. A different key receives 404 even if it
+   represents the same student.
 
-Errors use the same JSON shape for all public endpoints:
+### Shared booking rules
+
+- The booking window is the **current Monday–Sunday week** in
+  `Africa/Casablanca`, not seven days from today.
+- Meetings last **one hour** and reserve the whole room. Study sessions last
+  **four hours**, at **08–12**, **12–16** or **16–20**, with one seat per student.
+- Room hours must allow the whole interval; starts must be future full hours.
+  Intervals end within the same campus day (midnight can be the exclusive end).
+- Each student has **one confirmed booking per type per day** and **three per
+  type per week**, with no personal overlap. All app bookings and keys share
+  these limits. Completed confirmed bookings still count in that week.
+- Pending requests do not reserve capacity or consume quota. Approval checks
+  capacity, hours, overlap and quotas again; competing requests may be rejected.
+- Cancelling a confirmed booking **more than 30 minutes before its start**
+  restores quota. With **30 minutes or less** remaining, the room/seat is freed,
+  but the cancellation still counts and the student cannot book again that day.
+  Cancelling a pending request does not cause that penalty. Admin cancellations
+  do not penalize the student. Cancellation after the start is refused.
+
+## Errors and rate limiting
 
 ```json
 {
@@ -194,73 +235,38 @@ Errors use the same JSON shape for all public endpoints:
 }
 ```
 
-| Status | Code/meaning                                          |
-| ------ | ----------------------------------------------------- |
-| `400`  | Invalid request body or booking interval              |
-| `401`  | Missing, invalid, expired, or revoked API key         |
-| `403`  | API key lacks the required scope                      |
-| `404`  | Room/booking not found or not owned by the key        |
-| `409`  | The room is already booked for the requested interval |
-| `429`  | The API key exceeded its request limit                |
-| `500`  | Unexpected server error                               |
+| Status | Meaning |
+| --- | --- |
+| 400 | Invalid body/query, missing student identity, invalid booking interval |
+| 401 | Missing/invalid/expired/revoked key, or its linked student is no longer eligible |
+| 403 | Valid key lacks a required scope |
+| 404 | Room not found/inactive, or booking not owned by this key |
+| 409 | Booking rule, capacity, quota, room state or room-edit conflict; inspect `code` |
+| 429 | Key exceeded its request limit |
+| 500 | Unexpected server error |
 
-## Rate limits
+By default, each valid authorized key allows **100 requests per 60-second fixed
+window**. Limits are independent between keys. `PUBLIC_API_RATE_LIMIT` and
+`PUBLIC_API_RATE_WINDOW_MS` configure them. Runtime counters are stored in
+PostgreSQL's `RateLimitBucket` table with an atomic update, shared between
+backend instances using that database.
 
-Each API key can make **100 requests per 60-second fixed window**. Quotas are
-independent between keys. Successful and limited responses include:
+Authorized responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+`Retry-After`. On **429 RATE_LIMIT_EXCEEDED**, wait the indicated number of
+seconds before retrying. Invalid keys and missing permissions are rejected
+before this per-key counter is consumed.
 
-```http
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 0
-Retry-After: 30
-```
+## Verification
 
-After the limit is reached, the API returns `429` with
-`{"statusCode":429,"code":"RATE_LIMIT_EXCEEDED","message":"Too many requests","details":[]}`.
-Wait for `Retry-After` seconds before retrying. The defaults can be changed
-with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Counters are
-currently in memory and expired windows are cleaned up as requests arrive, so
-this policy is reliable for one backend instance. A multi-instance deployment
-must use shared storage such as Redis.
-
-## Reproducing security tests
-
-Run unit and service-level security tests with:
+Backend tests require dependencies and a **separate test PostgreSQL database**
+configured with `TEST_DATABASE_URL`. Do not point the test suite at app data.
 
 ```bash
 cd backend
-npm test -- --run
+npm test -- src/api-keys/ src/public-api/
+npm run test:e2e -- test/m3.e2e-spec.ts test/bookings.e2e-spec.ts
 npm run lint
 ```
 
-The end-to-end suite uses PostgreSQL and applies the configured migrations:
-
-```bash
-docker compose up -d db
-cd backend
-npm run test:e2e
-```
-
-The tests cover login failures, pending/rejected/suspended accounts, session
-revocation, admin-only role changes, API-key scope enforcement, public endpoint
-delegation, booking conflicts, and booking ownership isolation.
-
-
-## Current weekly rules and availability
-
-Bookings use the current Monday–Sunday week in Africa/Casablanca, never a rolling window.
-A student may book each room type once per day and three times per week, with no personal overlap.
-Study sessions last four hours; meetings last one hour. The complete interval must finish by campus midnight.
-Cancelled bookings refund quota; completed confirmed bookings still count for that week.
-
-- `GET /api/public/booking-policy` (`rooms:read`) returns the current week and policy.
-- `GET /api/public/bookings/usage` (`bookings:read`) returns the bound student's used/remaining quota.
-- `GET /api/public/rooms/:id/availability?date=YYYY-MM-DD` (`bookings:read`) returns full-duration slots,
-  physical `available`, student `bookable`, and a `reason` code when booking is blocked.
-- `DELETE /api/public/bookings/:id` (`bookings:write`) cancels a future booking owned by that key.
-- `PUT /api/public/rooms/:id` (`rooms:write`) fully replaces editable fields; PATCH remains partial.
-
-Room equipment is optional; canonical names for Wi-Fi and power sockets are `wifi` and `power`. Public room-list `available` remains the legacy
-active flag; use the availability endpoint for time-specific availability and student eligibility.
-Room disable refuses a running booking, otherwise cancels future bookings and notifies students.
-New rules apply to API bookings identically to browser bookings. Legacy rows retain their original duration.
+These cover key permissions/expiry/revocation, ownership, numeric pagination,
+Swagger routing, complete PUT versus partial PATCH, and shared booking rules.

@@ -6,7 +6,8 @@ import { BookingReviewService } from "../bookings/booking-review.service.js";
 import { BookingsService } from "../bookings/bookings.service.js";
 import { PublicApiController } from "./public-api.controller.js";
 import { RoomsService } from "../rooms/rooms.service.js";
-import { createSwaggerConfig } from "../app.setup.js";
+import { configureApp, createSwaggerConfig } from "../app.setup.js";
+import request from "supertest";
 import { BookingsController } from "../bookings/bookings.controller.js";
 import { RoomsController } from "../rooms/rooms.controller.js";
 import { RoomTransferService } from "../rooms/room-transfer.service.js";
@@ -62,6 +63,7 @@ describe("Public API OpenAPI query parameters", () => {
     try {
       process.env.NODE_ENV = "production";
       delete process.env.SWAGGER_SERVER_URL;
+      configureApp(app);
       await app.init();
       const document = SwaggerModule.createDocument(app, createSwaggerConfig());
       const bookingParameters = document.paths["/api/public/bookings"]?.get
@@ -74,6 +76,19 @@ describe("Public API OpenAPI query parameters", () => {
         ?.parameters as Array<{ name: string; schema?: { type?: string } }>;
 
       expect(document.servers?.[0]?.url).toBe("/campus-api");
+      const directDocs = await request(app.getHttpServer())
+        .get("/api/docs-json").expect(200);
+      expect(directDocs.body.servers).toEqual([{ url: "/" }]);
+      const proxyDocs = await request(app.getHttpServer())
+        .get("/api/docs-json").set("X-Forwarded-Host", "localhost:4430").expect(200);
+      expect(proxyDocs.body.servers).toEqual([{ url: "/campus-api" }]);
+      process.env.SWAGGER_SERVER_URL = "/custom-api";
+      const customDocs = await request(app.getHttpServer())
+        .get("/api/docs-json").expect(200);
+      expect(customDocs.body.servers).toEqual([{ url: "/custom-api" }]);
+      delete process.env.SWAGGER_SERVER_URL;
+      expect(document.components?.schemas?.ReplaceRoomDto.required)
+        .toEqual(expect.arrayContaining(["availableHours", "active", "equipment"]));
       expect(document.paths["/bookings"]?.post?.responses["201"]).toBeDefined();
       expect(document.paths["/bookings"]?.get?.responses["200"]).toBeDefined();
       expect(

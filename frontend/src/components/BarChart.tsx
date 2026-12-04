@@ -1,63 +1,65 @@
 import EmptyState from './EmptyState';
 
-type BarChartItem = { label: string; value: number };
 type BarChartProps = {
   title: string;
-  items: BarChartItem[];
+  badge?: string;
+  items: { label: string; value: number }[];
   emptyMessage?: string;
   formatValue?: (value: number) => string;
   activeIndex?: number;
-  badge?: string;
   onSelect?: (index: number) => void;
 };
 
-export default function BarChart(properties: BarChartProps)
-{
-  const {
-    title,
-    items,
-    emptyMessage = 'No chart data yet.',
-    formatValue = String,
-    activeIndex,
-    badge,
-    onSelect,
-  } = properties;
-
-  if (items.length === 0) return <EmptyState title={emptyMessage} />;
-
-  const values = items.map((item) =>
-  {
-    if (!Number.isFinite(item.value)) return 0;
-    return Math.max(0, item.value);
-  });
-  const max = Math.max(1, ...values);
+/** Bars for one measure over time. Every value is written above its bar, so nothing depends on hover. */
+export default function BarChart(properties: BarChartProps) {
+  const { title, badge, items, emptyMessage = '', formatValue = String, activeIndex, onSelect } = properties;
+  const max = Math.max(1, ...items.map((item) => item.value));
 
   return (
-    <figure className="mb-0">
-      <figcaption className="d-flex align-items-center justify-content-between gap-2 mb-3">
-        <span className="fw-semibold">{title}</span>
+    <figure className="bookit-chart">
+      <figcaption>
+        <span>{title}</span>
         {badge && <span className="badge text-bg-secondary">{badge}</span>}
       </figcaption>
-      <div className="chart-scroll">
-        <div className="bar-chart">
-          {items.map((item, index) => (
-            <button
-              key={`${item.label}-${index}`}
-              type="button"
-              className={`bar-chart-column ${index === activeIndex ? 'active' : ''}`}
-              disabled={!onSelect}
-              aria-pressed={onSelect ? index === activeIndex : undefined}
-              onClick={() => onSelect?.(index)}
-            >
-              <span>{formatValue(values[index])}</span>
-              <span className="bar-chart-track">
-                <span className="bar-chart-bar" style={{ height: (values[index] / max) * 155 }} />
-              </span>
-              <span>{item.label}</span>
-            </button>
-          ))}
+      {items.length === 0 ? (
+        <EmptyState icon="bar-chart" title={emptyMessage} />
+      ) : (
+        <div className="bookit-chart-scroll" tabIndex={items.length > 12 ? 0 : undefined}>
+          <ul className="bookit-chart-bars" role="list">
+            {items.map((item, index) => {
+              const active = index === activeIndex;
+              const column = (
+                <>
+                  <span className="bookit-chart-value">{formatValue(item.value)}</span>
+                  <span className="bookit-chart-track">
+                    <span
+                      className="bookit-chart-bar"
+                      style={{ height: `${item.value / max * 100}%` }}
+                    />
+                  </span>
+                  <span className="bookit-chart-label">{item.label}</span>
+                </>
+              );
+              return (
+                <li key={`${item.label}-${index}`}>
+                  {onSelect ? (
+                    <button
+                      type="button"
+                      className={active ? 'bookit-chart-column active' : 'bookit-chart-column'}
+                      aria-pressed={active}
+                      onClick={() => onSelect(index)}
+                    >
+                      {column}
+                    </button>
+                  ) : (
+                    <div className={active ? 'bookit-chart-column active' : 'bookit-chart-column'}>{column}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </div>
+      )}
     </figure>
   );
 }

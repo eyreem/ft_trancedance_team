@@ -6,6 +6,7 @@ import { ErrorCode } from "./common/errors/error-codes.js";
 import { toValidationDetails } from "./common/errors/validation-errors.js";
 import { randomUUID } from "node:crypto";
 import { withAuditRequestId } from "./common/audit-context.js";
+import type { Request } from "express";
 
 export function configureApp(app: INestApplication): void {
   const trustProxyHops = Number.parseInt(
@@ -118,7 +119,13 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalFilters(new AllExceptionsFilter());
 
   const document = SwaggerModule.createDocument(app, createSwaggerConfig());
-  SwaggerModule.setup("api/docs", app, document);
+  SwaggerModule.setup("api/docs", app, document, {
+    patchDocumentOnRequest: (request, _response, document) => {
+      const behindProxy = (request as Request).headers["x-forwarded-host"];
+      const url = process.env.SWAGGER_SERVER_URL ?? (behindProxy ? "/campus-api" : "/");
+      return { ...document, servers: [{ url }] };
+    },
+  });
 }
 
 export function createSwaggerConfig() {

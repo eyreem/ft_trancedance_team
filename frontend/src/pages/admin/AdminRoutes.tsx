@@ -1,13 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router';
 import AdminShell from './AdminShell';
 import { useLanguage } from '../../i18n/useLanguage';
-import Analytics from './Analytics';
+import Dashboard from './Dashboard';
 import ApiAccess from './ApiAccess';
-import Applications from './Applications';
 import DisableRoom from './DisableRoom';
 import ImportExport from './ImportExport';
-import Notifications from './Notifications';
-import Overview from './Overview';
 import Reservations from './Reservations';
 import RoomFiles from './RoomFiles';
 import RoomForm from './RoomForm';
@@ -23,9 +20,9 @@ export default function AdminRoutes() {
     <AdminShell language={language} onLanguageChange={setLanguage}>
       <Routes>
         <Route path="/admin">
-          <Route index element={<Navigate to="overview" replace />} />
-          <Route path="overview" element={<Overview language={language} />} />
-          <Route path="applications" element={<Applications language={language} />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<Dashboard language={language} />} />
+          <Route path="applications" element={<Navigate to="/admin/users?status=pending" replace />} />
           <Route path="users" element={<Users language={language} />} />
           <Route path="users/new" element={<UserForm language={language} />} />
           <Route path="users/:userId/edit" element={<UserForm language={language} />} />
@@ -36,11 +33,9 @@ export default function AdminRoutes() {
           <Route path="rooms/:roomId/files" element={<RoomFiles language={language} />} />
           <Route path="rooms/:roomId/disable" element={<DisableRoom language={language} />} />
           <Route path="reservations" element={<Reservations language={language} />} />
-          <Route path="analytics" element={<Analytics language={language} />} />
           <Route path="importExport" element={<ImportExport language={language} />} />
           <Route path="apiAccess" element={<ApiAccess language={language} />} />
-          <Route path="notifications" element={<Notifications language={language} />} />
-          <Route path="*" element={<Navigate to="/admin/overview" replace />} />
+          <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
         </Route>
       </Routes>
     </AdminShell>

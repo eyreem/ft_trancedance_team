@@ -2,13 +2,12 @@ const en = {
   count: 'Count: {count}',
   delete: 'Delete',
   actionError: 'The action failed. Please try again.',
-  all: 'All',
   markAllRead: 'Mark all as read',
   markRead: 'Mark as read',
   noNotifications: 'No notifications here.',
-  notifications: 'Workspace notifications',
-  notificationsDescription: 'Updates requiring an administrator’s attention.',
+  notifications: 'Notifications',
   unread: 'Unread',
+  showMore: 'Show more',
 };
 
 type NotificationsText = typeof en;
@@ -17,26 +16,24 @@ const fr: NotificationsText = {
   count: 'Nombre : {count}',
   delete: 'Supprimer',
   actionError: 'Échec de l’action. Veuillez réessayer.',
-  all: 'Tous',
   markAllRead: 'Tout marquer comme lu',
   markRead: 'Marquer comme lue',
   noNotifications: 'Aucune notification ici.',
-  notifications: 'Notifications de l’espace',
-  notificationsDescription: 'Mises à jour des comptes, salles et réservations.',
+  notifications: 'Notifications',
   unread: 'Non lues',
+  showMore: 'Voir plus',
 };
 
 const ar: NotificationsText = {
   count: 'العدد: {count}',
   delete: 'حذف',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
-  all: 'الكل',
   markAllRead: 'تحديد الكل كمقروء',
   markRead: 'تحديد كمقروء',
   noNotifications: 'لا توجد إشعارات هنا.',
-  notifications: 'إشعارات مساحة العمل',
-  notificationsDescription: 'تحديثات الحسابات والغرف والحجوزات.',
+  notifications: 'الإشعارات',
   unread: 'غير مقروءة',
+  showMore: 'عرض المزيد',
 };
 
 export const notificationsText = { en, fr, ar };

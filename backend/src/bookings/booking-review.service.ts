@@ -7,7 +7,7 @@ import { recordAudit } from "../common/audit-log.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { Clock } from "./clock.service.js";
 import { CampusChanges } from "./campus-changes.js";
-import { bookingInterval } from "./booking-time.js";
+import { bookingInterval, withinRoomHours } from "./booking-time.js";
 import { assertQuota, quotaWeekBookings, remainingPlaces } from "./booking-policy.js";
 
 type ReviewRequest = Booking & { room: { name: string } };
@@ -182,6 +182,8 @@ export class BookingReviewService implements OnModuleInit, OnModuleDestroy {
       throw new AppException(409, ErrorCode.ROOM_INACTIVE, "This room is not accepting bookings");
     const now = this.clock.now();
     const interval = bookingInterval(request.startsAt.toISOString(), room.type, now);
+    if (!withinRoomHours(room, request.startsAt, request.endsAt))
+      throw new AppException(409, ErrorCode.ROOM_CLOSED, "This booking is outside the room opening hours");
     if (room.type !== request.roomType || interval.endsAt.getTime() !== request.endsAt.getTime())
       throw new AppException(
         409,

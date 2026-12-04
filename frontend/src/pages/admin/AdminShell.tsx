@@ -1,15 +1,15 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { Alert, Avatar, Brand, Button } from '../../components';
-import { campusTimezone } from '../../campusTime';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
 import { SessionContext } from '../../Session';
 import { LanguageSwitcher } from '../public/SiteChrome';
 import { apiRequest } from './adminApi';
+import Notifications from './Notifications';
 import { adminNavigation, type AdminNavItem, type AdminSection } from './adminNavigation';
 
-const tabSections: AdminSection[] = ['overview', 'applications', 'rooms', 'reservations'];
+const tabSections: AdminSection[] = ['dashboard', 'users', 'rooms', 'reservations'];
 
 type AdminShellProps = {
   language: Language;
@@ -85,26 +85,19 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
 
       <aside className="admin-sidebar">
         <div className="admin-sidebar-brand">
-          <Brand href="/admin/overview" />
+          <Brand href="/admin/dashboard" />
         </div>
         <AdminNav items={items} labels={text} />
-        <div className="admin-timezone">
-          <i className="bi bi-clock" aria-hidden="true" />
-          <span>
-            <small>{text.timezone}</small>
-            <strong dir="ltr">{campusTimezone}</strong>
-          </span>
-        </div>
       </aside>
 
       <div className="admin-column">
         <header className={scrolled ? 'admin-topbar is-scrolled' : 'admin-topbar'}>
           <div className="admin-topbar-inner">
             <div className="admin-topbar-brand">
-              <Brand href="/admin/overview" />
+              <Brand href="/admin/dashboard" />
             </div>
             <p className="admin-crumbs">
-              <Link to="/admin/overview">{text.campusWorkspace}</Link>
+              <Link to="/admin/dashboard">{text.campusWorkspace}</Link>
               {current && (
                 <>
                   <i className="bi bi-chevron-right" aria-hidden="true" />
@@ -113,6 +106,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
               )}
             </p>
             <div className="admin-topbar-actions">
+              <Notifications language={language} />
               <LanguageSwitcher language={language} onChange={onLanguageChange} />
               {account}
               <Button
@@ -165,7 +159,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
 
       <dialog
         ref={menu}
-        className="admin-dialog admin-menu"
+        className="bookit-modal admin-menu"
         aria-label={text.menu}
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
@@ -176,7 +170,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
             {account}
             <button
               type="button"
-              className="admin-icon-button"
+              className="bookit-icon-button"
               title={text.closeMenu}
               aria-label={text.closeMenu}
               onClick={() => menu.current?.close()}
@@ -197,7 +191,6 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
             </ul>
           </nav>
           <div className="admin-menu-foot">
-            <span>{text.timezone}: <strong dir="ltr">{campusTimezone}</strong></span>
             <Button variant="outline-secondary" loading={loggingOut} onClick={logout}>
               {!loggingOut && <i className="bi bi-box-arrow-right" aria-hidden="true" />}
               {text.logout}

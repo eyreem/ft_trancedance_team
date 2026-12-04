@@ -32,6 +32,7 @@ import {
 import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import { BookingsService } from "../bookings/bookings.service.js";
 import { CreateBookingDto } from "../bookings/dto/create-booking.dto.js";
+import { RoomResponseDto } from "../rooms/room-response.dto.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import { RoomQueryDto } from "../rooms/room-query.dto.js";
 import {
@@ -83,7 +84,12 @@ export class PublicApiController {
           {
             id: "550e8400-e29b-41d4-a716-446655440000",
             name: "Conference Room",
+            type: "meeting",
             capacity: 20,
+            location: "First floor",
+            active: true,
+            equipment: ["wifi", "power"],
+            availableHours: [8, 9, 10, 14, 15],
             available: true,
           },
         ],
@@ -141,7 +147,12 @@ export class PublicApiController {
       example: {
         id: "550e8400-e29b-41d4-a716-446655440000",
         name: "Conference Room",
+        type: "meeting",
         capacity: 20,
+        location: "First floor",
+        active: true,
+        equipment: ["wifi", "power"],
+        availableHours: [8, 9, 10, 14, 15],
         available: true,
       },
     },
@@ -154,9 +165,7 @@ export class PublicApiController {
   @Post("rooms")
   @ApiKeyScopes("rooms:write")
   @ApiOperation({ summary: "Create a room" })
-  @ApiCreatedResponse({
-    schema: { example: { id: "uuid", name: "Study Room A" } },
-  })
+  @ApiCreatedResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   createRoom(
     @Body() dto: CreateRoomDto,
@@ -168,7 +177,7 @@ export class PublicApiController {
   @Patch("rooms/:id")
   @ApiKeyScopes("rooms:write")
   @ApiOperation({ summary: "Update a room" })
-  @ApiOkResponse({ schema: { example: { id: "uuid", name: "Study Room A" } } })
+  @ApiOkResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
   updateRoom(
@@ -184,16 +193,7 @@ export class PublicApiController {
   @ApiOperation({
     summary: "Replace every editable room field; this is not a partial update",
   })
-  @ApiOkResponse({
-    schema: {
-      example: {
-        id: "uuid",
-        name: "Study Room A",
-        active: true,
-        equipment: ["wifi", "power"],
-      },
-    },
-  })
+  @ApiOkResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
   replaceRoom(
@@ -233,6 +233,7 @@ export class PublicApiController {
             startTime: "2026-11-20T10:00:00.000Z",
             endTime: "2026-11-20T11:00:00.000Z",
             createdAt: "2026-11-13T10:00:00.000Z",
+            status: "pending",
           },
         ],
       },
@@ -248,7 +249,8 @@ export class PublicApiController {
   @Post("bookings")
   @HttpCode(201)
   @ApiKeyScopes("bookings:write")
-  @ApiOperation({ summary: "Submit a booking request for administrator approval" })
+  @ApiOperation({ summary: "Submit a booking request for administrator approval",
+    description: "Use startTime from a current availability slot’s startsAt. A 201 response is pending, not confirmed." })
   @ApiCreatedResponse({
     schema: {
       example: {
@@ -257,6 +259,7 @@ export class PublicApiController {
         startTime: "2026-11-20T10:00:00.000Z",
         endTime: "2026-11-20T11:00:00.000Z",
         createdAt: "2026-11-13T10:00:00.000Z",
+        status: "pending",
       },
     },
   })
@@ -291,6 +294,7 @@ export class PublicApiController {
         startTime: "2026-11-20T10:00:00.000Z",
         endTime: "2026-11-20T11:00:00.000Z",
         createdAt: "2026-11-13T10:00:00.000Z",
+        status: "pending",
       },
     },
   })

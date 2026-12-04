@@ -470,6 +470,7 @@ describe("Weekly bookings, availability and concurrent writes", () => {
         capacity: r.capacity,
         location: r.location,
         equipment: r.equipment,
+        availableHours: r.availableHours,
         active: false,
       };
       if (method === "csv") {

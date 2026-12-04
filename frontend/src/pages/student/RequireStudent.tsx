@@ -24,7 +24,7 @@ export default function RequireStudent({ children }: { children: ReactNode }) {
   }
   if (!user) return <Navigate to="/#auth/login" replace />;
   if (user.status !== 'APPROVED') return <AccountStatus kind="forbidden" />;
-  if (user.role === 'ADMIN') return <Navigate to="/admin/overview" replace />;
+  if (user.role === 'ADMIN') return <Navigate to="/admin/dashboard" replace />;
 
   return <>
     {session.checking && <Spinner label={text.loading} />}

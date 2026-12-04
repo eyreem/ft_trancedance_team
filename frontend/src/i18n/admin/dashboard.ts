@@ -2,18 +2,15 @@ const en = {
   defaultRangeHint: "Default period: Monday through today, including the whole current campus day.",
   pending: "Awaiting approval",
   rejected: "Rejected",
-  signIn: 'Sign in with an approved admin account',
   reconnecting: 'Live updates are reconnecting…',
-  actionError: 'The action failed. Please try again.',
   all: 'All',
   allDates: 'All dates',
   allTypes: 'All types',
-  analytics: 'Understand how rooms are used.',
-  analyticsDescription: 'Interactive campus insights that help improve availability.',
+  title: 'Dashboard',
+  description: 'Interactive campus insights that help improve availability.',
   bookedHours: 'Booked hours',
   cancellations: 'Cancellations',
   cancelled: 'Cancelled',
-  completed: 'Completed',
   confirmed: 'Confirmed',
   dailyBookings: 'Daily bookings',
   date: 'Date',
@@ -41,24 +38,21 @@ const en = {
   type: 'Room type',
 };
 
-type AnalyticsText = typeof en;
+type DashboardText = typeof en;
 
-const fr: AnalyticsText = {
+const fr: DashboardText = {
   defaultRangeHint: "Période par défaut : de lundi à aujourd’hui, journée entière comprise.",
   pending: "En attente",
   rejected: "Refusée",
-  signIn: 'Se connecter avec un compte administrateur approuvé',
   reconnecting: 'Reconnexion aux mises à jour en direct…',
-  actionError: 'Échec de l’action. Veuillez réessayer.',
   all: 'Tous',
   allDates: 'Toutes les dates',
   allTypes: 'Tous les types',
-  analytics: 'Comprendre l’utilisation des salles.',
-  analyticsDescription: 'Explorez les réservations, les annulations et l’utilisation des salles.',
+  title: 'Tableau de bord',
+  description: 'Explorez les réservations, les annulations et l’utilisation des salles.',
   bookedHours: 'Heures réservées',
   cancellations: 'Annulations',
   cancelled: 'Annulée',
-  completed: 'Terminée',
   confirmed: 'Confirmée',
   dailyBookings: 'Réservations quotidiennes',
   date: 'Date',
@@ -86,22 +80,19 @@ const fr: AnalyticsText = {
   type: 'Type de salle',
 };
 
-const ar: AnalyticsText = {
+const ar: DashboardText = {
   defaultRangeHint: "الفترة الافتراضية: من الاثنين حتى اليوم، مع احتساب اليوم كاملاً بتوقيت الحرم.",
   pending: "بانتظار الموافقة",
   rejected: "مرفوض",
-  signIn: 'سجّل الدخول بحساب مسؤول معتمد',
   reconnecting: 'جارٍ استعادة اتصال التحديثات المباشرة…',
-  actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   all: 'الكل',
   allDates: 'جميع التواريخ',
   allTypes: 'جميع الأنواع',
-  analytics: 'تعرف على استعمال الغرف.',
-  analyticsDescription: 'استكشف الحجوزات والإلغاءات واستعمال الغرف.',
+  title: 'لوحة التحكم',
+  description: 'استكشف الحجوزات والإلغاءات واستعمال الغرف.',
   bookedHours: 'الساعات المحجوزة',
   cancellations: 'الإلغاءات',
   cancelled: 'ملغى',
-  completed: 'مكتمل',
   confirmed: 'مؤكد',
   dailyBookings: 'الحجوزات اليومية',
   date: 'التاريخ',
@@ -129,4 +120,4 @@ const ar: AnalyticsText = {
   type: 'نوع الغرفة',
 };
 
-export const analyticsText = { en, fr, ar };
+export const dashboardText = { en, fr, ar };

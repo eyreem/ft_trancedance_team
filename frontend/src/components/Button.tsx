@@ -2,7 +2,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 
 type ButtonProps = ComponentPropsWithoutRef<'button'> & {
   children: ReactNode;
-  variant?: 'primary' | 'outline-secondary' | 'soft' | 'danger' | 'link';
+  variant?: 'primary' | 'outline-secondary' | 'outline-danger' | 'soft' | 'danger' | 'link';
   loading?: boolean;
 };
 

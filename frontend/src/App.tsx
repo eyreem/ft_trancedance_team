@@ -1,21 +1,29 @@
+
 import { useContext } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
+
+import { accountError, accountStatus, SessionContext, useSession } from './Session';
+
 import { login, register } from './api/auth';
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
+import AccountStatus from './pages/auth/AccountStatus';
+import type { LoginValues, RegistrationValues } from './pages/auth/authTypes';
+
+import RequireStudent from './pages/student/RequireStudent';
+import StudentWorkspace from './pages/student/StudentWorkspace';
+import type { StudentPage } from './pages/student/studentTypes';
+
+import AdminRoutes from './pages/admin/AdminRoutes';
+
+import Home from './pages/public/Home';
+import LegalPage from './pages/public/LegalPage';
+
 import { Alert, Button, Spinner } from './components';
 import { apiErrorText } from './i18n/apiErrors';
 import { studentText } from './i18n/student';
 import { useLanguage } from './i18n/useLanguage';
-import AccountStatus from './pages/auth/AccountStatus';
-import Login from './pages/auth/Login';
-import Register from './pages/auth/Register';
-import type { LoginValues, RegistrationValues } from './pages/auth/authTypes';
-import Home from './pages/public/Home';
-import LegalPage from './pages/public/LegalPage';
-import AdminRoutes from './pages/admin/AdminRoutes';
-import RequireStudent from './pages/student/RequireStudent';
-import StudentWorkspace from './pages/student/StudentWorkspace';
-import { accountError, accountStatus, SessionContext, useSession } from './Session';
-import type { StudentPage } from './pages/student/studentTypes';
+
 
 export default function App() {
   const session = useSession();
@@ -26,12 +34,15 @@ export default function App() {
   );
 }
 
+
 function AppRoutes() {
   const session = useContext(SessionContext)!;
   const { language } = useLanguage();
+
   const location = useLocation();
   const navigate = useNavigate();
   const hash = location.hash.slice(1);
+
   const adminPath = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
 
   async function handleLogin(values: LoginValues) {
@@ -41,9 +52,9 @@ function AppRoutes() {
       if (status) {
         navigate('/#account/' + status, { state: { accountStatus: status } });
       } else if (user.role === 'ADMIN') {
-        navigate('/admin/overview');
+        navigate('/admin/dashboard');                
       } else {
-        navigate('/#rooms');
+        navigate('/#rooms');                        
       }
     } catch (error) {
       const status = accountError(error);
@@ -64,8 +75,10 @@ function AppRoutes() {
 
   if (!hash || hash === 'home') return <Home />;
   if (hash === 'privacy' || hash === 'terms') return <LegalPage kind={hash} />;
+
   if (hash === 'auth/login') return <Login onSubmit={handleLogin} />;
   if (hash === 'auth/register') return <Register onSubmit={handleRegister} />;
+
   if (hash === 'account/pending' || hash === 'account/rejected' || hash === 'account/suspended') {
     const known = accountStatus(session.user) ?? accountError(session.error);
     if (known) return <AccountStatus kind={known} />;
@@ -76,8 +89,10 @@ function AppRoutes() {
     }
     return <Navigate to="/#auth/login" replace />;
   }
+
   return <AccountStatus kind="notFound" />;
 }
+
 
 function getStudentPage(hash: string): StudentPage | undefined {
   const room = /^rooms\/([^/]+)$/.exec(hash);

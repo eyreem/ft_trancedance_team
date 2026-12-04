@@ -105,7 +105,7 @@ export default function MyBookings(properties: MyBookingsProps) {
         </header>
         {cancelled && <Alert variant="success" role="status">{text.cancelledNotice}</Alert>}
 
-        <div className="student-booking-tabs" role="group" aria-label={text.bookingsTitle}>
+        <div className="student-booking-tabs bookit-tabs" role="group" aria-label={text.bookingsTitle}>
           {tabs.map((item) => (
             <button
               key={item}
@@ -216,7 +216,7 @@ function BookingCard(properties: {
     <Card className="student-booking-card">
       {reservation.room.image && <img src={reservation.room.image} alt="" />}
       <div className="student-booking-card-main">
-        <span className={`badge text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
+        <span className={`badge bookit-status text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
         <h2>{reservation.room.name[language]}</h2>
         <p>{reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom} · {bookingDuration(reservation, language)}</p>
         <p><bdi>{formatInterval(reservation, language, true)}</bdi></p>
