@@ -11,6 +11,9 @@ import './pages/auth/auth.css';
 import './pages/public/public.css';
 import './pages/public/motion.css';
 import App from './App';
+import { applyTheme, savedTheme } from './theme';
+
+applyTheme(savedTheme());
 
 const root = document.getElementById('root');
 

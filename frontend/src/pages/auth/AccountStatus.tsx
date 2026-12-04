@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
 import { LanguageSwitcher, SiteHeader } from '../public/SiteChrome';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 type AccountStatusKind =
   | 'pending'
@@ -55,6 +56,7 @@ export default function AccountStatus({ kind }: { kind: AccountStatusKind }) {
           <>
             <Link className="site-link site-only-wide" to="/#home">{text.backToStart}</Link>
             <Link className="btn site-btn site-btn-secondary site-btn-header" to="/#auth/login">{text.logIn}</Link>
+            <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={setLanguage} />
           </>
         }

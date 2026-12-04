@@ -7,6 +7,7 @@ import { publicText, type PublicLanguage } from '../../i18n/public';
 import { studentText } from '../../i18n/student';
 import { accountError, accountStatus, SessionContext } from '../../Session';
 import { LanguageSwitcher, SiteFooter, SiteHeader } from './SiteChrome';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 type PublicLayoutProps = {
   language: PublicLanguage;
@@ -135,6 +136,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
         nav={<nav className="site-nav" aria-label={text.homeNavigation}>{sectionLinks('site-nav-link')}</nav>}
         actions={
           <>
+            <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={onLanguageChange} />
             <div className="site-header-account">{accountActions('site-btn-header')}</div>
           </>

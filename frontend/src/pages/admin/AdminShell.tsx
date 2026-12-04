@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '../public/SiteChrome';
 import { apiRequest } from './adminApi';
 import Notifications from './Notifications';
 import { adminNavigation, type AdminNavItem, type AdminSection } from './adminNavigation';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 const tabSections: AdminSection[] = ['dashboard', 'users', 'rooms', 'reservations'];
 
@@ -107,6 +108,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
             </p>
             <div className="admin-topbar-actions">
               <Notifications language={language} />
+              <ThemeSwitcher language={language} />
               <LanguageSwitcher language={language} onChange={onLanguageChange} />
               {account}
               <Button

@@ -5,15 +5,13 @@
 .admin-app {
   --admin-gutter: 40px;
   --admin-gap: 24px;
-  --admin-shadow: 0 18px 36px -24px color-mix(in srgb, var(--color-text) 40%, transparent);
+  --admin-shadow: 0 18px 36px -24px color-mix(in srgb, var(--color-shadow-base) 40%, transparent);
   --admin-ease: cubic-bezier(0.22, 1, 0.36, 1);
   display: grid;
   min-height: 100dvh;
   grid-template-columns: 264px minmax(0, 1fr);
   background: var(--color-background);
   color: var(--color-text);
-  font-size: 15px;
-  line-height: 24px;
 }
 
 /* Dialogs hide the page scrollbar; a reserved gutter stops the page from shifting. */
@@ -104,10 +102,6 @@ html:has(.admin-app) {
   padding: 0 16px;
   border-radius: 999px;
   color: var(--color-text);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 20px;
-  text-decoration: none;
 }
 
 .admin-nav-link:hover,
@@ -265,9 +259,6 @@ html:has(.admin-app) {
   inset: -72px 0 -48px;
   content: '';
   pointer-events: none;
-}
-
-.admin-head::before {
   background-image: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 18%, transparent) 1.2px, transparent 1.6px);
   background-size: 24px 24px;
   -webkit-mask-image: radial-gradient(ellipse 62% 78% at 50% 42%, #000 10%, transparent 74%);
@@ -304,17 +295,11 @@ html:has(.admin-app) {
 
 .admin-head h1 {
   margin: 0;
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 46px;
 }
 
 .admin-head-text p {
   max-width: 68ch;
   margin: 4px 0 0;
-  color: var(--color-text-muted);
-  font-size: 16px;
-  line-height: 26px;
 }
 
 .admin-head-actions {
@@ -707,6 +692,7 @@ html:has(.admin-app) {
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .admin-cell small.is-only {
@@ -734,10 +720,6 @@ html:has(.admin-app) {
 .admin-cell {
   display: grid;
   justify-items: start;
-}
-
-.admin-cell small {
-  overflow-wrap: anywhere;
 }
 
 .admin-code {
@@ -1286,8 +1268,6 @@ html:has(.admin-app) {
     gap: 4px;
     padding: 0 2px;
     border-radius: 16px;
-    font-size: 13px;
-    line-height: 18px;
     text-align: center;
   }
 
@@ -1348,16 +1328,6 @@ html:has(.admin-app) {
 
   .admin-head {
     padding-block: 12px 20px;
-  }
-
-  .admin-head h1 {
-    font-size: 28px;
-    line-height: 38px;
-  }
-
-  .admin-head-text p {
-    font-size: 15px;
-    line-height: 24px;
   }
 
   .admin-head-text {
@@ -1496,9 +1466,6 @@ html:has(.admin-app) {
     border: 0;
     background: var(--color-transparent);
     color: var(--color-text-muted);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 16px;
     text-align: center;
     text-decoration: none;
   }
@@ -1514,9 +1481,6 @@ html:has(.admin-app) {
       grid-template-columns: repeat(5, auto);
     }
 
-    .admin-tab {
-      font-size: 11px;
-    }
   }
 
   .admin-tab.active {

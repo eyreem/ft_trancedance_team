@@ -484,7 +484,7 @@
   @media (hover: hover) and (pointer: fine) {
     .home-space-card:hover {
       translate: 0 -4px;
-      box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--color-text) 45%, transparent);
+      box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--color-shadow-base) 45%, transparent);
     }
 
     .home-space-card:hover .home-space-photo {
