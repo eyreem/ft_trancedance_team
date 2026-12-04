@@ -16,4 +16,4 @@ RUN npm run build
 ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD ["sh", "-c", "npm run db:deploy && npm run db:seed && npm run start:prod"]
+CMD ["sh", "-c", "npm run db:deploy && npm run db:seed && exec node --env-file-if-exists=.env dist/main.js"]

@@ -1,3 +1,4 @@
+import { reservations } from "../monitoring/metrics.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Booking, type Room, type User } from "@prisma/client";
 import { CampusChanges } from "./campus-changes.js";
@@ -99,6 +100,7 @@ export class BookingsService {
         },
         { maxWait: 10_000, timeout: 10_000 },
       );
+      reservations.inc();
       const { booking, recipients } = result;
       this.notifications.publishFor([actor.id, ...recipients]);
       this.events.publish({

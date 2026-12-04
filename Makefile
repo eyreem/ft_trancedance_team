@@ -33,3 +33,18 @@ re: fclean
 
 seed:
 	$(COMPOSE) exec backend npm run db:seed
+
+status:
+	$(COMPOSE) ps -a
+
+backup:
+	$(COMPOSE) exec -T backup /opt/backup/backup.sh once
+
+backups:
+	$(COMPOSE) run --rm --no-deps -T backup list
+
+export BACKUP
+restore:
+	$(COMPOSE) run --rm --no-deps -T recovery "$$BACKUP"
+
+.PHONY: status backup backups restore

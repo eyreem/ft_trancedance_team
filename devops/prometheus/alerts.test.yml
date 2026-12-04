@@ -1,0 +1,74 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="bookit-probe",service="backend-ready"}'
+        values: '0+0x6 1+0x4'
+      - series: 'probe_success{job="bookit-probe",service="website"}'
+        values: '0+0x6 1+0x4'
+      - series: 'pg_up{job="postgres"}'
+        values: '0+0x6 1+0x4'
+      - series: 'bookit_backup_deadline_timestamp_seconds{job="backup"}'
+        values: '1+0x12'
+      - series: 'bookit_backup_last_attempt_failed{job="backup"}'
+        values: '1+0x6 0+0x4'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: BackendUnavailable
+        exp_alerts: []
+      - eval_time: 45s
+        alertname: BackendUnavailable
+        exp_alerts:
+          - exp_labels: {job: bookit-probe, service: backend-ready, severity: critical}
+            exp_annotations: {summary: BookIt API readiness check is failing}
+      - eval_time: 45s
+        alertname: WebsiteUnavailable
+        exp_alerts:
+          - exp_labels: {job: bookit-probe, service: website, severity: critical}
+            exp_annotations: {summary: The BookIt HTTPS homepage probe is failing}
+      - eval_time: 45s
+        alertname: PostgreSQLUnavailable
+        exp_alerts:
+          - exp_labels: {job: postgres, severity: critical}
+            exp_annotations: {summary: The PostgreSQL exporter cannot connect to BookIt}
+      - eval_time: 1m45s
+        alertname: BackendUnavailable
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: BackupOverdue
+        exp_alerts:
+          - exp_labels: {job: backup, severity: critical}
+            exp_annotations: {summary: The latest PostgreSQL backup is beyond its deadline}
+      - eval_time: 30s
+        alertname: BackupFailed
+        exp_alerts:
+          - exp_labels: {job: backup, severity: critical}
+            exp_annotations: {summary: The latest PostgreSQL backup attempt failed}
+      - eval_time: 1m45s
+        alertname: BackupFailed
+        exp_alerts: []
+  - interval: 15s
+    input_series:
+      - series: 'bookit_http_requests_total{route="/bookings",status_code="200"}'
+        values: '0+18x40'
+      - series: 'bookit_http_requests_total{route="/bookings",status_code="500"}'
+        values: '0+2x40'
+      - series: 'bookit_http_request_duration_seconds_bucket{route="/bookings",le="1"}'
+        values: '0+17x40'
+      - series: 'bookit_http_request_duration_seconds_bucket{route="/bookings",le="2"}'
+        values: '0+20x40'
+      - series: 'bookit_http_request_duration_seconds_bucket{route="/bookings",le="+Inf"}'
+        values: '0+20x40'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: HighHTTP5xxRate
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: More than 5% of BookIt responses are HTTP 5xx}
+      - eval_time: 9m
+        alertname: HighAPILatency
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: BookIt API P95 latency exceeds one second}
