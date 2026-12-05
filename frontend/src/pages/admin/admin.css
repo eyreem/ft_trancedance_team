@@ -1319,7 +1319,11 @@ html:has(.admin-app) {
 
   .admin-topbar-inner {
     min-height: 64px;
-    gap: 12px;
+    gap: 8px;
+  }
+
+  .admin-topbar-actions {
+    gap: 6px;
   }
 
   .admin-main {

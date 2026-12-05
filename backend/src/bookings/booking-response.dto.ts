@@ -24,7 +24,7 @@ export class BookingResponseDto {
   @ApiProperty({
     example: 3,
     description:
-      "1 and 2 identify preserved older rules; 3 uses fixed study sessions and shared places",
+      "1 and 2 identify preserved older rules; 3 uses four-hour study bookings and shared places",
   })
   policyVersion: number;
 
@@ -86,7 +86,7 @@ export class BookingListResponseDto {
   pageSize: number;
 }
 
-export class BookingWeekDto {
+class BookingWeekDto {
   @ApiProperty({ format: "date" }) startsOn!: string;
   @ApiProperty({ format: "date" }) endsOn!: string;
   @ApiProperty({ format: "date-time" }) startsAt!: string;
@@ -113,10 +113,8 @@ export class BookingPolicyDto {
   cancellationRestoresQuota!: boolean;
   @ApiProperty({ example: 30 }) lateCancellationMinutes!: number;
   @ApiProperty({ example: true }) lateCancellationBlocksDay!: boolean;
-  @ApiProperty({ type: [Number], example: [8, 12, 16] }) studyStartHours!: number[];
   @ApiProperty({ example: "one-seat" }) studyBookingReserves!: string;
-  @ApiProperty({ example: true }) requiresAdminApproval!: boolean;
-  @ApiProperty({ example: false }) pendingReservesRoom!: boolean;
+  @ApiProperty({ example: false }) requiresAdminApproval!: boolean;
 }
 
 export class BookingUsageDto extends BookingPolicyDto {
@@ -142,7 +140,7 @@ export class BookingUsageDto extends BookingPolicyDto {
   days!: { date: string; meeting: number; study: number; blocked: boolean }[];
 }
 
-export class AvailabilitySlotDto {
+class AvailabilitySlotDto {
   @ApiProperty({ format: "date-time" }) startsAt!: string;
   @ApiProperty({ format: "date-time" }) endsAt!: string;
   @ApiProperty({ description: "Campus timestamp with its actual UTC offset" })

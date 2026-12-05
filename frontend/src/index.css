@@ -1,5 +1,10 @@
 :root {
-  --palette-blue: #315ed3;
+  --theme-blue: #315ed3;
+  --theme-brown: #7e543c;
+  --theme-green: #2d6a4f;
+  --theme-coral: #a8433f;
+  --theme-dark: #11141b;
+  --palette-blue: var(--theme-blue);
   --palette-ink: #14233a;
   --palette-white: #ffffff;
   --palette-green: #087a55;
@@ -71,7 +76,7 @@
 /* Each theme only lists the colors that change. Everything else comes from :root. */
 :root[data-theme='brown'] {
   --palette-ink: #33221a;
-  --color-primary: #7e543c;
+  --color-primary: var(--theme-brown);
   --color-background: color-mix(in srgb, #e7caa2 18%, var(--color-surface));
   --color-border: #d6c6ad;
   --color-border-strong: #c5b4a0;
@@ -81,7 +86,7 @@
 
 :root[data-theme='green'] {
   --palette-ink: #081c15;
-  --color-primary: #2d6a4f;
+  --color-primary: var(--theme-green);
   --color-background: color-mix(in srgb, #d8f3dc 35%, var(--color-surface));
   --color-border: #b7e4c7;
   --color-border-strong: #95d5b2;
@@ -92,7 +97,7 @@
 /* The coral palette is too light for white button text, so the primary is a darker coral. */
 :root[data-theme='coral'] {
   --palette-ink: #3b1f1f;
-  --color-primary: #a8433f;
+  --color-primary: var(--theme-coral);
   --color-background: color-mix(in srgb, #ffdab9 22%, var(--color-surface));
   --color-border: #fbc4ab;
   --color-border-strong: #f8ad9d;
@@ -107,7 +112,7 @@
   --palette-green: #5fd3a8;
   --palette-amber: #efbf62;
   --palette-red: #ff909f;
-  --palette-night: #11141b;
+  --palette-night: var(--theme-dark);
   --palette-black: #000000;
 
   color-scheme: dark;
@@ -135,15 +140,15 @@ h4 {
 }
 
 h1 {
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 800;
-  line-height: 46px;
+  line-height: 42px;
 }
 
 @media (max-width: 767px) {
   h1 {
-    font-size: 28px;
-    line-height: 38px;
+    font-size: 24px;
+    line-height: 34px;
   }
 }
 

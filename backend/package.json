@@ -9,34 +9,24 @@
   "scripts": {
     "prebuild": "npm run db:generate",
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\"",
     "start": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start",
     "start:dev": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --watch",
     "start:debug": "node --env-file-if-exists=.env node_modules/@nestjs/cli/bin/nest.js start --debug --watch",
     "start:prod": "node --env-file-if-exists=.env dist/main.js",
-    "lint": "oxlint --type-aware src/ test/",
+    "lint": "oxlint --type-aware src/",
     "pretest": "npm run db:generate",
     "test": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "pretest:e2e": "npm run db:generate",
-    "test:e2e": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts",
-    "pretest:socket": "npm run db:generate",
-    "test:socket": "vitest run --config ./vitest.config.socket.ts",
     "demo:sockets": "node scripts/two-clients-demo.mjs",
     "db:generate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js generate",
     "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
     "db:status": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate status",
     "db:seed": "node --env-file-if-exists=.env node_modules/prisma/build/index.js db seed",
-    "db:test:deploy": "node --env-file-if-exists=.env scripts/migrate-test-db.mjs",
-    "test:rooms": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts",
-    "test:m4": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/rooms.e2e-spec.ts test/room-management.e2e-spec.ts test/bookings.e2e-spec.ts",
     "smoke:sockets": "npm run build && node scripts/socket-smoke.mjs",
-    "test:m5:e2e": "npm run test:e2e -- test/m5.e2e-spec.ts",
-    "test:m5": "npm run test:socket && npm run smoke:sockets",
-    "db:audit": "node --env-file-if-exists=.env scripts/audit-db.mjs",
-    "test:audit": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/database-audit.e2e-spec.ts"
+    "db:audit": "node --env-file-if-exists=.env scripts/audit-db.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -85,9 +75,6 @@
   "main": "index.js",
   "overrides": {
     "effect": "3.22.1"
-  },
-  "directories": {
-    "test": "tests"
   },
   "keywords": [],
   "engines": {

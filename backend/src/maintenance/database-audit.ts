@@ -1,13 +1,13 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-export interface AuditCheck {
+interface AuditCheck {
   code: string;
   description: string;
   affectedCount: number;
   sampleIds: string[];
 }
 
-export interface DatabaseAudit {
+interface DatabaseAudit {
   version: 1;
   checkedAt: string;
   ok: boolean;

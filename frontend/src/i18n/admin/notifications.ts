@@ -41,7 +41,7 @@ export const notificationsText = { en, fr, ar };
 export const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, string>> = {
   en: {
     'booking.requested': 'Booking request to review',
-    'booking.confirmed': 'Booking approved',
+    'booking.confirmed': 'Booking confirmed',
     'booking.rejected': 'Booking request rejected',
     'booking.expired': 'Booking requests expired',
     'student.cancelled_late': 'Late student cancellation',
@@ -72,7 +72,7 @@ export const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, strin
   },
   fr: {
     'booking.requested': 'Demande de réservation à examiner',
-    'booking.confirmed': 'Réservation approuvée',
+    'booking.confirmed': 'Réservation confirmée',
     'booking.rejected': 'Demande de réservation refusée',
     'booking.expired': 'Demandes de réservation expirées',
     'student.cancelled_late': 'Annulation tardive par l’étudiant',
@@ -103,7 +103,7 @@ export const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, strin
   },
   ar: {
     'booking.requested': 'طلب حجز للمراجعة',
-    'booking.confirmed': 'تم قبول الحجز',
+    'booking.confirmed': 'تم تأكيد الحجز',
     'booking.rejected': 'تم رفض طلب الحجز',
     'booking.expired': 'انتهت صلاحية طلبات الحجز',
     'student.cancelled_late': 'إلغاء متأخر من الطالب',

@@ -22,7 +22,6 @@ export default function AdminRoutes() {
         <Route path="/admin">
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard language={language} />} />
-          <Route path="applications" element={<Navigate to="/admin/users?status=pending" replace />} />
           <Route path="users" element={<Users language={language} />} />
           <Route path="users/new" element={<UserForm language={language} />} />
           <Route path="users/:userId/edit" element={<UserForm language={language} />} />

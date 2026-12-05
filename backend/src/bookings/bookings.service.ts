@@ -35,7 +35,7 @@ import {
 import type { BookingQueryDto, CreateBookingDto } from "./booking.dto.js";
 import type { CreateBookingDto as PublicCreateBookingDto } from "./dto/create-booking.dto.js";
 
-export type PublicBooking = {
+type PublicBooking = {
   id: string;
   roomId: string;
   startTime: string;
@@ -79,7 +79,7 @@ export class BookingsService {
               "The end time must match the booking duration calculated by the server",
             );
           }
-          await this.checkRequestAvailability(tx, actor.id, room, { startsAt, endsAt });
+          await this.checkAvailability(tx, actor.id, room, { startsAt, endsAt });
 
           const booking = await tx.booking.create({
             data: {
@@ -91,11 +91,11 @@ export class BookingsService {
               apiKeyId,
               startsAt,
               endsAt,
-              status: "pending",
+              status: "confirmed",
               ...(apiKeyId ? { startTime: startsAt, endTime: endsAt } : {}),
             },
           });
-          const recipients = await this.recordRequest(tx, booking, user, room);
+          const recipients = await this.recordBooking(tx, booking, user, room);
           return { booking, recipients };
         },
         { maxWait: 10_000, timeout: 10_000 },
@@ -115,7 +115,7 @@ export class BookingsService {
         throw new AppException(
           409,
           ErrorCode.SLOT_UNAVAILABLE,
-          "The room is already booked for this hour",
+          "No places remain for this period",
         );
       }
       throw error;
@@ -399,7 +399,7 @@ export class BookingsService {
     return room;
   }
 
-  private async checkRequestAvailability(
+  private async checkAvailability(
     tx: Prisma.TransactionClient,
     userId: string,
     room: Room,
@@ -435,19 +435,10 @@ export class BookingsService {
     if (remainingPlaces(room, reservations, startsAt, endsAt) === 0) {
       throw new AppException(409, ErrorCode.SLOT_UNAVAILABLE, "No places remain for this period");
     }
-    const duplicate = await tx.booking.findFirst({
-      where: { userId, roomId: room.id, startsAt, status: "pending" },
-      select: { id: true },
-    });
-    if (duplicate)
-      throw new AppException(
-        409,
-        ErrorCode.BOOKING_REQUEST_EXISTS,
-        "You already have a pending request for this room and time",
-      );
+
   }
 
-  private async recordRequest(
+  private async recordBooking(
     tx: Prisma.TransactionClient,
     booking: Booking,
     user: User,
@@ -455,7 +446,7 @@ export class BookingsService {
   ) {
     const { startsAt, endsAt } = booking;
     const target: NotificationDetails = {
-      type: "booking.requested",
+      type: "booking.confirmed",
       targetType: "booking",
       targetId: booking.id,
       data: { roomName: room.name, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
@@ -476,14 +467,14 @@ export class BookingsService {
     await this.notifications.createInTransaction(
       tx,
       user.id,
-      "Booking request sent",
-      `Your request for ${room.name} is waiting for administrator approval.`,
+      "Booking confirmed",
+      `Your booking for ${room.name} is confirmed.`,
       target,
     );
     return this.notifications.notifyAdmins(
       tx,
-      "Booking request to review",
-      `${user.name} requested ${room.name}. Approve or reject this request.`,
+      "Booking confirmed",
+      `${user.name} booked ${room.name}.`,
       { ...target, data: { ...target.data, userName: user.name } },
     );
   }
@@ -555,7 +546,6 @@ export class BookingsService {
       "Booking cancelled",
       `A booking for ${booking.room.name} was cancelled.`,
       target,
-      actor.role === "ADMIN" ? actor.id : undefined,
     );
     await recordAudit(tx, {
       actorId: actor.id,

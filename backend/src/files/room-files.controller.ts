@@ -181,7 +181,6 @@ export class RoomFilesController {
           targetId: roomId,
           data: { roomName: room.name, fileName: created.name },
         },
-        user.id,
       );
       return { file: created, recipients };
     });
@@ -248,7 +247,6 @@ export class RoomFilesController {
           targetId: roomId,
           data: { fileName: file.name },
         },
-        user.id,
       );
       return { recipients };
     });

@@ -89,6 +89,14 @@ Passwords must be between 8 and 72 UTF-8 bytes. The 72-byte upper bound is
 required by bcrypt; longer passwords are rejected with `400
 VALIDATION_ERROR` rather than silently truncated.
 
+#### `GET /auth/session`
+
+Public session discovery for the frontend. Returns `200 { "user": null }` for
+missing, invalid or expired sessions, or `200 { "user": <current user> }` for a
+valid session. It never treats a guest as authenticated. Database failures still
+return an error. This response is not cached. Private endpoints, including
+`GET /auth/me`, continue to require a valid session and return 401 otherwise.
+
 #### `GET /auth/me`
 
 Reads the `sid` cookie, hashes the token, checks the database session and its
@@ -451,7 +459,7 @@ Public clients send `Authorization: Bearer <key>`. The 14 operations under
 `/api/public` use the shared room and booking services. Browser sessions are
 required to manage keys; public keys cannot manage other keys. Bookings are
 visible only to the key that created them. Creation returns `201` with status
-`pending` for admin approval; cancellation uses the same student rules as the app.
+`confirmed` immediately; cancellation uses the same student rules as the app.
 
 The default limit is 100 requests per 60-second fixed window per key, configured
 with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Runtime counters
@@ -614,7 +622,10 @@ timezone, slots, week, durationMinutes, usage }`; each slot includes ISO `starts
 #### Bookings
 
 - `POST /bookings` accepts `{ "roomId": "uuid", "startsAt": "ISO-8601" }`.
-  It creates a one-hour meeting or four-hour study booking for an approved student. The server derives the end from the room type. The response includes the saved `roomType` and `policyVersion`.
+  It immediately confirms a one-hour meeting or four-hour study booking for an approved student. The server derives the end from the room type. The response includes `status: "confirmed"`, the saved `roomType` and `policyVersion`.
+  Capacity and student quotas are checked under row locks in the same transaction.
+  Competing requests receive 409 when the room/seat is no longer available.
+  Booking approval/rejection endpoints are removed; account approval remains unchanged.
 - `GET /bookings` returns `{ "items": [...], "total": 0, "page": 1,
 "pageSize": 20 }`. Students can list only their own bookings. Admins may
   filter by `userId`, `roomId`, `type`, `status`, `period`, `from`, and `to`.
@@ -851,8 +862,8 @@ The following points must be confirmed before considering this contract final:
   Completed, running and future confirmed bookings count. Late student cancellations
   of confirmed bookings (30 minutes or less before start) also count and block that day.
   The two types may be booked on the same day if their intervals do not overlap.
-- Cancelling more than 30 minutes before start restores quota; pending cancellations
-  and admin cancellations do not penalize students. Cancellation after the start is refused.
+- Cancelling more than 30 minutes before start restores quota.
+  Admin cancellations do not penalize students. Cancellation after the start is refused.
 - `GET /bookings/policy` returns timezone, week dates and boundaries, durations and limits.
 - `GET /bookings/usage` returns `userId`, policy fields, `used`, `remaining` and per-day counts.
   Students see themselves; admins must provide `?userId=<student-id>`.
@@ -878,8 +889,13 @@ Room rules:
   Older CSV files without the schedule column remain accepted.
   `equipment` and `availableHours` are JSON arrays inside their CSV cells. Import is atomic.
 - Daily `availableHours` contains selected hour starts (integers 0–23); [] closes all slots.
-  Study sessions at 08–12, 12–16 and 16–20 require every hour of that slot enabled.
-  Room hour edits conflicting with pending/confirmed bookings return 409.
+  Study bookings may start on any full hour (for example, 09–13 or 10–14).
+  Every hour of the four-hour interval must be enabled; the booking must end by midnight.
+  Study rooms with no complete four-hour interval are saved as inactive; future
+  requests/bookings are cancelled and students notified, while ongoing bookings remain valid.
+  Repairing the hours does not reactivate the room automatically.
+  Enabling without four consecutive hours returns 409 STUDY_HOURS_REQUIRED.
+  Other room hour edits conflicting with pending/confirmed bookings return 409.
   Public PUT requires the complete list; PATCH preserves omitted fields.
 
 Additional errors: `BOOKING_OUTSIDE_WEEK`, `BOOKING_CROSSES_DAY`, `DAILY_BOOKING_LIMIT`,
@@ -894,6 +910,6 @@ Occupied hours count only confirmed intervals and are clipped to the requested r
 Room metadata in `byRoom` is current metadata; booking type filters use the saved booking type.
 
 Migrations preserve legacy intervals and policy versions. New bookings use `policyVersion: 3`
-with pending approval and shared study seats.
+with immediate confirmation and shared study seats.
 Legacy confirmed bookings still count toward current-week quotas and conflict checks.
 Legacy rows that could not satisfy the new rules are retained rather than rewritten.

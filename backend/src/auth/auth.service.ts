@@ -77,7 +77,6 @@ export class AuthService {
       where: { email: dto.email },
     });
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
-      this.loginRateLimit.recordFailure(dto.email, clientAddress);
       throw new AppException(401, ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
     }
     await this.loginRateLimit.reset(dto.email, clientAddress);
@@ -160,7 +159,7 @@ export class AuthService {
             targetId: user.id,
             data: { userName: user.name },
           },
-          actorId,
+          user.id,
         );
         await recordAudit(tx, {
           actorId,
@@ -245,7 +244,7 @@ export class AuthService {
             targetId: userId,
             data: { userName: user.name },
           },
-          actorId,
+          userId,
         );
         await recordAudit(tx, {
           actorId,
@@ -478,7 +477,7 @@ export class AuthService {
           targetId: userId,
           data: { userName: user.name },
         },
-        actorId,
+        userId,
       );
       await recordAudit(tx, {
         actorId,

@@ -26,7 +26,6 @@ import { RolesGuard } from "../auth/roles.guard.js";
 import { CurrentUser, Roles } from "../auth/decorators.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "./bookings.service.js";
-import { BookingReviewService } from "./booking-review.service.js";
 import {
   BookingQueryDto,
   CreateBookingDto,
@@ -45,7 +44,7 @@ import {
 @Controller("bookings")
 @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
 export class BookingsController {
-  constructor(private readonly bookings: BookingsService, private readonly review: BookingReviewService) {}
+  constructor(private readonly bookings: BookingsService) {}
 
   @Post()
   @Roles("STUDENT")
@@ -66,22 +65,6 @@ export class BookingsController {
   @ApiOkResponse({ type: BookingPolicyDto })
   policy() {
     return this.bookings.policy();
-  }
-
-  @Patch(":id/approve")
-  @Roles("ADMIN")
-  @ApiOkResponse({ type: BookingResponseDto })
-  @ApiConflictResponse({ type: ApiErrorDto })
-  approve(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.review.approve(id, user.id);
-  }
-
-  @Patch(":id/reject")
-  @Roles("ADMIN")
-  @ApiOkResponse({ type: BookingResponseDto })
-  @ApiConflictResponse({ type: ApiErrorDto })
-  reject(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.review.reject(id, user.id);
   }
 
   @Get("usage")

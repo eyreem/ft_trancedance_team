@@ -40,14 +40,16 @@ export default function MyBookings(properties: MyBookingsProps) {
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = bookingText[language];
-  const [tab, setTab] = useState<BookingTab>('pending');
+  const [tab, setTab] = useState<BookingTab>('upcoming');
   const [selected, setSelected] = useState<StudentReservation | null>(null);
   const busy = useRef(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [cancelled, setCancelled] = useState(false);
   const groups = useMemo(() => reservationGroups(reservations, clock), [clock, reservations]);
-  const tabs: BookingTab[] = ['pending', 'upcoming', 'current', 'past', 'cancelled', 'rejected'];
+  const tabs: BookingTab[] = ['upcoming', 'current', 'past', 'cancelled'];
+  if (groups.pending.length) tabs.push('pending');
+  if (groups.rejected.length) tabs.push('rejected');
   const activeTab = tab;
   const currentSelection = reservations.find((item) => item.id === selected?.id);
   const cancellationAvailable = currentSelection && canCancelReservation(currentSelection, clock);

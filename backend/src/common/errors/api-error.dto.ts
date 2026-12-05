@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ErrorCode } from './error-codes.js';
 
-export class ApiErrorDetailDto {
+class ApiErrorDetailDto {
   @ApiProperty({ example: 'email' }) field: string;
   @ApiProperty({ example: 'isEmail' }) rule: string;
   @ApiProperty({ example: 'email must be an email' }) message: string;

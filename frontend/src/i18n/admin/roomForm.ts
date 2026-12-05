@@ -1,6 +1,6 @@
 const en = {
   availableHours: 'Available hours',
-  hoursHint: 'Blue hours are enabled. Click an hour to open or close it, then save. The same selection applies every day.',
+  hoursHint: 'Blue hours are enabled. Click an hour to open or close it, then save. The same selection applies every day. Study rooms are disabled automatically if no four consecutive hours are selected.',
   roomActions: "Room actions",
 
   photo: 'Room photo (optional)',
@@ -30,7 +30,7 @@ const en = {
   roomsDescription: 'Keep room details accurate and availability trustworthy.',
   save: 'Save changes',
   screen: 'Screen',
-  slotHint: "Study: one place in 08:00–12:00, 12:00–16:00 or 16:00–20:00. Meetings: the whole room for one hour. All times: Africa/Casablanca.",
+  slotHint: "Study: one place for four consecutive available hours, starting on any full hour. Meetings: the whole room for one hour. All times: Africa/Casablanca.",
   study: 'Study',
   type: 'Room type',
   whiteboard: 'Whiteboard',
@@ -41,7 +41,7 @@ type RoomFormText = typeof en;
 
 const fr: RoomFormText = {
   availableHours: 'Heures disponibles',
-  hoursHint: 'Les heures bleues sont activées. Cliquez pour ouvrir ou fermer une heure, puis enregistrez. Ce choix s’applique chaque jour.',
+  hoursHint: 'Les heures bleues sont activées. Cliquez pour ouvrir ou fermer une heure, puis enregistrez. Ce choix s’applique chaque jour. Une salle d’étude est désactivée automatiquement sans quatre heures consécutives.',
   roomActions: "Actions de la salle",
 
   photo: 'Photo de la salle (facultative)',
@@ -71,7 +71,7 @@ const fr: RoomFormText = {
   roomsDescription: 'Gérez les informations, la disponibilité et les fichiers des salles.',
   save: 'Enregistrer',
   screen: 'Écran',
-  slotHint: "Étude : une place de 08:00 à 12:00, 12:00 à 16:00 ou 16:00 à 20:00. Réunion : toute la salle pendant une heure. Fuseau : Africa/Casablanca.",
+  slotHint: "Étude : une place pendant quatre heures disponibles consécutives, à partir de toute heure pleine. Réunion : toute la salle pendant une heure. Fuseau : Africa/Casablanca.",
   study: 'Étude',
   type: 'Type de salle',
   whiteboard: 'Tableau blanc',
@@ -80,7 +80,7 @@ const fr: RoomFormText = {
 
 const ar: RoomFormText = {
   availableHours: 'الساعات المتاحة',
-  hoursHint: 'الساعات الزرقاء مفعلة. اضغط لفتح أو إغلاق ساعة، ثم احفظ. نفس الاختيار يطبق كل يوم.',
+  hoursHint: 'الساعات الزرقاء مفعلة. اضغط لفتح أو إغلاق ساعة، ثم احفظ. نفس الاختيار يطبق كل يوم. تتعطل قاعة الدراسة تلقائياً إذا لم تختر أربع ساعات متتابعة.',
   roomActions: "إجراءات الغرفة",
 
   photo: 'صورة الغرفة (اختياري)',
@@ -110,7 +110,7 @@ const ar: RoomFormText = {
   roomsDescription: 'إدارة معلومات الغرف وتوفرها وملفاتها.',
   save: 'حفظ التغييرات',
   screen: 'شاشة',
-  slotHint: "الدراسة: بلاصة واحدة في 08:00–12:00 أو 12:00–16:00 أو 16:00–20:00. الاجتماع: الغرفة كاملة لمدة ساعة. التوقيت: Africa/Casablanca.",
+  slotHint: "الدراسة: بلاصة واحدة لأربع ساعات متتابعة متاحة، تبدأ عند أي ساعة كاملة. الاجتماع: الغرفة كاملة لمدة ساعة. التوقيت: Africa/Casablanca.",
   study: 'دراسة',
   type: 'نوع الغرفة',
   whiteboard: 'سبورة',

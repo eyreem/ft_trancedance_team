@@ -29,7 +29,13 @@ re: fclean
 .PHONY: all backend db clean fclean logs ps re seed
 
 .env:
-	cp .env.example .env
+	@umask 077; cp .env.example .env
+	@sed -i 's/^BOOTSTRAP_ADMIN_EMAIL=$$/BOOTSTRAP_ADMIN_EMAIL=admin@bookit.test/' .env
+	@for variable in BOOTSTRAP_ADMIN_PASSWORD GRAFANA_ADMIN_PASSWORD POSTGRES_EXPORTER_PASSWORD; do \
+		password=$$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n'); \
+		sed -i "s/^$$variable=$$/$$variable=$$password/" .env; \
+	done
+	@printf 'Created .env. Administrator and monitoring credentials are stored in that local file.\n'
 
 seed:
 	$(COMPOSE) exec backend npm run db:seed

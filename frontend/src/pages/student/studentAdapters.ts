@@ -86,7 +86,7 @@ export function toStudentActivity(
   const recentActivity = bookings.flatMap((booking) => {
     const room = toStudentRoom(booking.room);
     const events: StudentActivityEvent[] = [
-      { id: booking.id + ':created', kind: booking.policyVersion >= 3 || booking.status === 'pending' || booking.status === 'rejected' || booking.reviewedAt ? 'requested' : 'booked', occurredAt: booking.createdAt, room },
+      { id: booking.id + ':created', kind: booking.reviewedAt || booking.status === 'pending' || booking.status === 'rejected' ? 'requested' : 'booked', occurredAt: booking.createdAt, room },
     ];
     if (booking.reviewedAt) {
       events.push({ id: booking.id + ':reviewed', kind: booking.status === 'rejected' ? 'rejected' : 'booked', occurredAt: booking.reviewedAt, room });

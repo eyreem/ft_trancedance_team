@@ -84,7 +84,6 @@ export class ApiKeysService {
           targetId: key.id,
           data: { keyName: key.name },
         },
-        actorId,
       );
       await recordAudit(tx, {
         actorId,
@@ -132,7 +131,6 @@ export class ApiKeysService {
           targetId: id,
           data: { keyName: key.name },
         },
-        actorId,
       );
       await recordAudit(tx, {
         actorId,

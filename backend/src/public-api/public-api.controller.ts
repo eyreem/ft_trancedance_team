@@ -233,7 +233,7 @@ export class PublicApiController {
             startTime: "2026-11-20T10:00:00.000Z",
             endTime: "2026-11-20T11:00:00.000Z",
             createdAt: "2026-11-13T10:00:00.000Z",
-            status: "pending",
+            status: "confirmed",
           },
         ],
       },
@@ -249,8 +249,8 @@ export class PublicApiController {
   @Post("bookings")
   @HttpCode(201)
   @ApiKeyScopes("bookings:write")
-  @ApiOperation({ summary: "Submit a booking request for administrator approval",
-    description: "Use startTime from a current availability slot’s startsAt. A 201 response is pending, not confirmed." })
+  @ApiOperation({ summary: "Book an available room immediately",
+    description: "Use startTime from a current availability slot’s startsAt. A 201 response confirms the booking and reserves its capacity immediately." })
   @ApiCreatedResponse({
     schema: {
       example: {
@@ -259,7 +259,7 @@ export class PublicApiController {
         startTime: "2026-11-20T10:00:00.000Z",
         endTime: "2026-11-20T11:00:00.000Z",
         createdAt: "2026-11-13T10:00:00.000Z",
-        status: "pending",
+        status: "confirmed",
       },
     },
   })
@@ -294,7 +294,7 @@ export class PublicApiController {
         startTime: "2026-11-20T10:00:00.000Z",
         endTime: "2026-11-20T11:00:00.000Z",
         createdAt: "2026-11-13T10:00:00.000Z",
-        status: "pending",
+        status: "confirmed",
       },
     },
   })

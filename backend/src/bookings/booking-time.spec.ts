@@ -6,14 +6,26 @@ import {
   hourlySlots,
   localTimestamp,
   validateStart,
+  withinRoomHours,
+  hasStudyHours,
 } from "./booking-time.js";
 import { remainingPlaces } from "./booking-policy.js";
 
 describe("Fixed campus week and booking durations", () => {
-  it.each(["2026-02-15", "2026-03-22"])("keeps fixed study hours across the clock change on %s", (date) => {
+  it.each([
+    { hours: [], enabled: false },
+    { hours: [9, 10, 11], enabled: false },
+    { hours: [9, 10, 12, 13], enabled: false },
+    { hours: [9, 10, 11, 12], enabled: true },
+    { hours: [23, 20, 22, 21], enabled: true },
+    { hours: [21, 22, 23, 0], enabled: false },
+  ])("checks whether study hours can fit a complete session: $hours", ({ hours, enabled }) => {
+    expect(hasStudyHours(hours)).toBe(enabled);
+  });
+  it.each(["2026-02-15", "2026-03-22"])("keeps four-hour study durations across the clock change on %s", (date) => {
     const slots = hourlySlots(date, new Date(date + "T00:00:00Z"), "study");
-    expect(slots.map((slot) => slot.localStart.slice(11, 16))).toEqual(["08:00", "12:00", "16:00"]);
-    expect(slots.map((slot) => slot.localEnd.slice(11, 16))).toEqual(["12:00", "16:00", "20:00"]);
+    expect(slots.every((slot) => Date.parse(slot.endsAt) - Date.parse(slot.startsAt) === 4 * HOUR_MS)).toBe(true);
+    expect(slots.every((slot) => new Date(slot.endsAt) <= campusMidnight(date === "2026-02-15" ? "2026-02-16" : "2026-03-23"))).toBe(true);
   });
 
   it("counts simultaneous seats rather than adding adjacent legacy bookings", () => {
@@ -43,22 +55,32 @@ describe("Fixed campus week and booking durations", () => {
     expect(slots.at(-1)?.localEnd).toBe("2026-04-22T00:00:00+01:00");
   });
 
-  it("offers only the three fixed four-hour study sessions", () => {
+  it("offers four-hour study bookings starting on every full hour up to 20:00", () => {
     const slots = hourlySlots(
       "2026-04-21",
       new Date("2026-04-20T10:30:00Z"),
       "study",
     );
-    expect(slots).toHaveLength(3);
-    expect(slots.map((slot) => slot.localStart.slice(11,16))).toEqual(["08:00", "12:00", "16:00"]);
+    expect(slots).toHaveLength(21);
+    expect(slots.map((slot) => slot.localStart.slice(11,16))).toContain("09:00");
+    expect(slots.map((slot) => slot.localStart.slice(11,16))).toContain("10:00");
     expect(
       slots.every(
         (slot) =>
           Date.parse(slot.endsAt) - Date.parse(slot.startsAt) === 4 * HOUR_MS,
       ),
     ).toBe(true);
-    expect(slots.at(-1)?.localStart).toContain("T16:00:00");
-    expect(slots.at(-1)?.localEnd).toContain("T20:00:00");
+    expect(slots.at(-1)?.localStart).toContain("T20:00:00");
+    expect(slots.at(-1)?.localEnd).toContain("T00:00:00");
+  });
+
+  it("requires every hour of a study booking to be enabled by the administrator", () => {
+    const slots = hourlySlots("2026-04-21", new Date("2026-04-20T10:30:00Z"), "study");
+    const room = { availableHours: [9, 10, 11, 12, 13] };
+    const available = slots.filter((slot) => withinRoomHours(room, new Date(slot.startsAt), new Date(slot.endsAt)));
+    expect(available.map((slot) => slot.localStart.slice(11, 16))).toEqual(["09:00", "10:00"]);
+    expect(withinRoomHours({ availableHours: [9, 10, 12, 13] }, new Date(available[0].startsAt), new Date(available[0].endsAt))).toBe(false);
+    expect(slots.filter((slot) => withinRoomHours({ availableHours: [] }, new Date(slot.startsAt), new Date(slot.endsAt)))).toEqual([]);
   });
 
   it("distinguishes repeated hours and a 169-hour campus week", () => {
@@ -126,6 +148,10 @@ describe("Fixed campus week and booking durations", () => {
     expect(
       bookingInterval("2026-11-24T16:00:00+00:00", "study", now).endsAt,
     ).toEqual(new Date("2026-11-24T20:00:00+00:00"));
+    expect(bookingInterval("2026-11-24T09:00:00+01:00", "study", now).endsAt)
+      .toEqual(new Date("2026-11-24T13:00:00+01:00"));
+    expect(bookingInterval("2026-11-24T20:00:00+01:00", "study", now).endsAt)
+      .toEqual(new Date("2026-11-25T00:00:00+01:00"));
     expect(() =>
       bookingInterval("2026-11-24T21:00:00+00:00", "study", now),
     ).toThrow();

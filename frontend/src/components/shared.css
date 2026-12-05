@@ -188,10 +188,12 @@ body:has(dialog[open]) {
 }
 
 .theme-switcher {
-  position: relative;
+  flex-shrink: 0;
+}
+
+.theme-switcher summary {
   display: grid;
   place-items: center;
-  flex-shrink: 0;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -202,26 +204,49 @@ body:has(dialog[open]) {
   cursor: pointer;
 }
 
-.theme-switcher:hover {
+.theme-switcher summary:hover {
   background: var(--color-primary-soft);
 }
 
-.theme-switcher:focus-within {
+.theme-switcher summary:focus-visible,
+.theme-option:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
 
-.theme-switcher select {
+.theme-options {
   position: absolute;
-  inset: 0;
-  opacity: 0;
+  top: calc(100% + 8px);
+  inset-inline-end: 16px;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 16px var(--color-shadow);
+}
+
+.theme-option {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 6px solid var(--color-surface);
+  border-radius: 50%;
   cursor: pointer;
 }
 
-.theme-switcher option {
-  color: var(--color-text);
-  background: var(--color-surface);
+.theme-option[aria-pressed='true'] {
+  outline: 2px solid var(--color-text);
+  outline-offset: -3px;
 }
+
+.theme-option-blue { background: var(--theme-blue); }
+.theme-option-brown { background: var(--theme-brown); }
+.theme-option-green { background: var(--theme-green); }
+.theme-option-coral { background: var(--theme-coral); }
+.theme-option-dark { background: var(--theme-dark); }
 
 .admin-nav-link,
 .student-desktop-nav a,
@@ -243,17 +268,6 @@ body:has(dialog[open]) {
   .admin-tab,
   .student-mobile-nav a {
     font-size: 11px;
-  }
-}
-
-/* Small screens have no room in the header, so the button floats above the bottom bar. */
-@media (max-width: 991px) {
-  .theme-switcher {
-    position: fixed;
-    bottom: 88px;
-    inset-inline-end: 12px;
-    z-index: 50;
-    box-shadow: 0 6px 16px var(--color-shadow);
   }
 }
 

@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma, type Room, type UserRole } from "@prisma/client";
 import { CampusChanges } from "../bookings/campus-changes.js";
 import { Clock } from "../bookings/clock.service.js";
-import { withinRoomHours } from "../bookings/booking-time.js";
+import { hasStudyHours, withinRoomHours } from "../bookings/booking-time.js";
 import { maximumOccupancy } from "../bookings/booking-policy.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { PrismaService } from "../prisma.service.js";
@@ -111,6 +111,9 @@ export class RoomsService {
     id?: string,
   ): Promise<RoomMutation> {
     const equipment = normalizeEquipment(dto.equipment ?? []);
+    let active = dto.active ?? true;
+    if (dto.type === "study" && dto.availableHours && !hasStudyHours(dto.availableHours))
+      active = false;
     const room = await tx.room.create({
       data: {
         id,
@@ -118,7 +121,7 @@ export class RoomsService {
         type: dto.type,
         capacity: dto.capacity,
         location: dto.location,
-        active: dto.active,
+        active,
         availableHours: dto.availableHours,
         equipment,
       },
@@ -133,7 +136,6 @@ export class RoomsService {
         targetId: room.id,
         data: { roomName: room.name },
       },
-      actorId,
     );
     await recordAudit(tx, {
       actorId,
@@ -154,11 +156,17 @@ export class RoomsService {
     await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${id} FOR UPDATE`;
     const before = await tx.room.findUnique({ where: { id, deletedAt: null } });
     if (!before) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
-    const active = dto.active ?? before.active;
+    let active = dto.active ?? before.active;
+    if ((dto.type ?? before.type) === "study" && !hasStudyHours(dto.availableHours ?? before.availableHours)) {
+      if (dto.active === true && dto.availableHours === undefined)
+        throw new AppException(409, ErrorCode.STUDY_HOURS_REQUIRED,
+          "Select at least four consecutive available hours before enabling this study room");
+      active = false;
+    }
     const equipment = normalizeEquipment(dto.equipment ?? before.equipment);
     const now = this.clock.now();
     const availableHours = dto.availableHours;
-    if (availableHours !== undefined) {
+    if (active && availableHours !== undefined) {
       const bookings = await tx.booking.findMany({
         where: { roomId: id, status: { in: ["pending", "confirmed"] }, endsAt: { gt: now } },
         select: { startsAt: true, endsAt: true },
@@ -192,7 +200,7 @@ export class RoomsService {
         );
     }
     const cancelled =
-      dto.active === false
+      !active
         ? await this.cancelFutureBookings(tx, before, "room.disabled", actorId, now)
         : [];
     const room = await tx.room.update({
@@ -202,7 +210,7 @@ export class RoomsService {
         type: dto.type,
         capacity: dto.capacity,
         location: dto.location,
-        active: dto.active,
+        active,
         availableHours: dto.availableHours,
         equipment,
       },
@@ -222,7 +230,6 @@ export class RoomsService {
           cancelledCount: cancelled.length,
         },
       },
-      actorId,
     );
     await recordAudit(tx, {
       actorId,
@@ -279,7 +286,6 @@ export class RoomsService {
             targetType: "room",
             data: { roomName: room.name, cancelledCount: cancelled.length },
           },
-          actorId,
         );
         await recordAudit(tx, {
           actorId,

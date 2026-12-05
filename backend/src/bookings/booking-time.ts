@@ -6,7 +6,6 @@ export const HOUR_MS = 3_600_000;
 export const DAILY_BOOKING_LIMIT = 1;
 export const WEEKLY_BOOKING_LIMIT = 3;
 export const BOOKING_HOURS = { meeting: 1, study: 4 } as const;
-export const STUDY_START_HOURS = [8, 12, 16];
 export const LATE_CANCELLATION_MS = 30 * 60_000;
 
 const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -48,7 +47,12 @@ export function withinRoomHours(
   return true;
 }
 
-export function calendarDate(value: string): Date {
+export function hasStudyHours(hours: number[]) {
+  return hours.some((hour) =>
+    hour <= 20 && [1, 2, 3].every((offset) => hours.includes(hour + offset)));
+}
+
+function calendarDate(value: string): Date {
   const date = new Date(`${value}T00:00:00Z`);
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
@@ -126,15 +130,6 @@ export function validateStart(value: string, now: Date): Date {
 
 export function bookingInterval(value: string, type: "meeting" | "study", now: Date) {
   const startsAt = validateStart(value, now);
-  if (
-    type === "study" &&
-    !STUDY_START_HOURS.includes(Number(localTimestamp(startsAt).slice(11, 13)))
-  )
-    throw new AppException(
-      400,
-      ErrorCode.STUDY_SESSION_REQUIRED,
-      "Choose a study session: 08:00–12:00, 12:00–16:00 or 16:00–20:00",
-    );
   const endsAt = new Date(startsAt.getTime() + BOOKING_HOURS[type] * HOUR_MS);
   const date = campusDate(startsAt);
   if (endsAt > campusMidnight(addDays(date, 1)) || endsAt > campusWeek(now).to) {
@@ -157,11 +152,6 @@ export function hourlySlots(date: string, now: Date, type: "meeting" | "study" =
     if (time <= now.getTime() || time < week.from.getTime() || end > endOfDay || end > week.to)
       continue;
     const start = new Date(time);
-    if (
-      type === "study" &&
-      !STUDY_START_HOURS.includes(Number(localTimestamp(start).slice(11, 13)))
-    )
-      continue;
     slots.push({
       startsAt: start.toISOString(),
       endsAt: end.toISOString(),

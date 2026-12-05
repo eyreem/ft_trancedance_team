@@ -63,10 +63,10 @@ export class NotificationsService {
     title: string,
     message: string,
     details: NotificationDetails,
-    excludeUserId?: string,
+    alreadyNotifiedUserId?: string,
   ): Promise<string[]> {
     const admins = await transaction.user.findMany({
-      where: { role: "ADMIN", status: "APPROVED", id: { not: excludeUserId } },
+      where: { role: "ADMIN", status: "APPROVED", id: { not: alreadyNotifiedUserId } },
       select: { id: true },
     });
     if (admins.length) {

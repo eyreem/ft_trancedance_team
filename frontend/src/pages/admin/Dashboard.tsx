@@ -53,7 +53,7 @@ export default function Dashboard({ language }: PageProps) {
   const { connected = false } = useContext(SessionContext) ?? {};
   const query = new URLSearchParams();
   if (range.start) query.set('from', campusMidnight(range.start));
-  if (range.end) query.set('to', campusMidnight(range.end, 1));
+  if (range.end || range.start) query.set('to', campusMidnight(range.end || range.start, 1));
   if (type) query.set('type', type);
   if (roomId) query.set('roomId', roomId);
   const reportApi = useAdminData<CampusReport>(invalidRange ? '' : `analytics/campus?${query}`);
@@ -78,14 +78,20 @@ export default function Dashboard({ language }: PageProps) {
     value: item.bookings,
   }));
   const activeDay = days.includes(selectedDay) ? selectedDay : '';
+  const showUpcoming = !range.start && !range.end && !activeDay;
   const details = new URLSearchParams(search);
+  if (showUpcoming) {
+    details.delete('from');
+    details.delete('to');
+    details.set('period', 'upcoming');
+  }
   if (activeDay) {
     const from = campusMidnight(activeDay);
     const to = campusMidnight(activeDay, 1);
     if (report && report.from < from) details.set('from', from);
     if (report && report.to > to) details.set('to', to);
   }
-  details.set('statuses', 'confirmed,cancelled');
+  details.set('statuses', showUpcoming ? 'confirmed' : 'confirmed,cancelled');
   details.set('page', String(detailPage));
   const bookingsApi = useAdminData<{ items: ReportBooking[]; total: number }>(
     report && !invalidRange ? `bookings?${details}` : '',
@@ -98,7 +104,7 @@ export default function Dashboard({ language }: PageProps) {
   const bookedHours = report?.occupiedHours ?? 0;
   const occupancy = report ? percent.format(report.utilization) : '—';
 
-  let detailTitle = text.reservations;
+  let detailTitle = showUpcoming ? text.upcomingReservations : text.reservations;
   if (activeDay) detailTitle = `${text.selectedDay}: ${formatDate(activeDay, language)}`;
 
   function exportReport(format: 'csv' | 'json') {
@@ -139,7 +145,7 @@ export default function Dashboard({ language }: PageProps) {
               const start = event.target.value;
               setRange({
                 start,
-                end: range.end && start > range.end ? '' : range.end,
+                end: range.end && start <= range.end ? range.end : start,
               });
               setSelectedDay('');
               setDetailPage(1);
@@ -269,7 +275,7 @@ export default function Dashboard({ language }: PageProps) {
                     setDetailPage(1);
                   }}
                 >
-                  <option value="">{text.allDates}</option>
+                  <option value="">{!range.start && !range.end ? text.upcomingReservations : text.allDates}</option>
                   {daily.map((item) => (
                     <option key={item.date} value={item.date}>
                       {formatDate(item.date, language)}

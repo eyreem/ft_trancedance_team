@@ -20,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
   ApiTooManyRequestsResponse,
   ApiTags,
+  getSchemaPath,
 } from "@nestjs/swagger";
 import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import { UserResponseDto } from "../common/errors/user-response.dto.js";
@@ -35,6 +36,7 @@ import { AccountStatusGuard } from "./account-status.guard.js";
 import { RolesGuard } from "./roles.guard.js";
 import { SessionGuard } from "./session.guard.js";
 import type { AuthenticatedUser } from "./authorization.types.js";
+import { AppException } from "../common/errors/app.exception.js";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -77,6 +79,24 @@ export class AuthController {
     );
     this.setSessionCookie(response, result.token);
     return result.user;
+  }
+
+  @Get("session")
+  @ApiOperation({ summary: "Check the session without rejecting guests" })
+  @ApiOkResponse({ schema: {
+    type: "object",
+    required: ["user"],
+    properties: { user: { nullable: true, allOf: [{ $ref: getSchemaPath(UserResponseDto) }] } },
+  } })
+  async session(@Req() request: Request): Promise<{ user: UserResponseDto | null }> {
+    const token = this.readOptionalSessionToken(request);
+    if (!token) return { user: null };
+    try {
+      return { user: await this.authService.findUserBySessionToken(token) };
+    } catch (error) {
+      if (error instanceof AppException && error.getStatus() === 401) return { user: null };
+      throw error;
+    }
   }
 
   @Get("me")

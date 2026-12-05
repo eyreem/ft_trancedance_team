@@ -66,6 +66,9 @@ export class RealtimeGateway
       if (change.kind !== "notifications.changed") {
         for (const id of groups.get("ADMIN") ?? []) recipients.add(id);
       }
+      if (change.kind === "room.changed") {
+        for (const id of groups.get("STUDENT") ?? []) recipients.add(id);
+      }
       for (const id of recipients) {
         const socket = server.sockets.sockets.get(id);
         if (socket) void this.notify(socket, change);
@@ -131,6 +134,8 @@ export class RealtimeGateway
       const user = await this.session(socket);
       if (user.role !== socket.data.role || user.id !== socket.data.userId)
         return socket.disconnect(true);
+      if (change.kind === "room.changed" && user.role === "STUDENT")
+        socket.emit("rooms.changed");
       if ("roomId" in change && socket.rooms.has(`room:${change.roomId}`))
         socket.emit("availability.changed");
       if (change.kind === "notifications.changed") {

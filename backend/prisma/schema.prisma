@@ -126,7 +126,7 @@ model Booking {
 
   roomType      RoomType
   policyVersion Int           @default(3)
-  status        BookingStatus @default(pending)
+  status        BookingStatus @default(confirmed)
 
   startsAt  DateTime  @db.Timestamptz(3)
   endsAt    DateTime  @db.Timestamptz(3)

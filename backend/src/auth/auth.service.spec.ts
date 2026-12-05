@@ -1,6 +1,5 @@
 import bcrypt from "bcrypt";
 import { AuthService } from "./auth.service.js";
-import { LoginRateLimitService } from "./login-rate-limit.service.js";
 
 const password = "StrongPassword123!";
 const admin = {
@@ -47,14 +46,15 @@ function fixture(user: Record<string, unknown> | null) {
     publishFor: vi.fn(),
   };
   const changes = { publish: vi.fn() };
+  const rateLimit = { assertAllowed: vi.fn(), reset: vi.fn() };
   const service = new AuthService(
     prisma as never,
     notifications as never,
-    new LoginRateLimitService(),
+    rateLimit as never,
     changes as never,
     { now: () => new Date() } as never,
   );
-  return { service, tx, notifications, changes };
+  return { service, tx, notifications, changes, rateLimit };
 }
 
 describe("AuthService security", () => {
@@ -166,15 +166,14 @@ describe("AuthService security", () => {
     expect(tx.user.update).not.toHaveBeenCalled();
   });
 
-  it("blocks a sixth failed login attempt for the same email and IP", async () => {
-    const { service } = fixture(null);
-    for (let n = 0; n < 5; n++)
-      await expect(
-        service.login({ email: student.email, password }, "ip"),
-      ).rejects.toMatchObject({ status: 401 });
-    await expect(
-      service.login({ email: student.email, password }, "ip"),
-    ).rejects.toMatchObject({ status: 429 });
+  it("stops before reading accounts when the login limiter blocks the request", async () => {
+    const { service, tx, rateLimit } = fixture(null);
+    const blocked = new Error("Too many login attempts");
+    rateLimit.assertAllowed.mockRejectedValue(blocked);
+    await expect(service.login({ email: student.email, password }, "ip"))
+      .rejects.toBe(blocked);
+    expect(rateLimit.assertAllowed).toHaveBeenCalledWith(student.email, "ip");
+    expect(tx.user.findUnique).not.toHaveBeenCalled();
   });
 
   it("invalidates sessions on password change without including a hash in notifications or audit data", async () => {

@@ -24,35 +24,32 @@ export function useSession() {
   const [connected, setConnected] = useState(false);
   const pending = useRef<AbortController>(null);
 
-  const loadSession = useCallback((refreshData = false) => {
+  const loadSession = useCallback(() => {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
-    request<ApiUser>('auth/me', { signal: controller.signal }).then(
-      (user) => {
+    request<{ user: ApiUser | null }>('auth/session', { signal: controller.signal }).then(
+      ({ user }) => {
         if (controller.signal.aborted) return;
-        setState({ checking: false, user });
-        if (refreshData) setRevision((value) => value + 1);
+        setState({ checking: false, user: user ?? undefined });
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        let failure = error;
-        if (error instanceof ApiError && error.status === 401) failure = undefined;
-        setState({ checking: false, error: failure });
+        setState({ checking: false, error });
       },
     );
   }, []);
 
-  const check = useCallback((clear = false, refreshData = false) => {
+  const check = useCallback((clear = false) => {
     if (clear) setState({ checking: true });
     else setState((previous) => ({ ...previous, checking: true, error: undefined }));
-    loadSession(refreshData);
+    loadSession();
   }, [loadSession]);
 
   const refresh = useCallback(() => check(), [check]);
   useEffect(() => {
     const sessionChanged = () => check(true);
-    const focus = () => check(false, true);
+    const focus = () => loadSession();
     const onStorage = (event: StorageEvent) => {
       if (event.key === sessionChangedEvent) sessionChanged();
     };
@@ -83,6 +80,7 @@ export function useSession() {
       synchronized = true;
     });
     socket.on('availability.changed', reload);
+    socket.on('rooms.changed', reload);
     socket.on('notifications.changed', reload);
     socket.on('booking.changed', reload);
     socket.on('admin.changed', reload);

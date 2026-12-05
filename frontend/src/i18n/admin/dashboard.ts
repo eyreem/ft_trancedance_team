@@ -1,6 +1,7 @@
 const en = {
-  defaultRangeHint: "Default period: Monday through today, including the whole current campus day.",
-  pending: "Awaiting approval",
+  defaultRangeHint: "Statistics cover Monday through today. The table below initially shows upcoming reservations. Select a chart day or date range to inspect report results.",
+  upcomingReservations: "Upcoming reservations",
+  pending: "Unconfirmed (previous system)",
   rejected: "Rejected",
   reconnecting: 'Live updates are reconnecting…',
   all: 'All',
@@ -16,8 +17,8 @@ const en = {
   date: 'Date',
   dateError: 'The end date must be on or after the start date.',
   excludesCancelled: 'Excludes cancelled reservations',
-  exportCsv: 'Export CSV',
-  exportJson: 'Export JSON',
+  exportCsv: 'Export report CSV',
+  exportJson: 'Export report JSON',
   from: 'From',
   meeting: 'Meeting',
   noActivity: 'No activity yet.',
@@ -41,8 +42,9 @@ const en = {
 type DashboardText = typeof en;
 
 const fr: DashboardText = {
-  defaultRangeHint: "Période par défaut : de lundi à aujourd’hui, journée entière comprise.",
-  pending: "En attente",
+  defaultRangeHint: "Les statistiques couvrent lundi jusqu’à aujourd’hui. Le tableau présente les réservations à venir. Sélectionnez un jour du graphique ou une période pour examiner les résultats du rapport.",
+  upcomingReservations: "Réservations à venir",
+  pending: "Non confirmée (ancien système)",
   rejected: "Refusée",
   reconnecting: 'Reconnexion aux mises à jour en direct…',
   all: 'Tous',
@@ -58,8 +60,8 @@ const fr: DashboardText = {
   date: 'Date',
   dateError: 'La date de fin doit suivre ou égaler la date de début.',
   excludesCancelled: 'Hors réservations annulées',
-  exportCsv: 'Exporter en CSV',
-  exportJson: 'Exporter en JSON',
+  exportCsv: 'Exporter le rapport CSV',
+  exportJson: 'Exporter le rapport JSON',
   from: 'Du',
   meeting: 'Réunion',
   noActivity: 'Aucune activité.',
@@ -81,8 +83,9 @@ const fr: DashboardText = {
 };
 
 const ar: DashboardText = {
-  defaultRangeHint: "الفترة الافتراضية: من الاثنين حتى اليوم، مع احتساب اليوم كاملاً بتوقيت الحرم.",
-  pending: "بانتظار الموافقة",
+  defaultRangeHint: "الإحصائيات من الاثنين حتى اليوم. يعرض الجدول أولاً الحجوزات القادمة. اختر يوماً من الرسم أو فترة لعرض نتائج التقرير.",
+  upcomingReservations: "الحجوزات القادمة",
+  pending: "غير مؤكد (النظام السابق)",
   rejected: "مرفوض",
   reconnecting: 'جارٍ استعادة اتصال التحديثات المباشرة…',
   all: 'الكل',
@@ -98,8 +101,8 @@ const ar: DashboardText = {
   date: 'التاريخ',
   dateError: 'تاريخ النهاية يجب أن يوافق تاريخ البداية أو يأتي بعده.',
   excludesCancelled: 'باستثناء الحجوزات الملغاة',
-  exportCsv: 'تصدير CSV',
-  exportJson: 'تصدير JSON',
+  exportCsv: 'تصدير التقرير CSV',
+  exportJson: 'تصدير التقرير JSON',
   from: 'من',
   meeting: 'اجتماع',
   noActivity: 'لا يوجد نشاط بعد.',

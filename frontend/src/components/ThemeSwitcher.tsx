@@ -14,7 +14,6 @@ const names: Record<Language, Record<Theme, string>> = {
   ar: { blue: 'أزرق', brown: 'بني', green: 'أخضر', coral: 'مرجاني', dark: 'داكن' },
 };
 
-/* A round button with an invisible select on top: clicking it opens the list of themes. */
 export default function ThemeSwitcher({ language }: { language: Language }) {
   const [theme, setTheme] = useState(savedTheme);
 
@@ -24,17 +23,26 @@ export default function ThemeSwitcher({ language }: { language: Language }) {
   }
 
   return (
-    <div className="theme-switcher" title={labels[language]}>
-      <i className="bi bi-palette" aria-hidden="true" />
-      <select
-        value={theme}
-        aria-label={labels[language]}
-        onChange={(event) => changeTheme(event.target.value as Theme)}
-      >
+    <details className="theme-switcher">
+      <summary title={labels[language]} aria-label={labels[language]}>
+        <i className="bi bi-palette" aria-hidden="true" />
+      </summary>
+      <div className="theme-options" role="group" aria-label={labels[language]}>
         {themes.map((value) => (
-          <option key={value} value={value}>{names[language][value]}</option>
+          <button
+            key={value}
+            type="button"
+            className={`theme-option theme-option-${value}`}
+            title={names[language][value]}
+            aria-label={names[language][value]}
+            aria-pressed={theme === value}
+            onClick={(event) => {
+              changeTheme(value);
+              event.currentTarget.closest('details')?.removeAttribute('open');
+            }}
+          />
         ))}
-      </select>
-    </div>
+      </div>
+    </details>
   );
 }

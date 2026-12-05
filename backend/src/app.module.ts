@@ -22,7 +22,6 @@ import { RoomFilesController } from "./files/room-files.controller.js";
 
 import { BookingsController } from "./bookings/bookings.controller.js";
 import { BookingsService } from "./bookings/bookings.service.js";
-import { BookingReviewService } from "./bookings/booking-review.service.js";
 import { CampusChangesModule } from "./bookings/campus-changes.js";
 
 import { NotificationsController } from "./notifications/notifications.controller.js";
@@ -75,7 +74,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AnalyticsService,
     SessionCleanupService,
     BookingsService,
-    BookingReviewService,
     RoomTransferService,
     AppService,
     SessionGuard,
