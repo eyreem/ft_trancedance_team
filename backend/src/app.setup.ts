@@ -7,6 +7,7 @@ import { toValidationDetails } from "./common/errors/validation-errors.js";
 import { randomUUID } from "node:crypto";
 import { withAuditRequestId } from "./common/audit-context.js";
 import type { Request } from "express";
+import { observeHttp } from "./monitoring/metrics.js";
 
 export function configureApp(app: INestApplication): void {
   const trustProxyHops = Number.parseInt(
@@ -19,6 +20,7 @@ export function configureApp(app: INestApplication): void {
 
   const express = app.getHttpAdapter().getInstance();
   express.disable("x-powered-by");
+  express.use(observeHttp);
   express.use(
     (
       request: import("express").Request,

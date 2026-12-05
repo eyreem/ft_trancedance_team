@@ -3,13 +3,29 @@ name: bookit
 services:
   backend:
     build: ./backend
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:3000:3000"
-    env_file:
-      - .env
+      - "127.0.0.1:${BACKEND_HOST_PORT:-3000}:3000"
     environment:
+      DATABASE_URL:
+      NODE_ENV: ${NODE_ENV:-production}
+      SESSION_SECRET:
+      SESSION_TTL_DAYS:
+      SESSION_COOKIE_SECURE:
+      BOOTSTRAP_ADMIN_EMAIL:
+      BOOTSTRAP_ADMIN_PASSWORD:
+      LOGIN_FAILED_ATTEMPT_LIMIT:
+      LOGIN_FAILED_ATTEMPT_WINDOW_MS:
+      PUBLIC_API_RATE_LIMIT:
+      PUBLIC_API_RATE_WINDOW_MS:
+      SWAGGER_SERVER_URL:
+      OBSERVE_APP_KEY:
+      OBSERVE_APP_SECRET:
+      PORT: 3000
+      METRICS_PORT: 9464
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       FRONTEND_ORIGIN: https://localhost:${HTTPS_PORT:-4430}
+    networks: [default, monitoring]
     depends_on:
       db:
         condition: service_healthy
@@ -18,7 +34,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/ready').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/health/ready', {signal: AbortSignal.timeout(3000)}).then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
       interval: 5s
       timeout: 5s
       start_period: 120s
@@ -27,34 +43,215 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
-    environment:
+    environment: &database-env
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        - CMD-SHELL
-        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      test: [CMD-SHELL, 'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT 1"']
       interval: 5s
       timeout: 5s
       retries: 10
 
   frontend:
     build: ./frontend
+    restart: unless-stopped
     environment:
       HTTPS_PORT: ${HTTPS_PORT:-4430}
     ports:
       - "${HTTP_PORT:-8080}:80"
       - "${HTTPS_PORT:-4430}:443"
+    networks: [default, monitoring]
+    volumes:
+      - caddy_data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'wget --no-check-certificate -q -O /dev/null https://localhost/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:v3.5.5
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./devops/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9090/-/ready']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  alertmanager:
+    image: prom/alertmanager:v0.31.1
+    restart: unless-stopped
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager, '--cluster.listen-address=']
+    volumes:
+      - ./devops/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    networks: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9093/-/ready']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1-busybox
+    restart: unless-stopped
+    command: [--config.file=/etc/blackbox_exporter/config.yml]
+    volumes:
+      - ./devops/exporters/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9115/-/healthy']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  monitoring-db-role:
+    image: postgres:16-alpine
+    entrypoint: [sh, /opt/monitoring/postgres-role.sh]
+    environment:
+      <<: *database-env
+      POSTGRES_EXPORTER_PASSWORD: ${POSTGRES_EXPORTER_PASSWORD:-}
+    volumes:
+      - ./devops/exporters/postgres-role.sh:/opt/monitoring/postgres-role.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.19.0
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: db:5432/${POSTGRES_DB}?sslmode=disable&connect_timeout=3
+      DATA_SOURCE_USER: bookit_metrics
+      DATA_SOURCE_PASS: ${POSTGRES_EXPORTER_PASSWORD:-}
+    command:
+      - --config.file=/etc/bookit/postgres-exporter.yml
+      - --disable-settings-metrics
+      - --no-collector.wal
+      - --no-collector.stat_user_tables
+      - --no-collector.statio_user_tables
+    volumes:
+      - ./devops/exporters/postgres-exporter.yml:/etc/bookit/postgres-exporter.yml:ro
+    depends_on:
+      monitoring-db-role:
+        condition: service_completed_successfully
+    networks: [default, monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9187/']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana:12.4.15
+    restart: unless-stopped
+    entrypoint: [sh, /etc/grafana/start.sh]
+    environment:
+      GF_SERVER_ROOT_URL: https://localhost:${HTTPS_PORT:-4430}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: 'true'
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_SECURITY_COOKIE_SECURE: 'true'
+      GF_SECURITY_DISABLE_GRAVATAR: 'true'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_AUTH_BASIC_ENABLED: 'false'
+      GF_PUBLIC_DASHBOARDS_ENABLED: 'false'
+      GF_METRICS_ENABLED: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: 'true'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_USERS_ALLOW_ORG_CREATE: 'false'
+      GF_USERS_AUTO_ASSIGN_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./devops/grafana/start.sh:/etc/grafana/start.sh:ro
+      - ./devops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./devops/grafana/dashboards:/var/lib/bookit-dashboards:ro
+    networks: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:3000/grafana/api/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  status:
+    build: ./devops/status
+    init: true
+    restart: unless-stopped
+    networks: [monitoring]
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '3'
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/status/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backup:
+    build: ./devops/backup
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *database-env
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - &backup-directory
+        type: bind
+        source: ${BOOKIT_BACKUP_DIR:-./.bookit-backups}
+        target: /backups
     depends_on:
       backend:
         condition: service_healthy
+    networks: [default, monitoring]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9188/metrics']
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  recovery:
+    image: postgres:16-alpine
+    profiles: [recovery]
+    network_mode: none
+    entrypoint: [sh, /opt/recovery/restore.sh]
+    environment: *database-env
     volumes:
-      - caddy_data:/data
+      - <<: *backup-directory
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./devops/backup/restore.sh:/opt/recovery/restore.sh:ro
+      - recovery_data:/recovery
+
+networks:
+  monitoring:
+    internal: true
+
 volumes:
   db_data:
   caddy_data:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  recovery_data:

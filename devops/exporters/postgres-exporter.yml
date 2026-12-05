@@ -1,0 +1,2 @@
+# The exporter connects to one database with credentials from Compose.
+auth_modules: {}

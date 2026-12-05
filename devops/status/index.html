@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BookIt System Status</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/status/status.css">
+    <script type="module" src="/status/status.js"></script>
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="/">BookIt</a>
+      <h1>System status</h1>
+      <section class="summary" aria-label="Overall system status" aria-live="polite">
+        <span>Overall status</span>
+        <strong id="overall" data-state="unknown">Unknown</strong>
+      </section>
+      <h2>Services</h2>
+      <dl aria-live="polite">
+        <div><dt>Frontend</dt><dd id="frontend" data-state="unknown">Unknown</dd></div>
+        <div><dt>Backend API</dt><dd id="backend" data-state="unknown">Unknown</dd></div>
+        <div><dt>Database</dt><dd id="database" data-state="unknown">Unknown</dd></div>
+        <div><dt>Reservation service <small>Read check</small></dt><dd id="reservations" data-state="unknown">Unknown</dd></div>
+      </dl>
+      <footer><span>Last updated</span> <time id="updated">Awaiting measurements</time></footer>
+    </main>
+  </body>
+</html>
