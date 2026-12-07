@@ -1,3 +1,4 @@
+import { managementHome, roomAndBookingManagers } from '../../permissions';
 import { useContext, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { Alert, Button, Spinner } from '../../components';
@@ -24,7 +25,7 @@ export default function RequireStudent({ children }: { children: ReactNode }) {
   }
   if (!user) return <Navigate to="/#auth/login" replace />;
   if (user.status !== 'APPROVED') return <AccountStatus kind="forbidden" />;
-  if (user.role === 'ADMIN') return <Navigate to="/admin/dashboard" replace />;
+  if (roomAndBookingManagers.includes(user.role)) return <Navigate to={managementHome(user.role)} replace />;
 
   return <>
     {session.checking && <Spinner label={text.loading} />}

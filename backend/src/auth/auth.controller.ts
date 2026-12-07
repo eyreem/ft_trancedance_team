@@ -6,12 +6,10 @@ import {
   Get,
   Req,
   Res,
-  UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import {
   ApiBadRequestResponse,
-  ApiCookieAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -31,11 +29,6 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_MS,
 } from "./auth.service.js";
-import { CurrentUser, Roles } from "./decorators.js";
-import { AccountStatusGuard } from "./account-status.guard.js";
-import { RolesGuard } from "./roles.guard.js";
-import { SessionGuard } from "./session.guard.js";
-import type { AuthenticatedUser } from "./authorization.types.js";
 import { AppException } from "../common/errors/app.exception.js";
 
 @ApiTags("auth")
@@ -97,36 +90,6 @@ export class AuthController {
       if (error instanceof AppException && error.getStatus() === 401) return { user: null };
       throw error;
     }
-  }
-
-  @Get("me")
-  @UseGuards(SessionGuard)
-  @ApiCookieAuth()
-  @ApiOperation({ summary: "Get the user for the current session" })
-  @ApiOkResponse({ type: UserResponseDto })
-  @ApiUnauthorizedResponse({ type: ApiErrorDto })
-  me(@CurrentUser() user: AuthenticatedUser): UserResponseDto {
-    return this.authService.toUserResponse(user);
-  }
-
-  @Get("student-area")
-  @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
-  @ApiCookieAuth()
-  @Roles("STUDENT")
-  @ApiOperation({ summary: "Example approved student operation" })
-  @ApiOkResponse({ schema: { example: { allowed: true } } })
-  studentArea(): { allowed: true } {
-    return { allowed: true };
-  }
-
-  @Get("admin-area")
-  @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
-  @ApiCookieAuth()
-  @Roles("ADMIN")
-  @ApiOperation({ summary: "Example approved admin operation" })
-  @ApiOkResponse({ schema: { example: { allowed: true } } })
-  adminArea(): { allowed: true } {
-    return { allowed: true };
   }
 
   @Post("logout")

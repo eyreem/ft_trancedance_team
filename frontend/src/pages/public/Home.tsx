@@ -1,3 +1,4 @@
+import { managementHome, roomAndBookingManagers } from '../../permissions';
 import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import meetingRoomPhoto from '../../assets/rooms/meeting-room.jpg';
@@ -69,7 +70,7 @@ export default function Home() {
   const user = session.user;
   const status = accountStatus(user) ?? accountError(session.error);
   const destination = status ? { href: '/#account/' + status, label: authText[language].accountAccess }
-    : user?.role === 'ADMIN' ? { href: '/admin/dashboard', label: text.adminDashboard }
+    : user && roomAndBookingManagers.includes(user.role) ? { href: managementHome(user.role), label: user.role === 'ADMIN' ? text.adminDashboard : text.manageRooms }
     : user?.status === 'APPROVED' ? { href: '/#rooms', label: text.myRooms }
     : { href: '/#auth/register', label: text.createAccount };
 

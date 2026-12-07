@@ -30,14 +30,14 @@ import {
   BookingQueryDto,
   CreateBookingDto,
   BookingUsageQueryDto,
-} from "./booking.dto.js";
+} from "./dto/booking.dto.js";
 import {
   BookingPolicyDto,
   BookingUsageDto,
   BookingListResponseDto,
   BookingResponseDto,
   BookingWithRoomResponseDto,
-} from "./booking-response.dto.js";
+} from "./dto/booking-response.dto.js";
 
 @ApiTags("bookings")
 @ApiCookieAuth()

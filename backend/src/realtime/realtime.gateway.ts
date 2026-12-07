@@ -1,3 +1,4 @@
+import { roomAndBookingManagers } from "../auth/permissions.js";
 import { webSockets } from "../monitoring/metrics.js";
 import { OnModuleDestroy } from "@nestjs/common";
 import {
@@ -12,10 +13,7 @@ import type { Subscription } from "rxjs";
 import { PrismaService } from "../prisma.service.js";
 import { AuthService } from "../auth/auth.service.js";
 import { readSessionToken } from "../auth/session.guard.js";
-import {
-  CampusChanges,
-  type CampusChange,
-} from "../bookings/campus-changes.js";
+import { CampusChanges, type CampusChange } from "../common/campus-changes.js";
 
 const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
 
@@ -64,7 +62,9 @@ export class RealtimeGateway
           recipients.add(id);
       }
       if (change.kind !== "notifications.changed") {
-        for (const id of groups.get("ADMIN") ?? []) recipients.add(id);
+        const roles = "roomId" in change ? roomAndBookingManagers : ["ADMIN"];
+        for (const role of roles)
+          for (const id of groups.get(role) ?? []) recipients.add(id);
       }
       if (change.kind === "room.changed") {
         for (const id of groups.get("STUDENT") ?? []) recipients.add(id);
@@ -100,7 +100,11 @@ export class RealtimeGateway
     try {
       const user = await this.session(socket);
       const room = await this.db.room.findFirst({
-        where: { id: roomId, deletedAt: null, active: user.role === "ADMIN" ? undefined : true },
+        where: {
+          id: roomId,
+          deletedAt: null,
+          active: roomAndBookingManagers.includes(user.role) ? undefined : true,
+        },
         select: { id: true },
       });
       if (!room || !socket.connected) return { ok: false };
@@ -144,7 +148,7 @@ export class RealtimeGateway
       }
       if (
         (change.kind === "booking.created" ||
-          change.kind === "booking.cancelled" || change.kind === "booking.updated") &&
+          change.kind === "booking.cancelled") &&
         change.userId === user.id
       ) {
         socket.emit("booking.changed", {
@@ -152,7 +156,11 @@ export class RealtimeGateway
           roomId: change.roomId,
         });
       }
-      if (user.role === "ADMIN") socket.emit("admin.changed", change);
+      if (
+        user.role === "ADMIN" ||
+        (user.role === "MODERATOR" && "roomId" in change)
+      )
+        socket.emit("admin.changed", change);
     } catch {
       socket.disconnect(true);
     }

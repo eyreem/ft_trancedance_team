@@ -16,7 +16,7 @@ import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
-type BookingTab = 'pending' | 'upcoming' | 'past' | 'cancelled' | 'rejected' | 'current';
+type BookingTab = 'upcoming' | 'past' | 'cancelled' | 'current';
 
 type MyBookingsProps = StudentPageProps & {
   reservations: StudentReservation[];
@@ -48,8 +48,6 @@ export default function MyBookings(properties: MyBookingsProps) {
   const [cancelled, setCancelled] = useState(false);
   const groups = useMemo(() => reservationGroups(reservations, clock), [clock, reservations]);
   const tabs: BookingTab[] = ['upcoming', 'current', 'past', 'cancelled'];
-  if (groups.pending.length) tabs.push('pending');
-  if (groups.rejected.length) tabs.push('rejected');
   const activeTab = tab;
   const currentSelection = reservations.find((item) => item.id === selected?.id);
   const cancellationAvailable = currentSelection && canCancelReservation(currentSelection, clock);
@@ -84,8 +82,6 @@ export default function MyBookings(properties: MyBookingsProps) {
   }
 
   const empty = {
-    pending: [text.pendingEmpty, text.pendingHint],
-    rejected: [text.rejectedEmpty, text.rejectedHint],
     upcoming: [text.upcomingEmpty, text.liveUpcomingEmptyHint],
     past: [text.pastEmpty, text.pastEmptyHint],
     cancelled: [text.cancelledEmpty, text.liveCancelledEmptyHint],
@@ -197,8 +193,7 @@ function BookingCard(properties: {
   const { reservation, language, clock, onViewRoom, onCancel } = properties;
   const text = bookingText[language];
   const student = studentText[language];
-  const badgeVariant = reservation.status === 'pending' ? 'warning'
-    : reservation.status === 'rejected' ? 'danger' : reservation.status === 'cancelled' ? 'secondary' : 'success';
+  const badgeVariant = reservation.status === 'cancelled' ? 'secondary' : 'success';
 
   function viewRoom(event: MouseEvent<HTMLAnchorElement>) {
     if (

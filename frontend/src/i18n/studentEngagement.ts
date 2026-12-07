@@ -1,14 +1,6 @@
 import type { StudentLanguage } from './student';
 
 const en = {
-  bookingCancelledLate: "Cancelling a confirmed booking with 30 minutes or less remaining frees the place, but prevents new meeting and study bookings on that campus day. The weekly allowance is not restored.",
-  bookingExpired: 'Request expired without approval',
-  bookingUnavailable: 'Another booking was approved for this time',
-  bookingRequested: "Unconfirmed request from the previous booking system",
-  bookingRejected: "Booking request rejected",
-  activityRequested: "Requested {room}",
-  activityRejected: "Request for {room} rejected",
-  accountApproved: 'Account approved',
   activityBooked: 'Booked {room}',
   activityCancelled: 'Cancelled {room}',
   activityCompleted: 'Completed {room}',
@@ -17,7 +9,6 @@ const en = {
   activitySubtitle: 'Personal booking insights from Monday through today.',
   activityTitle: 'Your time, well spent.',
   all: 'All',
-  bookingConfirmed: 'Booking confirmed',
   cancellationRate: 'Cancellation rate',
   cancellationRateHint: "{cancelled} of {total} bookings in this period",
   completedSessions: 'Completed sessions',
@@ -45,25 +36,12 @@ const en = {
   meetingRooms: 'Meeting rooms',
   unread: 'Unread',
   upcomingBookings: 'Upcoming bookings',
-  bookingCancelledByStudent: "You cancelled a booking",
-  bookingCancelledByAdmin: "An administrator cancelled your booking",
-  bookingCancelledByRoomClosure: "Booking cancelled because the room became unavailable",
-  accountAccessChanged: "Your account access changed",
-  openNotification: "Open",
   allUpcoming: "Across all dates",
 };
 
 type EngagementText = typeof en;
 
 const fr: EngagementText = {
-  bookingCancelledLate: "Annuler une réservation confirmée à 30 minutes ou moins du début libère la place, mais bloque toute nouvelle réservation ce jour-là. Le quota hebdomadaire n’est pas rétabli.",
-  bookingExpired: 'Demande expirée sans approbation',
-  bookingUnavailable: 'Une autre réservation a été approuvée pour ce créneau',
-  bookingRequested: "Demande non confirmée de l’ancien système",
-  bookingRejected: "Demande de réservation refusée",
-  activityRequested: "Demande pour {room}",
-  activityRejected: "Demande pour {room} refusée",
-  accountApproved: 'Compte approuvé',
   activityBooked: 'Réservation de {room}',
   activityCancelled: 'Annulation de {room}',
   activityCompleted: 'Session terminée dans {room}',
@@ -72,7 +50,6 @@ const fr: EngagementText = {
   activitySubtitle: 'Vos statistiques de réservation de lundi à aujourd’hui.',
   activityTitle: 'Votre temps, bien utilisé.',
   all: 'Toutes',
-  bookingConfirmed: 'Réservation confirmée',
   cancellationRate: 'Taux d’annulation',
   cancellationRateHint: "{cancelled} sur {total} réservations pendant cette période",
   completedSessions: 'Sessions terminées',
@@ -100,23 +77,10 @@ const fr: EngagementText = {
   meetingRooms: 'Salles de réunion',
   unread: 'Non lues',
   upcomingBookings: 'Réservations à venir',
-  bookingCancelledByStudent: "Vous avez annulé une réservation",
-  bookingCancelledByAdmin: "Un administrateur a annulé votre réservation",
-  bookingCancelledByRoomClosure: "Réservation annulée car la salle est devenue indisponible",
-  accountAccessChanged: "L’accès à votre compte a changé",
-  openNotification: "Ouvrir",
   allUpcoming: "Toutes dates confondues",
 };
 
 const ar: EngagementText = {
-  bookingCancelledLate: "إلغاء حجز مؤكد قبل البداية بـ30 دقيقة أو أقل يحرر البلاصة، لكن يمنع أي حجز جديد للاجتماع أو الدراسة في ذلك اليوم. الحجز يبقى محسوباً في الحصة الأسبوعية.",
-  bookingExpired: 'انتهى موعد الطلب دون الموافقة عليه',
-  bookingUnavailable: 'تم قبول حجز آخر في نفس الموعد',
-  bookingRequested: "طلب غير مؤكد من النظام السابق",
-  bookingRejected: "رُفض طلب الحجز",
-  activityRequested: "طُلب حجز {room}",
-  activityRejected: "رُفض طلب حجز {room}",
-  accountApproved: 'تمت الموافقة على الحساب',
   activityBooked: 'حجزت {room}',
   activityCancelled: 'ألغيت {room}',
   activityCompleted: 'أكملت جلسة في {room}',
@@ -125,7 +89,6 @@ const ar: EngagementText = {
   activitySubtitle: 'إحصاءات حجوزاتك من الاثنين حتى اليوم.',
   activityTitle: 'وقتك مستثمر جيداً.',
   all: 'الكل',
-  bookingConfirmed: 'تم تأكيد الحجز',
   cancellationRate: 'نسبة الإلغاء',
   cancellationRateHint: "{cancelled} من أصل {total} حجوزات خلال هذه الفترة",
   completedSessions: 'الجلسات المكتملة',
@@ -153,11 +116,6 @@ const ar: EngagementText = {
   meetingRooms: 'قاعات الاجتماعات',
   unread: 'غير المقروءة',
   upcomingBookings: 'الحجوزات القادمة',
-  bookingCancelledByStudent: "ألغيت حجزًا",
-  bookingCancelledByAdmin: "ألغى مسؤول حجزك",
-  bookingCancelledByRoomClosure: "أُلغي الحجز بسبب عدم توفر القاعة",
-  accountAccessChanged: "تغيّرت صلاحية الوصول إلى حسابك",
-  openNotification: "فتح",
   allUpcoming: "عبر جميع التواريخ",
 };
 

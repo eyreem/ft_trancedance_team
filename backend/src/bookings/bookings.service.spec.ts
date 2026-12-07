@@ -63,8 +63,6 @@ describe("BookingsService", () => {
             ? {
                 id: "booking-id",
                 roomId: "room-id",
-                startTime: new Date("2027-01-01T10:00:00Z"),
-                endTime: new Date("2027-01-01T11:00:00Z"),
                 startsAt: new Date("2027-01-01T10:00:00Z"),
                 endsAt: new Date("2027-01-01T11:00:00Z"),
                 createdAt: new Date("2026-12-01T10:00:00Z"),

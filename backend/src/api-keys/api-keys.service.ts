@@ -3,7 +3,6 @@ import { createHash, randomBytes } from "node:crypto";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
 import { PrismaService } from "../prisma.service.js";
-import { recordAudit } from "../common/audit-log.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import type { CreateApiKeyDto } from "./dto/create-api-key.dto.js";
 
@@ -29,7 +28,6 @@ export class ApiKeysService {
 
   async create(
     dto: CreateApiKeyDto,
-    actorId: string,
   ): Promise<ApiKeyMetadata & { key: string }> {
     if (
       dto.scopes.some((scope) => scope.startsWith("bookings:")) &&
@@ -74,28 +72,9 @@ export class ApiKeysService {
           expiresAt,
         },
       });
-      const recipients = await this.notifications.notifyAdmins(
-        tx,
-        "API key created",
-        `An administrator created the API key ${key.name}.`,
-        {
-          type: "api-key.created",
-          targetType: "api-key",
-          targetId: key.id,
-          data: { keyName: key.name },
-        },
-      );
-      await recordAudit(tx, {
-        actorId,
-        action: "api_key.created",
-        targetType: "api_key",
-        targetId: key.id,
-        after: {
-          name: key.name,
-          scopes: key.scopes,
-          userId: key.userId,
-          expiresAt: key.expiresAt?.toISOString() ?? null,
-        },
+      const recipients = await this.notifications.notifyStaff(tx, {
+        type: "api-key.created",
+        data: { keyName: key.name },
       });
       return { key, recipients };
     });
@@ -110,7 +89,7 @@ export class ApiKeysService {
     return { keys: keys.map((key) => this.toMetadata(key)) };
   }
 
-  async revoke(id: string, actorId: string): Promise<ApiKeyMetadata> {
+  async revoke(id: string): Promise<ApiKeyMetadata> {
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "ApiKey" WHERE "id" = ${id} FOR UPDATE`;
       const target = await tx.apiKey.findUnique({ where: { id } });
@@ -121,24 +100,9 @@ export class ApiKeysService {
         where: { id },
         data: { revokedAt: new Date() },
       });
-      const recipients = await this.notifications.notifyAdmins(
-        tx,
-        "API key revoked",
-        `An administrator revoked the API key ${key.name}.`,
-        {
-          type: "api-key.revoked",
-          targetType: "api-key",
-          targetId: id,
-          data: { keyName: key.name },
-        },
-      );
-      await recordAudit(tx, {
-        actorId,
-        action: "api_key.revoked",
-        targetType: "api_key",
-        targetId: id,
-        before: { name: target.name, revokedAt: null },
-        after: { name: key.name, revokedAt: key.revokedAt!.toISOString() },
+      const recipients = await this.notifications.notifyStaff(tx, {
+        type: "api-key.revoked",
+        data: { keyName: key.name },
       });
       return { key, recipients };
     });

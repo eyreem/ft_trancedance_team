@@ -40,7 +40,7 @@ export class CreateAdminUserDto {
   })
   password: string;
 
-  @ApiPropertyOptional({ enum: UserRole, default: UserRole.STUDENT })
+  @ApiPropertyOptional({ enum: [UserRole.STUDENT, UserRole.MODERATOR], default: UserRole.STUDENT })
   @IsOptional()
   @IsEnum(UserRole)
   role?: UserRole;

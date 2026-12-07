@@ -1,3 +1,4 @@
+import { roomAndBookingManagers } from "../auth/permissions.js";
 import {
   Body,
   Controller,
@@ -32,8 +33,8 @@ import { SessionGuard } from "../auth/session.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "../bookings/bookings.service.js";
-import { RoomAvailabilityDto } from "../bookings/booking-response.dto.js";
-import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
+import { RoomAvailabilityDto } from "../bookings/dto/booking-response.dto.js";
+import { AvailabilityQueryDto } from "../bookings/dto/booking.dto.js";
 import { RoomsService } from "./rooms.service.js";
 import { RoomResponseDto } from "./room-response.dto.js";
 import { RoomSearchResponseDto } from "./room-search-response.dto.js";
@@ -107,13 +108,13 @@ export class RoomsController {
   }
 
   @Post()
-  @Roles("ADMIN")
+  @Roles(...roomAndBookingManagers)
   @ApiCreatedResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
-  create(@Body() dto: CreateRoomDto, @CurrentUser() actor: AuthenticatedUser) {
-    return this.rooms.create(dto, actor.id);
+  create(@Body() dto: CreateRoomDto) {
+    return this.rooms.create(dto);
   }
 
   @Get(":id/availability")
@@ -134,7 +135,7 @@ export class RoomsController {
   }
 
   @Patch(":id")
-  @Roles("ADMIN")
+  @Roles(...roomAndBookingManagers)
   @ApiOkResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
@@ -149,7 +150,7 @@ export class RoomsController {
   }
 
   @Delete(":id")
-  @Roles("ADMIN")
+  @Roles(...roomAndBookingManagers)
   @ApiOkResponse({ type: RoomResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
@@ -159,7 +160,7 @@ export class RoomsController {
   }
 
   @Delete(":id/permanent")
-  @Roles("ADMIN")
+  @Roles(...roomAndBookingManagers)
   @ApiOkResponse({ schema: { example: { id: "uuid" } } })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })

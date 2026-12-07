@@ -30,10 +30,8 @@ type CampusReport = {
 };
 
 const statusTones = {
-  pending: 'warning',
   confirmed: 'success',
   cancelled: 'secondary',
-  rejected: 'danger',
 } as const;
 
 export default function Dashboard({ language }: PageProps) {

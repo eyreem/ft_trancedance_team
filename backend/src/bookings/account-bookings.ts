@@ -1,6 +1,5 @@
 import type { Prisma } from "@prisma/client";
 import { NotificationsService } from "../notifications/notifications.service.js";
-import { recordAudit } from "../common/audit-log.js";
 
 export async function cancelFutureUserBookings(
   transaction: Prisma.TransactionClient,
@@ -11,11 +10,17 @@ export async function cancelFutureUserBookings(
   notifications: NotificationsService,
 ) {
   const bookings = await transaction.$queryRaw<
-    Array<{ id: string; roomId: string; roomName: string }>
+    Array<{
+      id: string;
+      roomId: string;
+      roomName: string;
+      startsAt: Date;
+      endsAt: Date;
+    }>
   >`
-    SELECT b."id", b."roomId", r."name" AS "roomName"
+    SELECT b."id", b."roomId", r."name" AS "roomName", b."startsAt", b."endsAt"
     FROM "Booking" b JOIN "Room" r ON r."id" = b."roomId"
-    WHERE b."userId" = ${userId} AND b."status" IN ('confirmed', 'pending') AND b."startsAt" > ${now}
+    WHERE b."userId" = ${userId} AND b."status" = 'confirmed' AND b."startsAt" > ${now}
     ORDER BY b."id" FOR UPDATE OF b
   `;
   for (const booking of bookings) {
@@ -29,26 +34,16 @@ export async function cancelFutureUserBookings(
       },
     });
     if (reason !== "account.deleted") {
-      await notifications.createInTransaction(
-        transaction,
-        userId,
-        "Booking cancelled",
-        "Your future booking was cancelled because your account was suspended.",
-        {
-          type: "booking.cancelled",
-          targetType: "booking",
-          targetId: booking.id,
-          data: { roomName: booking.roomName, reason },
+      await notifications.createInTransaction(transaction, userId, {
+        type: "booking.cancelled",
+        data: {
+          roomName: booking.roomName,
+          reason,
+          startsAt: booking.startsAt.toISOString(),
+          endsAt: booking.endsAt.toISOString(),
         },
-      );
+      });
     }
-    await recordAudit(transaction, {
-      actorId,
-      action: "booking.cancelled",
-      targetType: "booking",
-      targetId: booking.id,
-      after: { roomId: booking.roomId, status: "cancelled", reason },
-    });
   }
   return bookings;
 }

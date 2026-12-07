@@ -39,8 +39,8 @@ import {
   BookingPolicyDto,
   BookingUsageDto,
   RoomAvailabilityDto,
-} from "../bookings/booking-response.dto.js";
-import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
+} from "../bookings/dto/booking-response.dto.js";
+import { AvailabilityQueryDto } from "../bookings/dto/booking.dto.js";
 import { BookingQueryDto } from "../bookings/dto/booking-query.dto.js";
 import {
   CreateRoomDto,
@@ -167,11 +167,8 @@ export class PublicApiController {
   @ApiOperation({ summary: "Create a room" })
   @ApiCreatedResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
-  createRoom(
-    @Body() dto: CreateRoomDto,
-    @Req() request: ApiKeyRequest,
-  ): ReturnType<RoomsService["create"]> {
-    return this.roomsService.create(dto, `api-key:${request.apiKey!}`);
+  createRoom(@Body() dto: CreateRoomDto): ReturnType<RoomsService["create"]> {
+    return this.roomsService.create(dto);
   }
 
   @Patch("rooms/:id")

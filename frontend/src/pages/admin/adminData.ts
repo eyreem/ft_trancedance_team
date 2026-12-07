@@ -1,7 +1,7 @@
-import type { ApiRoom } from '../../api/student';
+import type { ApiRoom, ApiNotification } from '../../api/student';
 
 type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
-type UserRole = 'student' | 'admin';
+type UserRole = 'student' | 'admin' | 'moderator';
 export type AdminUser = {
   id: string;
   name: string;
@@ -14,26 +14,15 @@ export type AdminUser = {
 
 export type AdminRoom = ApiRoom;
 
-export type RoomInput = Omit<AdminRoom, 'id' | 'availableHours'> & {
+export type RoomInput = Pick<AdminRoom, 'name' | 'location' | 'capacity' | 'type' | 'active' | 'equipment'> & {
   availableHours?: number[];
 };
 export type UserInput = Pick<AdminUser, 'name' | 'email' | 'role'> & { password?: string };
-export type RoomFile = {
-  id: string;
-  roomId: string;
-  name: string;
-  type: string;
-  size: number;
-  url?: string;
-};
 export type ApiScope =
   | 'rooms:read'
   | 'rooms:write'
   | 'bookings:read'
-  | 'bookings:write'
-  | 'analytics:read'
-  | 'users:read'
-  | 'notifications:read';
+  | 'bookings:write';
 export type ApiKey = {
   id: string;
   name: string;
@@ -44,23 +33,4 @@ export type ApiKey = {
   revokedAt: string | null;
 };
 
-export type AdminNotification = {
-  type?: string | null;
-  targetType?: 'user' | 'booking' | 'room' | 'api-key' | null;
-  targetId?: string | null;
-  data?: {
-    userName?: string;
-    roomName?: string;
-    fileName?: string;
-    keyName?: string;
-    reason?: string;
-    count?: number;
-    cancelledCount?: number;
-    rejectedRequests?: number;
-  };
-  id: string;
-  title: string;
-  message: string;
-  createdAt: string;
-  isRead: boolean;
-};
+export type AdminNotification = ApiNotification;

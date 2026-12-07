@@ -1206,20 +1206,6 @@ html:has(.admin-app) {
   overflow-wrap: anywhere;
 }
 
-.admin-note-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-}
-
-.admin-note-link:hover:not(:disabled) {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
 /* ------------------------------------------------------------------ */
 
 /* Responsive                                                          */

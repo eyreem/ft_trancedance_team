@@ -6,9 +6,6 @@ const en = {
   noStudents: 'There are no approved students to link to this key.',
 
   noExpiry: 'No expiration',
-  notificationsRead: 'Read notifications',
-  usersRead: 'Read users',
-  analyticsRead: 'Read analytics',
   actionError: 'The action failed. Please try again.',
   actions: 'Actions',
   active: 'Active',
@@ -63,9 +60,6 @@ const fr: ApiAccessText = {
   noStudents: 'Aucun étudiant approuvé ne peut être associé à cette clé.',
 
   noExpiry: 'Sans expiration',
-  notificationsRead: 'Lire les notifications',
-  usersRead: 'Lire les utilisateurs',
-  analyticsRead: 'Lire les statistiques',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   actions: 'Actions',
   active: 'Active',
@@ -117,9 +111,6 @@ const ar: ApiAccessText = {
   noStudents: 'لا يوجد طالب مقبول لربطه بهذا المفتاح.',
 
   noExpiry: 'دون انتهاء',
-  notificationsRead: 'قراءة الإشعارات',
-  usersRead: 'قراءة المستخدمين',
-  analyticsRead: 'قراءة الإحصائيات',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   actions: 'الإجراءات',
   active: 'مفعلة',

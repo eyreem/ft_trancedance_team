@@ -15,9 +15,6 @@ const scopeLabels = {
   'rooms:write': 'roomWrite',
   'bookings:read': 'bookingRead',
   'bookings:write': 'bookingWrite',
-  'analytics:read': 'analyticsRead',
-  'users:read': 'usersRead',
-  'notifications:read': 'notificationsRead',
 } as const;
 const scopes: ApiScope[] = ['rooms:read', 'rooms:write', 'bookings:read', 'bookings:write'];
 

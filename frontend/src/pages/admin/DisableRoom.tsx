@@ -39,14 +39,14 @@ function DisableRoomContent({ room, language }: DisableRoomProps) {
   const onBack = () => navigate('/admin/rooms');
   const text = disableRoomText[language];
   const api = useAdminData<ApiBooking[]>(
-    `bookings?roomId=${room.id}&period=upcoming&statuses=pending,confirmed`,
+    `bookings?roomId=${room.id}&period=upcoming&status=confirmed`,
     getAllBookings,
   );
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const now = useNow();
   const affected = (api.data ?? []).filter((booking) =>
-    (booking.status === 'confirmed' || booking.status === 'pending') && Date.parse(booking.startsAt) > now);
+    booking.status === 'confirmed' && Date.parse(booking.startsAt) > now);
   const title = room.active ? text.disableRoom : text.enableRoom;
 
   async function confirm() {

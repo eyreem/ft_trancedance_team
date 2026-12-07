@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { BookingStatus } from "@prisma/client";
-import { RoomResponseDto } from "../rooms/room-response.dto.js";
+import { RoomResponseDto } from "../../rooms/room-response.dto.js";
 
 export class BookingResponseDto {
   @ApiProperty({ format: "uuid" })
@@ -21,24 +21,11 @@ export class BookingResponseDto {
   })
   roomType: "study" | "meeting";
 
-  @ApiProperty({
-    example: 3,
-    description:
-      "1 and 2 identify preserved older rules; 3 uses four-hour study bookings and shared places",
-  })
-  policyVersion: number;
-
   @ApiProperty({ format: "date-time" })
   startsAt: Date;
 
   @ApiProperty({ format: "date-time" })
   endsAt: Date;
-
-  @ApiPropertyOptional({ format: "date-time", nullable: true })
-  startTime: Date | null;
-
-  @ApiPropertyOptional({ format: "date-time", nullable: true })
-  endTime: Date | null;
 
   @ApiProperty({ enum: BookingStatus })
   status: BookingStatus;
@@ -49,14 +36,6 @@ export class BookingResponseDto {
   @ApiPropertyOptional({ format: "date-time", nullable: true })
   cancelledAt: Date | null;
 
-  @ApiPropertyOptional({ format: "date-time", nullable: true })
-  reviewedAt: Date | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  reviewedBy: string | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  reviewReason: string | null;
 }
 
 class BookingStudentDto {
@@ -108,7 +87,7 @@ export class BookingPolicyDto {
   @ApiProperty({
     example: true,
     description:
-      "Pending cancellations and confirmed cancellations more than 30 minutes before the start restore quota. Late confirmed cancellations do not.",
+      "Cancellations more than 30 minutes before the start restore quota. Later cancellations do not.",
   })
   cancellationRestoresQuota!: boolean;
   @ApiProperty({ example: 30 }) lateCancellationMinutes!: number;
@@ -147,7 +126,7 @@ class AvailabilitySlotDto {
   localStart!: string;
   @ApiProperty() localEnd!: string;
   @ApiProperty({
-    description: "Room is active, equipped and has a free place for the whole interval",
+    description: "Room is active and has a free place for the whole interval",
   })
   available!: boolean;
   @ApiProperty({

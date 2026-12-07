@@ -1,6 +1,7 @@
 import type { ApiUser } from '../../api/auth';
+import { collectPages, type Booking } from '../../api/student';
 import { useContext } from 'react';
-import { ApiError, request } from '../../api/http';
+import { ApiError, apiUrl, request } from '../../api/http';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { SessionContext } from '../../Session';
 import type { AdminRoom, AdminUser } from './adminData';
@@ -8,18 +9,11 @@ import { downloadFile } from './adminHelpers';
 
 export type { ApiUser } from '../../api/auth';
 
-export type ApiBooking = {
-  id: string;
+export type ApiBooking = Booking & {
   userId: string | null;
-  roomId: string;
   roomType: 'study' | 'meeting';
   apiKeyId?: string | null;
   user?: { name: string; email: string } | null;
-  startsAt: string;
-  endsAt: string;
-  createdAt: string;
-  status: 'pending' | 'confirmed' | 'cancelled' | 'rejected';
-  reviewReason?: string | null;
   room: AdminRoom;
 };
 
@@ -46,7 +40,7 @@ export function useAdminData<T>(
 }
 
 export function toAdminUser(user: ApiUser): AdminUser {
-  const roles = { ADMIN: 'admin', STUDENT: 'student' } as const;
+  const roles = { ADMIN: 'admin', MODERATOR: 'moderator', STUDENT: 'student' } as const;
   const statuses = {
     PENDING: 'pending',
     APPROVED: 'approved',
@@ -61,21 +55,8 @@ export function toAdminUser(user: ApiUser): AdminUser {
   };
 }
 
-export async function getAllBookings(
-  search = '',
-  options: RequestInit = {},
-): Promise<ApiBooking[]> {
-  const query = new URLSearchParams(search === 'bookings' ? '' : search.replace(/^bookings\?/, ''));
-  query.set('pageSize', '100');
-  const bookings: ApiBooking[] = [];
-  let page = 1;
-  let result: { items: ApiBooking[]; total: number };
-  do {
-    query.set('page', String(page++));
-    result = await apiRequest<{ items: ApiBooking[]; total: number }>(`bookings?${query}`, options);
-    bookings.push(...result.items);
-  } while (result.items.length > 0 && bookings.length < result.total);
-  return bookings;
+export function getAllBookings(search = 'bookings', options: RequestInit = {}) {
+  return collectPages<ApiBooking>(search || 'bookings', options, apiRequest);
 }
 
 export async function exportRooms(format: 'csv' | 'json') {
@@ -86,4 +67,23 @@ export async function exportRooms(format: 'csv' | 'json') {
     await response.text(),
     format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
   );
+}
+
+export function uploadRoomMedia(roomId: string, kind: 'image' | 'pdf', file: File, onProgress: (value: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const upload = new XMLHttpRequest();
+    upload.open('POST', apiUrl(`rooms/${roomId}/media/${kind}`));
+    upload.responseType = 'json';
+    upload.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100));
+    };
+    upload.onload = () => {
+      if (upload.status >= 200 && upload.status < 300) resolve();
+      else reject(new Error(upload.response?.code || String(upload.status)));
+    };
+    upload.onerror = () => reject(new Error('Failed to fetch'));
+    const form = new FormData();
+    form.append('file', file);
+    upload.send(form);
+  });
 }

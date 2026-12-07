@@ -136,6 +136,7 @@ export default function Users({ language }: PageProps) {
             <option value="">{text.allRoles}</option>
             <option value="student">{text.student}</option>
             <option value="admin">{text.admin}</option>
+            <option value="moderator">{text.moderator}</option>
           </Select>
         </div>
         {rows.length === 0 ? (
@@ -167,15 +168,16 @@ export default function Users({ language }: PageProps) {
                 </td>
                 <td role="cell" className="is-actions" data-label={text.actions}>
                   <div className="admin-row-actions">
-                    {user.role === 'student' && user.status === 'pending' && (
-                      <>
+                    {user.role === 'student' &&
+                      (user.status === 'pending' || user.status === 'rejected') && (
                         <Button disabled={locked} onClick={() => review(user, 'approve')}>
                           {text.approve}
                         </Button>
-                        <Button variant="outline-danger" disabled={locked} onClick={() => review(user, 'reject')}>
-                          {text.reject}
-                        </Button>
-                      </>
+                      )}
+                    {user.role === 'student' && user.status === 'pending' && (
+                      <Button variant="outline-danger" disabled={locked} onClick={() => review(user, 'reject')}>
+                        {text.reject}
+                      </Button>
                     )}
                     <Link className="btn btn-soft" to={`/admin/users/${user.id}/edit`}>
                       <i className="bi bi-pencil" aria-hidden="true" />

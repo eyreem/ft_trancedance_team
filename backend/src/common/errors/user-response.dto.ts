@@ -1,3 +1,4 @@
+import { UserRole } from "@prisma/client";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class UserResponseDto {
@@ -7,8 +8,8 @@ export class UserResponseDto {
   name: string;
   @ApiProperty({ example: "student@example.com" })
   email: string;
-  @ApiProperty({ enum: ["STUDENT", "ADMIN"] })
-  role: string;
+  @ApiProperty({ enum: UserRole })
+  role: UserRole;
   @ApiProperty({ enum: ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] })
   status: string;
   @ApiProperty({ example: false })

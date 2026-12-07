@@ -3,11 +3,10 @@ import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { engagementText } from '../../i18n/studentEngagement';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
-import { formatInterval } from './bookingHelpers';
+import { notificationText } from '../../i18n/notifications';
 import { notificationRelativeTime } from './engagementHelpers';
 import type {
   StudentNotification,
-  StudentNotificationDestination,
   StudentPageProps,
 } from './studentTypes';
 
@@ -18,23 +17,7 @@ type StudentNotificationsProps = StudentPageProps & {
   clock: string;
   onMarkRead?: (id: string) => void | Promise<void>;
   onMarkAllRead?: () => void | Promise<void>;
-  onOpen?: (destination: StudentNotificationDestination) => void;
 };
-
-const icons = {
-  generic: 'bell',
-  bookingConfirmed: 'calendar-event',
-  bookingRequested: 'hourglass-split',
-  bookingRejected: 'calendar-x',
-  bookingExpired: 'hourglass-bottom',
-  bookingUnavailable: 'calendar-x',
-  bookingCancelledByStudent: 'calendar-x',
-  bookingCancelledLate: 'calendar-x',
-  bookingCancelledByAdmin: 'calendar-x',
-  bookingCancelledByRoomClosure: 'door-closed',
-  accountAccessChanged: 'person-exclamation',
-  accountApproved: 'check-lg',
-} as const;
 
 export default function StudentNotifications(properties: StudentNotificationsProps) {
   const {
@@ -46,7 +29,6 @@ export default function StudentNotifications(properties: StudentNotificationsPro
     clock,
     onMarkRead,
     onMarkAllRead,
-    onOpen,
     loading = false,
     error,
     onRetry,
@@ -57,20 +39,17 @@ export default function StudentNotifications(properties: StudentNotificationsPro
   const updating = useRef(false);
   const [busy, setBusy] = useState<string | 'all' | null>(null);
   const [actionError, setActionError] = useState('');
-  const unread = notifications.filter((item) => !item.read);
-  const visible = (tab === 'unread' ? unread : notifications)
-    .slice()
-    .sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+  const unread = notifications.filter((item) => !item.isRead);
+  const visible = tab === 'unread' ? unread : notifications;
 
-  async function markRead(notification?: StudentNotification, open = false) {
-    if (updating.current || (notification ? !onMarkRead && !notification.read : !onMarkAllRead)) return;
+  async function markRead(notification?: StudentNotification) {
+    if (updating.current || (notification ? !onMarkRead && !notification.isRead : !onMarkAllRead)) return;
     updating.current = true;
     setBusy(notification?.id ?? 'all');
     setActionError('');
     try {
       if (!notification) await onMarkAllRead?.();
-      else if (!notification.read) await onMarkRead?.(notification.id);
-      if (open && notification?.destination && validDestination(notification.destination)) onOpen?.(notification.destination);
+      else if (!notification.isRead) await onMarkRead?.(notification.id);
     } catch {
       setActionError(text.liveNotificationActionError);
     } finally {
@@ -137,8 +116,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
                 clock={clock}
                 busy={Boolean(busy)}
                 onMarkRead={onMarkRead ? () => void markRead(notification) : undefined}
-                onOpen={onOpen ? () => void markRead(notification, true) : undefined}
-                        />
+              />
             ))}
           </div>
         )}
@@ -153,50 +131,29 @@ function NotificationItem(properties: {
   clock: string;
   busy: boolean;
   onMarkRead?: () => void;
-  onOpen?: () => void;
 }) {
-  const { notification, language, clock, busy, onMarkRead, onOpen } = properties;
+  const { notification, language, clock, busy, onMarkRead } = properties;
   const text = engagementText[language];
-  const room = notification.room?.name[language];
-  const title = notification.kind === 'generic' ? notification.title : text[notification.kind];
-  const interval = notification.startsAt && notification.endsAt
-    && Number.isFinite(Date.parse(notification.startsAt)) && Number.isFinite(Date.parse(notification.endsAt))
-    ? formatInterval({
-      startsAt: notification.startsAt, endsAt: notification.endsAt,
-    }, language, true) : undefined;
+  const { title, message } = notificationText(notification, language);
+  const icon = notification.type.startsWith('booking.') ? 'calendar-event'
+    : notification.type.startsWith('room') ? 'door-closed' : 'bell';
   const timestamp = notificationRelativeTime(notification, clock, language, text);
 
   return (
-    <article className={`student-notification-item ${notification.read ? '' : 'is-unread'}`}>
-      <div className="student-notification-icon"><i className={`bi bi-${icons[notification.kind]}`} aria-hidden="true" /></div>
+    <article className={`student-notification-item ${notification.isRead ? '' : 'is-unread'}`}>
+      <div className="student-notification-icon"><i className={`bi bi-${icon}`} aria-hidden="true" /></div>
       <div className="student-notification-copy">
         <h2>{title}</h2>
-        {room && <p>{room}</p>}
-        {interval && <p><bdi>{interval}</bdi></p>}
-        {notification.kind === 'generic' && notification.message && (
-          <p>{notification.message}</p>
-        )}
+        {message && <p>{message}</p>}
         <time dateTime={notification.createdAt}>{timestamp}</time>
       </div>
       <div className="student-notification-actions">
-        {!notification.read && onMarkRead && (
+        {!notification.isRead && onMarkRead && (
           <Button variant="link" disabled={busy} onClick={onMarkRead}>
             {text.markRead}
           </Button>
         )}
-        {onOpen && notification.destination && validDestination(notification.destination) && (
-          <Button variant="link" disabled={busy} onClick={onOpen}>{text.openNotification}</Button>
-        )}
       </div>
     </article>
   );
-}
-
-function validDestination(destination: StudentNotificationDestination) {
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  switch (destination.type) {
-    case 'room': return uuid.test(destination.roomId);
-    case 'booking': return uuid.test(destination.bookingId);
-    default: return false;
-  }
 }

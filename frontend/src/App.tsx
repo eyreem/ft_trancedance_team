@@ -1,3 +1,4 @@
+import { canOpenManagementPage, managementHome, roomAndBookingManagers } from './permissions';
 
 import { useContext } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
@@ -51,8 +52,8 @@ function AppRoutes() {
       const status = accountStatus(user);
       if (status) {
         navigate('/#account/' + status, { state: { accountStatus: status } });
-      } else if (user.role === 'ADMIN') {
-        navigate('/admin/dashboard');                
+      } else if (roomAndBookingManagers.includes(user.role)) {
+        navigate(managementHome(user.role));
       } else {
         navigate('/#rooms');                        
       }
@@ -68,7 +69,7 @@ function AppRoutes() {
     navigate('/#account/pending', { state: { accountStatus: 'pending' } });
   }
 
-  if (adminPath) return <RequireAdmin />;
+  if (adminPath) return <RequireManagement />;
 
   const student = getStudentPage(hash);
   if (student) return <RequireStudent><StudentWorkspace page={student} /></RequireStudent>;
@@ -109,7 +110,8 @@ function getStudentPage(hash: string): StudentPage | undefined {
   }
 }
 
-function RequireAdmin() {
+function RequireManagement() {
+  const { pathname } = useLocation();
   const session = useContext(SessionContext)!;
   const { language } = useLanguage();
   const text = studentText[language];
@@ -123,7 +125,8 @@ function RequireAdmin() {
     <Button onClick={session.refresh}>{text.retrySession}</Button>
   </Alert>;
   if (!user) return <Navigate to="/#auth/login" replace />;
-  if (user.role !== 'ADMIN') return <Navigate to="/#rooms" replace />;
+  if (!roomAndBookingManagers.includes(user.role)) return <Navigate to="/#rooms" replace />;
+  if (!canOpenManagementPage(user.role, pathname)) return <Navigate to={managementHome(user.role)} replace />;
 
   return <>
     {session.checking && <Spinner label={text.loadingSession} />}

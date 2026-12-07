@@ -11,7 +11,7 @@ import {
   Matches,
   ValidateIf,
 } from "class-validator";
-import { PageQueryDto } from "../rooms/room-query.dto.js";
+import { PageQueryDto } from "../../rooms/room-query.dto.js";
 
 export class CreateBookingDto {
   @ApiProperty({ format: "uuid" })
@@ -57,17 +57,17 @@ export class BookingQueryDto extends PageQueryDto {
   @IsUUID()
   userId?: string;
 
-  @ApiPropertyOptional({ enum: ["pending", "confirmed", "cancelled", "rejected"] })
+  @ApiPropertyOptional({ enum: ["confirmed", "cancelled"] })
   @ValidateIf((_, v) => v !== undefined)
-  @IsIn(["pending", "confirmed", "cancelled", "rejected"])
-  status?: "pending" | "confirmed" | "cancelled" | "rejected";
+  @IsIn(["confirmed", "cancelled"])
+  status?: "confirmed" | "cancelled";
 
   @ApiPropertyOptional({ type: String, description: "Comma-separated booking statuses" })
   @ValidateIf((_, value) => value !== undefined)
   @Transform(({ value }) => typeof value === "string" ? value.split(",") : value)
   @IsArray()
   @ArrayNotEmpty()
-  @IsIn(["pending", "confirmed", "cancelled", "rejected"], { each: true })
+  @IsIn(["confirmed", "cancelled"], { each: true })
   statuses?: BookingStatus[];
 
   @ApiPropertyOptional({ enum: ["asc", "desc"], default: "asc" })

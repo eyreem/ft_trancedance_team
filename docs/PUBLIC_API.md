@@ -57,9 +57,7 @@ Do not put keys in URLs, screenshots, frontend source code or Git.
 | `bookings:read` | Read this key's bookings, the linked student's usage and room availability |
 | `bookings:write` | Confirm bookings immediately and cancel this key's bookings |
 
-These are the four scopes accepted when creating a key. Old key metadata may
-contain legacy scopes; `analytics:read`, `users:read` and `notifications:read`
-do not expose public endpoints and cannot be selected for new keys.
+These are the four supported scopes. The administrator selects them when creating a key.
 
 ### Key management endpoints
 
@@ -117,7 +115,7 @@ All require a Bearer key with the listed scope.
 | GET | `/bookings` | `bookings:read` | List bookings created with this key |
 | GET | `/bookings/usage` | `bookings:read` | Read the linked student's daily/weekly usage |
 | GET | `/bookings/:id` | `bookings:read` | Read a booking owned by this key |
-| POST | `/bookings` | `bookings:write` | Submit a request for admin approval |
+| POST | `/bookings` | `bookings:write` | Confirm a booking immediately if rules and capacity allow |
 | DELETE | `/bookings/:id` | `bookings:write` | Cancel an upcoming booking owned by this key |
 
 ### Rooms: requests and responses
@@ -159,7 +157,7 @@ Send JSON for room writes, with `Content-Type: application/json`:
   enables it. Enabling without valid hours returns 409 STUDY_HOURS_REQUIRED.
   Automatic deactivation preserves ongoing bookings and cancels future requests
   and bookings with notifications. Other edits cannot invalidate existing
-  pending/confirmed bookings; a conflicting edit returns 409.
+  confirmed bookings; a conflicting edit returns 409.
 - Equipment is optional. Canonical Wi-Fi/power names are `wifi` and `power`;
   other equipment labels are accepted (up to 20 unique labels).
 

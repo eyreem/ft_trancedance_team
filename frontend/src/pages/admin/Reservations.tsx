@@ -18,8 +18,6 @@ import Skeleton from './ui/Skeleton';
 import When from './ui/When';
 
 const statusTones = {
-  pending: 'warning',
-  rejected: 'danger',
   confirmed: 'success',
   cancelled: 'secondary',
   completed: 'secondary',
@@ -296,7 +294,7 @@ export default function Reservations({ language }: PageProps) {
             onChange={(event) => { setStatus(event.target.value); setPageNumber(1); }}
           >
             <option value="">{text.allStatuses}</option>
-            {(['pending', 'confirmed', 'cancelled', 'rejected', 'completed'] as const).map(
+            {(['confirmed', 'cancelled', 'completed'] as const).map(
               (value) => (
                 <option key={value} value={value}>
                   {text[value]}

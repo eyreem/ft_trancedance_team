@@ -4,6 +4,7 @@ import { AuthService } from "./auth.service.js";
 const password = "StrongPassword123!";
 const admin = {
   id: "admin",
+  isPrimaryAdmin: true,
   name: "Admin",
   email: "admin@example.test",
   role: "ADMIN",
@@ -27,14 +28,12 @@ function fixture(user: Record<string, unknown> | null) {
       findUnique: vi.fn(async ({ where }: { where: { id?: string } }) =>
         where.id === admin.id ? admin : user,
       ),
-      count: vi.fn(async () => 2),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         ...user,
         ...data,
       })),
     },
     session: { create: vi.fn(), deleteMany: vi.fn() },
-    auditLog: { create: vi.fn() },
   };
   const prisma = {
     ...tx,
@@ -42,7 +41,7 @@ function fixture(user: Record<string, unknown> | null) {
   };
   const notifications = {
     createInTransaction: vi.fn(),
-    notifyAdmins: vi.fn(async () => []),
+    notifyStaff: vi.fn(async () => []),
     publishFor: vi.fn(),
   };
   const changes = { publish: vi.fn() };
@@ -116,30 +115,74 @@ describe("AuthService security", () => {
     expect(result.token).toHaveLength(43);
   });
 
-  it("updates the role and invalidates old sessions", async () => {
-    const { service, tx } = fixture(student);
-    await expect(
-      service.updateAdminUser(student.id, { role: "ADMIN" }, admin.id),
-    ).resolves.toMatchObject({ role: "ADMIN" });
-    expect(tx.session.deleteMany).toHaveBeenCalledWith({
-      where: { userId: student.id },
-    });
+  it("rejects creating another administrator", async () => {
+    const { service } = fixture(student);
+    await expect(service.createAdminUser({ name: "Other", email: "other@example.test", password, role: "ADMIN" }, admin.id))
+      .rejects.toMatchObject({ status: 409, code: "SINGLE_ADMIN_ONLY" });
+  });
+
+  it.each(["STUDENT", "MODERATOR"] as const)("does not promote %s to a second administrator", async (role) => {
+    const { service, tx } = fixture({ ...student, role });
+    await expect(service.updateUserRole(student.id, "ADMIN", admin.id))
+      .rejects.toMatchObject({ status: 409, code: "SINGLE_ADMIN_ONLY" });
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it("lets the administrator edit their own profile without changing the role", async () => {
+    const { service } = fixture(admin);
+    await expect(service.updateAdminUser(admin.id, { name: "Updated", role: "ADMIN" }, admin.id))
+      .resolves.toMatchObject({ name: "Updated", role: "ADMIN", isPrimaryAdmin: true });
   });
 
   it.each(["PENDING", "SUSPENDED", "REJECTED"])("does not promote a %s student", async (status) => {
     const { service, tx } = fixture({ ...student, status });
     await expect(service.updateUserRole(student.id, "ADMIN", admin.id))
-      .rejects.toMatchObject({ status: 409, code: "ADMIN_APPROVAL_REQUIRED" });
+      .rejects.toMatchObject({ status: 409, code: "SINGLE_ADMIN_ONLY" });
     expect(tx.user.update).not.toHaveBeenCalled();
   });
 
-  it.each(["delete", "suspend", "demote"])("protects the first administrator from %s", async (action) => {
-    const target = { ...admin, id: "primary-admin", isPrimaryAdmin: true };
-    const { service } = fixture(target);
-    const operation = action === "delete" ? service.deleteUser(target.id, admin.id)
-      : action === "suspend" ? service.suspendAccount(target.id, admin.id)
-        : service.updateUserRole(target.id, "STUDENT", admin.id);
-    await expect(operation).rejects.toMatchObject({ status: 403, code: "PRIMARY_ADMIN_PROTECTED" });
+  it.each(["PENDING", "SUSPENDED", "REJECTED"])("does not make a %s student a moderator", async (status) => {
+    const { service, tx } = fixture({ ...student, status });
+    await expect(service.updateUserRole(student.id, "MODERATOR", admin.id))
+      .rejects.toMatchObject({ status: 409, code: "MODERATOR_APPROVAL_REQUIRED" });
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it("assigns moderator access to an approved student", async () => {
+    const { service, tx } = fixture(student);
+    await expect(service.updateUserRole(student.id, "MODERATOR", admin.id))
+      .resolves.toMatchObject({ role: "MODERATOR" });
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({ where: { userId: student.id } });
+  });
+
+  it.each(["PENDING", "REJECTED"])("approves a %s account and notifies the user", async (status) => {
+    const { service, tx, notifications } = fixture({ ...student, status });
+    await expect(service.approveAccount(student.id, admin.id))
+      .resolves.toMatchObject({ status: "APPROVED" });
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: student.id }, data: { status: "APPROVED" },
+    });
+    expect(tx.session.deleteMany).toHaveBeenCalledWith({ where: { userId: student.id } });
+    expect(notifications.createInTransaction).toHaveBeenCalledWith(
+      tx, student.id, { type: "account.approved" },
+    );
+  });
+
+  it.each(["APPROVED", "SUSPENDED"])("does not use approval for a %s account", async (status) => {
+    const { service, tx } = fixture({ ...student, status });
+    await expect(service.approveAccount(student.id, admin.id))
+      .rejects.toMatchObject({ status: 409, code: "ACCOUNT_STATUS_CONFLICT" });
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it.each(["delete", "suspend", "reject", "demote"])("protects the only administrator from %s", async (action) => {
+    const { service, tx } = fixture(admin);
+    const operation = action === "delete" ? service.deleteUser(admin.id, admin.id)
+      : action === "suspend" ? service.suspendAccount(admin.id, admin.id)
+        : action === "reject" ? service.rejectAccount(admin.id, admin.id)
+          : service.updateUserRole(admin.id, "MODERATOR", admin.id);
+    await expect(operation).rejects.toMatchObject({ status: 403 });
+    expect(tx.user.update).not.toHaveBeenCalled();
   });
 
   it.each(["general edit", "role endpoint"])(
@@ -152,7 +195,7 @@ describe("AuthService security", () => {
           : service.updateUserRole(admin.id, "STUDENT", admin.id);
       await expect(request).rejects.toMatchObject({
         status: 403,
-        code: "FORBIDDEN",
+        code: "PRIMARY_ADMIN_PROTECTED",
       });
     },
   );
@@ -176,7 +219,7 @@ describe("AuthService security", () => {
     expect(tx.user.findUnique).not.toHaveBeenCalled();
   });
 
-  it("invalidates sessions on password change without including a hash in notifications or audit data", async () => {
+  it("invalidates sessions on password change without exposing passwords in notifications", async () => {
     const { service, tx, notifications } = fixture(student);
     await service.updateAdminUser(student.id, { password }, admin.id);
     expect(tx.session.deleteMany).toHaveBeenCalledWith({
@@ -185,9 +228,6 @@ describe("AuthService security", () => {
     const persistedHash = tx.user.update.mock.calls[0][0].data
       .passwordHash as string;
     expect(await bcrypt.compare(password, persistedHash)).toBe(true);
-    expect(JSON.stringify(tx.auditLog.create.mock.calls)).not.toContain(
-      persistedHash,
-    );
     expect(
       JSON.stringify(notifications.createInTransaction.mock.calls),
     ).not.toContain(password);

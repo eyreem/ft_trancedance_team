@@ -17,8 +17,6 @@ type RoomDetailsProps = StudentPageProps & {
   clock: string;
   weekly?: WeeklyAvailability;
   intervals?: Slot[];
-  filesError?: string;
-  onFilesRetry?: () => void;
   onAvailabilityRetry?: () => void;
   availabilityLoading?: boolean;
   availabilityError?: string;
@@ -27,11 +25,6 @@ type RoomDetailsProps = StudentPageProps & {
   onDateChange: (date: string) => void;
   onReview: (selection: ReservationSelection) => void;
 };
-
-function fileUrl(url?: string) {
-  const value = url?.trim();
-  return value?.startsWith('/campus-api/') ? value : undefined;
-}
 
 export function QuotaSummary({ quota, language }: { quota: BookingQuota; language: StudentLanguage }) {
   const text = studentText[language];
@@ -159,22 +152,12 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                 <Card className="student-description-card">
                   <h2>{text.aboutRoom}</h2>
                   <p>{text.roomDescriptionFallback}</p>
-                  {properties.filesError && (
-                    <Alert variant="danger" role="alert">
-                      {properties.filesError} <Button onClick={properties.onFilesRetry}>{text.retry}</Button>
-                    </Alert>
-                  )}
-                  {room.files && room.files.length > 0 && (
+                  {room.pdfUrl && (
                     <div className="student-room-files">
                       <h3>{text.roomFiles}</h3>
-                      {room.files.map((file) => {
-                        const url = fileUrl(file.url);
-                        return url ? (
-                          <a key={file.id} href={url} target="_blank" rel="noopener noreferrer">
-                            <i className="bi bi-file-earmark" style={{ fontSize: 17 }} aria-hidden="true" /> {file.name[language]}
-                          </a>
-                        ) : <span key={file.id}>{file.name[language]}</span>;
-                      })}
+                      <a href={room.pdfUrl} target="_blank" rel="noopener noreferrer">
+                        <i className="bi bi-file-earmark-pdf" aria-hidden="true" /> {room.pdfName}
+                      </a>
                     </div>
                   )}
                 </Card>

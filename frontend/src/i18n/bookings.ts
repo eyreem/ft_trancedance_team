@@ -2,12 +2,6 @@ import type { StudentLanguage } from './student';
 
 const en = {
   lateCancelWarning: "Cancelling a confirmed booking with 30 minutes or less remaining frees the place, but prevents new meeting and study bookings on that campus day. The weekly allowance is not restored.",
-  pending: "Unconfirmed (previous system)",
-  rejected: "Rejected",
-  pendingEmpty: "No pending requests.",
-  rejectedEmpty: "No rejected requests.",
-  pendingHint: "This unconfirmed request belongs to the previous booking system. New bookings are confirmed immediately.",
-  rejectedHint: "This request was not approved. Choose another available time.",
   liveLoading: "Loading reservations…",
   retry: "Retry",
   current: "In progress",
@@ -47,19 +41,13 @@ const en = {
   viewReceipt: "View receipt",
   cancelledNotice: "Reservation cancelled.",
   cancelConfirmation: "Do you want to cancel this reservation?",
-  cancellationUnavailable: "Only pending or confirmed reservations that have yet to start can be cancelled.",
+  cancellationUnavailable: "Only confirmed reservations that have yet to start can be cancelled.",
 };
 
 type BookingText = typeof en;
 
 const fr: BookingText = {
   lateCancelWarning: "Annuler une réservation confirmée à 30 minutes ou moins du début libère la place, mais bloque toute nouvelle réservation ce jour-là. Le quota hebdomadaire n’est pas rétabli.",
-  pending: "Non confirmée (ancien système)",
-  rejected: "Refusée",
-  pendingEmpty: "Aucune demande en attente.",
-  rejectedEmpty: "Aucune demande refusée.",
-  pendingHint: "Cette demande non confirmée appartient à l’ancien système. Les nouvelles réservations sont confirmées immédiatement.",
-  rejectedHint: "Cette demande n’a pas été approuvée. Choisissez un autre créneau disponible.",
   liveLoading: "Chargement des réservations…",
   retry: "Réessayer",
   current: "En cours",
@@ -99,17 +87,11 @@ const fr: BookingText = {
   viewReceipt: "Voir le reçu",
   cancelledNotice: "Réservation annulée.",
   cancelConfirmation: "Voulez-vous annuler cette réservation ?",
-  cancellationUnavailable: "Seules les demandes en attente ou réservations confirmées qui n’ont pas commencé peuvent être annulées.",
+  cancellationUnavailable: "Seules les réservations confirmées qui n’ont pas commencé peuvent être annulées.",
 };
 
 const ar: BookingText = {
   lateCancelWarning: "إلغاء حجز مؤكد قبل البداية بـ30 دقيقة أو أقل يحرر البلاصة، لكن يمنع أي حجز جديد للاجتماع أو الدراسة في ذلك اليوم. الحجز يبقى محسوباً في الحصة الأسبوعية.",
-  pending: "غير مؤكد (النظام السابق)",
-  rejected: "مرفوض",
-  pendingEmpty: "لا توجد طلبات معلقة.",
-  rejectedEmpty: "لا توجد طلبات مرفوضة.",
-  pendingHint: "هذا الطلب غير المؤكد تابع للنظام السابق. الحجوزات الجديدة تتأكد مباشرة.",
-  rejectedHint: "لم تتم الموافقة على هذا الطلب. اختر موعداً آخر متاحاً.",
   liveLoading: "جارٍ تحميل الحجوزات…",
   retry: "إعادة المحاولة",
   current: "جارٍ الآن",
@@ -149,7 +131,7 @@ const ar: BookingText = {
   viewReceipt: "عرض الإيصال",
   cancelledNotice: "أُلغي الحجز.",
   cancelConfirmation: "هل تريد إلغاء هذا الحجز؟",
-  cancellationUnavailable: "يمكن إلغاء الطلبات المعلقة والحجوزات المؤكدة التي لم تبدأ بعد فقط.",
+  cancellationUnavailable: "يمكن إلغاء الحجوزات المؤكدة التي لم تبدأ بعد فقط.",
 };
 
 export const bookingText: Record<StudentLanguage, BookingText> = { en, fr, ar };

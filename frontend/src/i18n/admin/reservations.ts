@@ -1,6 +1,4 @@
 const en = {
-  pending: "Unconfirmed (previous system)",
-  rejected: "Rejected",
   unlinkedUser: 'No linked account',
   actions: 'Actions',
   all: 'All',
@@ -29,8 +27,6 @@ const en = {
 type ReservationsText = typeof en;
 
 const fr: ReservationsText = {
-  pending: "Non confirmée (ancien système)",
-  rejected: "Refusée",
   unlinkedUser: 'Aucun compte associé',
   actions: 'Actions',
   all: 'Tous',
@@ -57,8 +53,6 @@ const fr: ReservationsText = {
 };
 
 const ar: ReservationsText = {
-  pending: "غير مؤكد (النظام السابق)",
-  rejected: "مرفوض",
   unlinkedUser: 'لا يوجد حساب مرتبط',
   actions: 'الإجراءات',
   all: 'الكل',

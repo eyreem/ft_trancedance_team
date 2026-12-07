@@ -1,3 +1,4 @@
+import { managementHome, roomAndBookingManagers } from '../../permissions';
 import { Link } from 'react-router';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button } from '../../components';
@@ -90,8 +91,8 @@ export default function PublicLayout(properties: PublicLayoutProps) {
           {student.retrySession}
         </Button>
       );
-    } else if (user?.role === 'ADMIN') {
-      actions = <Link className={primary} to="/admin/dashboard">{text.adminDashboard}</Link>;
+    } else if (user && roomAndBookingManagers.includes(user.role)) {
+      actions = <Link className={primary} to={managementHome(user.role)}>{user.role === 'ADMIN' ? text.adminDashboard : text.manageRooms}</Link>;
     } else if (user?.status === 'APPROVED') {
       actions = (
         <>

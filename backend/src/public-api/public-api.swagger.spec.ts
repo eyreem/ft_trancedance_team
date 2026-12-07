@@ -99,7 +99,7 @@ describe("Public API OpenAPI query parameters", () => {
         document.paths["/api/public/rooms/{id}"]?.patch?.responses["200"],
       ).toBeDefined();
       expect(document.components?.schemas?.UserResponseDto).toMatchObject({
-        properties: { role: { enum: ["STUDENT", "ADMIN"] } },
+        properties: { role: { enum: ["STUDENT", "ADMIN", "MODERATOR"] } },
       });
       expect(bookingParameters).toEqual(
         expect.arrayContaining([

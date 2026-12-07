@@ -1,5 +1,4 @@
 import { Module } from "@nestjs/common";
-import { createObserveModule } from "@nestjs/observe";
 
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
@@ -18,11 +17,11 @@ import { SessionCleanupService } from "./auth/session-cleanup.service.js";
 import { RoomsController } from "./rooms/rooms.controller.js";
 import { RoomsService } from "./rooms/rooms.service.js";
 import { RoomTransferService } from "./rooms/room-transfer.service.js";
-import { RoomFilesController } from "./files/room-files.controller.js";
+import { RoomMediaController } from "./files/room-media.controller.js";
 
 import { BookingsController } from "./bookings/bookings.controller.js";
 import { BookingsService } from "./bookings/bookings.service.js";
-import { CampusChangesModule } from "./bookings/campus-changes.js";
+import { CampusChangesModule } from "./common/campus-changes.js";
 
 import { NotificationsController } from "./notifications/notifications.controller.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
@@ -35,29 +34,15 @@ import { ApiKeyGuard } from "./api-keys/api-key.guard.js";
 import { ApiKeyRateLimitService } from "./api-keys/rate-limit.service.js";
 import { PublicApiController } from "./public-api/public-api.controller.js";
 
-import { AuditLogController } from "./common/audit-log.controller.js";
-
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
-
 @Module({
   imports: [
     CampusChangesModule,
     PrismaModule,
     RealtimeModule,
     AuthModule,
-    // Monitoring is optional; local development needs no external account.
-    ...(process.env.OBSERVE_APP_KEY && process.env.OBSERVE_APP_SECRET
-      ? [
-          ObserveModule.forRoot({
-            appKey: process.env.OBSERVE_APP_KEY,
-            appSecret: process.env.OBSERVE_APP_SECRET,
-            serviceId: "backend",
-          }),
-        ]
-      : []),
   ],
   controllers: [
-    RoomFilesController,
+    RoomMediaController,
     AnalyticsController,
     BookingsController,
     AppController,
@@ -66,7 +51,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsController,
     ApiKeysController,
     ReadyController,
-    AuditLogController,
     RoomsController,
     PublicApiController,
   ],

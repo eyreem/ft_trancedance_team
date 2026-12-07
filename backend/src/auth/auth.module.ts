@@ -1,4 +1,4 @@
-import { CampusChangesModule } from "../bookings/campus-changes.js";
+import { CampusChangesModule } from "../common/campus-changes.js";
 import { Module } from "@nestjs/common";
 import { PrismaModule } from "../prisma.module.js";
 import { NotificationsService } from "../notifications/notifications.service.js";

@@ -4,7 +4,7 @@ import { Subject } from "rxjs";
 
 export type CampusChange =
   | {
-      kind: "booking.created" | "booking.cancelled" | "booking.updated";
+      kind: "booking.created" | "booking.cancelled";
       bookingId: string;
       roomId: string;
       userId?: string | null;

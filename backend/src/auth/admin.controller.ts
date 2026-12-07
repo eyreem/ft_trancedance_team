@@ -75,7 +75,7 @@ export class AdminController {
   }
 
   @Patch(":id/approve")
-  @ApiOperation({ summary: "Approve a pending user account" })
+  @ApiOperation({ summary: "Approve a pending or rejected user account" })
   @ApiOkResponse({ type: AccountStatusActionResponseDto })
   @ApiUnauthorizedResponse({ type: ApiErrorDto })
   @ApiForbiddenResponse({ type: ApiErrorDto })
