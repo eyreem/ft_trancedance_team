@@ -5,6 +5,7 @@ global:
 
 rule_files:
   - alerts.yml
+  - systems-alerts.yml
 
 alerting:
   alertmanagers:
@@ -27,6 +28,18 @@ scrape_configs:
   - job_name: blackbox
     static_configs:
       - targets: [blackbox:9115]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: [alertmanager:9093]
+
+  - job_name: node-exporter
+    static_configs:
+      - targets: [node-exporter:9100]
+
+  - job_name: container-exporter
+    static_configs:
+      - targets: [container-exporter:9400]
 
   - job_name: backup
     fallback_scrape_protocol: PrometheusText0.0.4

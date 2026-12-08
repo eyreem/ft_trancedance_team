@@ -2,9 +2,6 @@
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
-
   <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
     <p align="center">
 <a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
@@ -82,8 +79,8 @@ Open `https://localhost:4430`. The HTTP entry at `http://localhost:8080` redirec
 there. To change the public ports, set `HTTP_PORT` and `HTTPS_PORT` in the root
 `.env`. Compose uses them for port mappings, the Caddy redirect and the backend
 origin; `make` prints the resulting HTTPS URL. Existing `.env` files without these
-settings use 8080 and 4430. Caddy uses a local certificate. The backend and
-PostgreSQL host ports remain loopback-only.
+settings use 8080 and 4430. Caddy uses a local certificate. Compose connects the
+backend and PostgreSQL over its internal network.
 
 Fill the first-admin settings in the root `.env` before starting a new database.
 That environment file and the database are local deployment data, not part of Git.

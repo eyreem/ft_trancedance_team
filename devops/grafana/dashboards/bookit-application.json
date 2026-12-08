@@ -2,7 +2,7 @@
   "uid": "bookit-application",
   "title": "BookIt Application Monitoring",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "tags": [
     "bookit"
   ],
@@ -14,63 +14,6 @@
   },
   "panels": [
     {
-      "title": "Service availability",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "Unavailable",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "Operational",
-                  "color": "green"
-                }
-              }
-            }
-          ],
-          "noValue": "Unknown"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "probe_success{job=\"bookit-probe\",service=~\"website|backend-ready|reservations\"}",
-          "legendFormat": "{{service}}",
-          "instant": true,
-          "range": false
-        },
-        {
-          "refId": "B",
-          "expr": "pg_up{job=\"postgres\"}",
-          "legendFormat": "database",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none"
-      },
-      "id": 1,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 4
-      }
-    },
-    {
       "title": "HTTP requests per second",
       "type": "timeseries",
       "datasource": {
@@ -79,7 +22,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -95,10 +39,11 @@
       "id": 2,
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 0,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Completed API requests per second over two minutes, excluding health checks."
     },
     {
       "title": "HTTP 5xx error rate",
@@ -109,7 +54,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit"
+          "unit": "percentunit",
+          "noValue": "Unavailable",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.05
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
         },
         "overrides": []
       },
@@ -125,10 +89,11 @@
       "id": 3,
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 0,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Share of API responses with a 5xx status over five minutes. The alert also requires at least 30 requests."
     },
     {
       "title": "HTTP responses by status code",
@@ -139,7 +104,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -155,10 +121,11 @@
       "id": 4,
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 8,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Completed API responses per second grouped by HTTP status code, excluding health checks."
     },
     {
       "title": "Average request duration",
@@ -169,7 +136,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -185,10 +153,11 @@
       "id": 5,
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 8,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Mean request duration from the histogram sum and count over five minutes."
     },
     {
       "title": "P95 request latency",
@@ -199,7 +168,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "noValue": "Unavailable",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
         },
         "overrides": []
       },
@@ -215,10 +203,11 @@
       "id": 6,
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 16,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Estimated 95th percentile latency over five minutes from the histogram buckets."
     },
     {
       "title": "Backend CPU consumption",
@@ -229,7 +218,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit"
+          "unit": "suffix: cores",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -242,11 +232,11 @@
           "range": true
         }
       ],
-      "description": "CPU time per second. 100% is one fully used CPU core.",
+      "description": "Backend process CPU time per second. One core equals 1.",
       "id": 7,
       "gridPos": {
         "x": 12,
-        "y": 20,
+        "y": 16,
         "w": 12,
         "h": 8
       }
@@ -260,7 +250,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes"
+          "unit": "bytes",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -276,10 +267,11 @@
       "id": 8,
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 24,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Resident memory of the backend process."
     },
     {
       "title": "Backend event loop lag",
@@ -290,7 +282,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -306,10 +299,11 @@
       "id": 9,
       "gridPos": {
         "x": 12,
-        "y": 28,
+        "y": 24,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Node.js event loop lag reported by the backend."
     },
     {
       "title": "Successful reservations",
@@ -320,7 +314,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -333,11 +328,11 @@
           "range": true
         }
       ],
-      "description": "Reservation requests committed in each rolling five-minute window.",
+      "description": "Committed reservations in a moving five-minute window.",
       "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 32,
         "w": 12,
         "h": 8
       }
@@ -351,7 +346,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "noValue": "Unavailable"
         },
         "overrides": []
       },
@@ -367,10 +363,11 @@
       "id": 11,
       "gridPos": {
         "x": 12,
-        "y": 36,
+        "y": 32,
         "w": 12,
         "h": 8
-      }
+      },
+      "description": "Authenticated WebSocket connections reported by the backend."
     }
   ]
 }

@@ -33,6 +33,10 @@ describe("M4 rooms and PostgreSQL (e2e)", () => {
     name: "Closed B",
     active: false,
   };
+  const defaultRoomFields = {
+    availableHours: Array.from({ length: 24 }, (_, hour) => hour),
+    imageUrl: null,
+  };
 
   // Create real, hashed sessions; password/login behavior has its own suite.
   async function createSession(role: "STUDENT" | "ADMIN") {
@@ -110,25 +114,28 @@ describe("M4 rooms and PostgreSQL (e2e)", () => {
     await request(app.getHttpServer())
       .get("/rooms")
       .set("Cookie", studentCookie)
-      .expect(200, [{ ...activeRoom, imageUrl: null }]);
+      .expect(200, [{ ...activeRoom, ...defaultRoomFields }]);
   });
 
   it("lists active and closed rooms for an admin, sorted by name", async () => {
     await request(app.getHttpServer())
       .get("/rooms")
       .set("Cookie", adminCookie)
-      .expect(200, [{ ...closedRoom, imageUrl: null }, { ...activeRoom, imageUrl: null }]);
+      .expect(200, [
+        { ...closedRoom, ...defaultRoomFields },
+        { ...activeRoom, ...defaultRoomFields },
+      ]);
   });
 
   it("returns the room details with the documented fields", async () => {
     await request(app.getHttpServer())
       .get(`/rooms/${activeRoom.id}`)
       .set("Cookie", studentCookie)
-      .expect(200, { ...activeRoom, imageUrl: null });
+      .expect(200, { ...activeRoom, ...defaultRoomFields });
     await request(app.getHttpServer())
       .get(`/rooms/${closedRoom.id}`)
       .set("Cookie", adminCookie)
-      .expect(200, { ...closedRoom, imageUrl: null });
+      .expect(200, { ...closedRoom, ...defaultRoomFields });
   });
 
   it("does not reveal a closed room to a student", async () => {
