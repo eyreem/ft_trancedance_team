@@ -9,7 +9,7 @@ import { formatBookingDate, formatDuration, formatInterval } from './bookingHelp
 import StudentLayout from './StudentLayout';
 import { addDays, campusDate, campusMonday, campusTimezone, canSelectInterval, roomDuration } from './studentAvailability';
 import type {
-  BookingInterval, BookingQuota, ReservationSelection, RoomEquipment, StudentPageProps, StudentRoom, WeeklyAvailability,
+  BookingInterval, BookingQuota, RoomEquipment, StudentPageProps, StudentRoom, WeeklyAvailability,
 } from './studentTypes';
 
 type RoomDetailsProps = StudentPageProps & {
@@ -23,7 +23,7 @@ type RoomDetailsProps = StudentPageProps & {
   availabilityError?: string;
   reconnecting?: boolean;
   onDateChange: (date: string) => void;
-  onReview: (selection: ReservationSelection) => void;
+  onReview: (roomId: string, startsAt: string) => void;
 };
 
 export function QuotaSummary({ quota, language }: { quota: BookingQuota; language: StudentLanguage }) {
@@ -73,12 +73,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   })) : []);
 
   function review() {
-    if (!choice || !room || !activePolicy) return;
-    onReview({
-      room, date, startsAt: choice.startsAt, endsAt: choice.endsAt,
-      localStart: choice.localStart, localEnd: choice.localEnd,
-      weekEndsAt: activePolicy.weekEndsAt, quota: activePolicy.quota,
-    });
+    if (choice && room) onReview(room.id, choice.startsAt);
   }
 
   return (
@@ -181,7 +176,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                   </Alert>
                 ) : (
                   <>
-                    {activePolicy?.date === date ? <QuotaSummary quota={activePolicy.quota} language={language} /> : (
+                    {activePolicy?.date !== date && (
                       <Alert variant="info">{text.weeklyPolicyUnavailable}</Alert>
                     )}
                     {reconnecting && <Alert variant="info" role="status">{text.reconnectingTitle}</Alert>}

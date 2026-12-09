@@ -67,17 +67,6 @@ export type BookingInterval = {
   remainingPlaces?: number;
 };
 
-export type ReservationSelection = {
-  room: StudentRoom;
-  date: string;
-  startsAt: string;
-  endsAt: string;
-  localStart: string;
-  localEnd: string;
-  weekEndsAt: string;
-  quota: BookingQuota;
-};
-
 type StudentReservationStatus = 'confirmed' | 'completed' | 'cancelled';
 
 export type StudentReservation = {

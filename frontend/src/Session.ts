@@ -2,6 +2,7 @@ import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { logout, type ApiUser } from './api/auth';
 import { ApiError, request, sessionChangedEvent } from './api/http';
+import { clearReservationDraft, readReservationDraft } from './pages/student/reservationDraft';
 
 export function accountError(error: unknown) {
   if (!(error instanceof ApiError)) return;
@@ -31,6 +32,9 @@ export function useSession() {
     request<{ user: ApiUser | null }>('auth/session', { signal: controller.signal }).then(
       ({ user }) => {
         if (controller.signal.aborted) return;
+        if (!readReservationDraft(user?.status === 'APPROVED' && user.role === 'STUDENT' ? user.id : undefined)) {
+          clearReservationDraft();
+        }
         setState({ checking: false, user: user ?? undefined });
       },
       (error: unknown) => {
@@ -48,7 +52,10 @@ export function useSession() {
 
   const refresh = useCallback(() => check(), [check]);
   useEffect(() => {
-    const sessionChanged = () => check(true);
+    const sessionChanged = () => {
+      clearReservationDraft();
+      check(true);
+    };
     const focus = () => loadSession();
     const onStorage = (event: StorageEvent) => {
       if (event.key === sessionChangedEvent) sessionChanged();

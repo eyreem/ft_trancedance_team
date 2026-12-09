@@ -17,10 +17,11 @@ import StudentNotifications from './StudentNotifications';
 import ReservationReview from './ReservationReview';
 import RoomCatalog from './RoomCatalog';
 import RoomDetails from './RoomDetails';
+import { clearReservationDraft, saveReservationDraft, type ReservationDraft } from './reservationDraft';
 import { campusDate, campusMonday } from './studentAvailability';
 import { toWeeklyAvailability, toStudentActivity, toStudentReservation, toStudentRoom } from './studentAdapters';
 import { SessionContext } from '../../Session';
-import type { ReservationSelection, StudentPage, StudentReservation } from './studentTypes';
+import type { StudentPage, StudentReservation } from './studentTypes';
 
 export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const navigate = useNavigate();
@@ -28,14 +29,8 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const { roomId, bookingId } = useParams();
   const session = useContext(SessionContext);
   const { language, setLanguage } = useLanguage();
-  const [selection, setSelection] = useState<ReservationSelection>();
   const [clock, setClock] = useState(() => new Date().toISOString());
   const confirming = useRef(false);
-  const alive = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
   const showActivity = page === 'activity';
   const showBookings = page === 'bookings';
   const showNotifications = page === 'notifications';
@@ -75,15 +70,14 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     if (needsSessionRevalidation(error)) refresh?.();
   }
 
-  async function confirm(value: ReservationSelection) {
+  async function confirm(draft: ReservationDraft) {
     if (confirming.current) return;
     confirming.current = true;
     try {
-      const booking = await createBooking(value.room.id, value.startsAt);
-      if (!alive.current) return;
+      const booking = await createBooking(draft.roomId, draft.startsAt);
+      clearReservationDraft(draft);
       reloadNotifications();
-      setSelection(undefined);
-      navigate(`/booking/success/${encodeURIComponent(booking.id)}`, { replace: true });
+      return booking.id;
     } catch (error) {
       refreshIfSessionError(error);
       throw error;
@@ -94,7 +88,6 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   async function cancel(value: StudentReservation) {
     try {
       await cancelBooking(value.id);
-      setSelection(undefined);
       bookings.reload();
       reloadNotifications();
     } catch (error) {
@@ -139,11 +132,7 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     return <LiveActivity {...shared} clock={clock} upcoming={upcoming} />;
   }
   if (page === 'review') {
-    return <ReservationReview {...shared} clock={clock} selection={selection}
-      onConfirm={confirm} onChangeTime={(value) => {
-        setSelection(undefined);
-        navigate(`/rooms/${encodeURIComponent(value.room.id)}`);
-      }} />;
+    return <ReservationReview key={key} {...shared} clock={clock} onConfirm={confirm} />;
   }
   if (page === 'success') {
     const restored = receipt.data;
@@ -160,8 +149,9 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   }
   if (roomId !== undefined) {
     return <LiveRoom key={roomId + ':' + campusMonday(clock)} {...shared} id={roomId} clock={clock}
-      onReview={(value) => {
-        setSelection(value);
+      onReview={(selectedRoomId, startsAt) => {
+        if (!session?.user) return;
+        saveReservationDraft({ userId: session.user.id, roomId: selectedRoomId, startsAt });
         navigate('/booking/review');
       }} />;
   }
@@ -198,7 +188,7 @@ function LiveActivity({ clock, upcoming, ...props }: Pick<LiveRoomProps,
 type LiveRoomProps = {
   id: string;
   clock: string;
-  onReview: (value: ReservationSelection) => void;
+  onReview: (roomId: string, startsAt: string) => void;
   unreadNotifications: number;
   language: ReturnType<typeof useLanguage>['language'];
   onLanguageChange: ReturnType<typeof useLanguage>['setLanguage'];
