@@ -26,6 +26,8 @@ Set the bootstrap admin email and password for a fresh database. Set `GRAFANA_AD
 
 These URLs use the existing Caddy local CA. Trust the CA on the evaluation machine to use HTTPS without browser warnings. The public certificate is available at `/data/caddy/pki/authorities/local/root.crt` in the frontend container. Use `docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt ./bookit-local-ca.crt` to extract it and `curl --cacert ./bookit-local-ca.crt` for CLI requests.
 
+The frontend uses Vite only to build `dist` inside Docker. Caddy serves those files and forwards API and Socket.IO requests. After frontend changes, run `make` to rebuild. When dependencies are installed locally, `npm run build` from `frontend/` also checks TypeScript and builds the frontend.
+
 ## Monitoring and alerts
 
 | Component | Role |
@@ -51,7 +53,7 @@ Rules in `devops/prometheus/alerts.yml` cover API, database and website outages,
 docker compose exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
 docker compose exec -T prometheus promtool test rules /etc/prometheus/alerts.test.yml
 docker compose logs -f status
-make status
+docker compose ps
 ```
 
 ## Backups and recovery
@@ -64,13 +66,13 @@ make backups
 make restore BACKUP=<archive-name-from-make-backups>
 ```
 
-Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. For verification, cutover, rollback, retention and RPO/RTO, see [Disaster recovery](docs/disaster-recovery.md). The [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) explains configuration and queries.
+Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. For verification, cutover, rollback, retention and RPO/RTO, see [Disaster recovery](docs/disaster-recovery.md).
 
 ## Evaluation checklist
 
 Run outage and restore demonstrations on a disposable Compose project with independent ports, volumes and backup directory. The recovery guide gives the commands.
 
-1. Run `make` with the isolated Compose environment. Check `make status` and open the homepage and `/status`.
+1. Run `make` with the isolated Compose environment. Check container health with `docker compose ps`, then open the homepage and `/status`.
 2. Open Grafana in a private browser window and confirm sign-in is required. Sign in and open both dashboards. Allow two scrapes before inspecting rate panels.
 3. Log in to BookIt, browse rooms and create a reservation. In Grafana, check request status, latency and the reservation counter. An authenticated WebSocket client using the WebSocket transport changes the connection gauge.
 4. Stop the isolated backend and confirm `/status` remains accessible and reports the API outage. Query Prometheus for Pending, then Firing after about a minute. Start the backend and watch the webhook log for the resolved notice.

@@ -140,7 +140,7 @@ routes.
 The backend must:
 
 - Allow the configured frontend origin from `FRONTEND_ORIGIN` (default:
-  `http://localhost:5174`).
+  `https://localhost:4430`). Docker Compose sets it using `HTTPS_PORT`.
 - Enable credentials.
 - Never combine `Access-Control-Allow-Credentials: true` with a wildcard origin (`*`).
 - Configure allowed methods and headers appropriately.
@@ -458,18 +458,26 @@ Only approved administrators can manage public API keys:
 | `GET`    | `/admin/api-keys`     | List key metadata |
 | `DELETE` | `/admin/api-keys/:id` | Revoke a key      |
 
-Creation accepts `name`, a non-empty `scopes` list, optional future ISO 8601
-`expiresAt`, and `userId` when a booking permission is selected. Only these four
-scopes are accepted for new keys: `rooms:read`, `rooms:write`, `bookings:read`
-and `bookings:write`. Booking scopes require an approved student identity.
-The secret `tk_live_...` is returned once; only its SHA-256 hash is persisted.
-Key listings never return the secret or hash. Revocation blocks subsequent requests.
+Creation accepts `name`, a non-empty `scopes` list and optional future ISO 8601
+`expiresAt`. Only `rooms:read` and `rooms:write` are accepted for new keys.
+Keys are not linked to students. The secret `tk_live_...` is returned once;
+only its SHA-256 hash is persisted. Listings never return the secret or hash.
+Revocation blocks subsequent requests.
 
-Public clients send `Authorization: Bearer <key>`. The 14 operations under
-`/api/public` use the shared room and booking services. Browser sessions are
-required to manage keys; public keys cannot manage other keys. Bookings are
-visible only to the key that created them. Creation returns `201` with status
-`confirmed` immediately; cancellation uses the same student rules as the app.
+Public clients send `Authorization: Bearer <key>`. There are five public operations:
+
+| Method | Endpoint | Scope |
+| --- | --- | --- |
+| GET | `/api/public/rooms` | `rooms:read` |
+| GET | `/api/public/rooms/:id` | `rooms:read` |
+| POST | `/api/public/rooms` | `rooms:write` |
+| PUT | `/api/public/rooms/:id` | `rooms:write` |
+| DELETE | `/api/public/rooms/:id` | `rooms:write` |
+
+PUT requires every editable room field. DELETE deactivates the room and uses
+the same booking and notification rules as the admin form. Public booking
+operations are removed; student bookings still use the session API.
+Browser sessions are required to manage keys; public keys cannot manage keys.
 
 The default limit is 100 requests per 60-second fixed window per key, configured
 with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Runtime counters
@@ -477,8 +485,6 @@ use atomic PostgreSQL `RateLimitBucket` updates, shared across backend instances
 Authorized responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
 `Retry-After`; exhausted quotas return `429 RATE_LIMIT_EXCEEDED`.
 
-See [the public API guide](PUBLIC_API.md) for all endpoints, scopes, valid key
-creation bodies, full PUT versus partial PATCH, booking examples and error codes.
 Swagger is served at `/api/docs` directly and `/campus-api/api/docs` through Caddy;
 it selects the matching server prefix unless `SWAGGER_SERVER_URL` overrides it.
 
@@ -855,10 +861,6 @@ The following points must be confirmed before considering this contract final:
 - `GET /bookings/policy` returns timezone, week dates and boundaries, durations and limits.
 - `GET /bookings/usage` returns `userId`, policy fields, `used`, `remaining` and per-day counts.
   Students see themselves; admins must provide `?userId=<student-id>`.
-- `GET /api/public/booking-policy` requires `rooms:read`.
-- `GET /api/public/bookings/usage` and `GET /api/public/rooms/:id/availability?date=YYYY-MM-DD`
-  require `bookings:read` and use the student linked to the key.
-- `DELETE /api/public/bookings/:id` requires `bookings:write`; it cancels only a booking owned by that key.
 - `PUT /api/public/rooms/:id` requires `rooms:write` and every editable room field.
 
 Room rules:

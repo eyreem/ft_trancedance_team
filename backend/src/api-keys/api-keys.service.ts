@@ -12,7 +12,6 @@ export type ApiKeyMetadata = {
   id: string;
   name: string;
   scopes: string[];
-  userId: string | null;
   createdAt: string;
   expiresAt: string | null;
   revokedAt: string | null;
@@ -29,16 +28,6 @@ export class ApiKeysService {
   async create(
     dto: CreateApiKeyDto,
   ): Promise<ApiKeyMetadata & { key: string }> {
-    if (
-      dto.scopes.some((scope) => scope.startsWith("bookings:")) &&
-      !dto.userId
-    ) {
-      throw new AppException(
-        400,
-        ErrorCode.STUDENT_IDENTITY_REQUIRED,
-        "Choose an approved student for a key with booking permissions",
-      );
-    }
     const rawKey = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
     const expiresAt = dto.expiresAt ? new Date(dto.expiresAt) : null;
     if (expiresAt && expiresAt <= new Date())
@@ -48,27 +37,11 @@ export class ApiKeysService {
         "Expiration must be in the future",
       );
     const result = await this.prisma.$transaction(async (tx) => {
-      if (dto.userId) {
-        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${dto.userId} FOR NO KEY UPDATE`;
-        const student = await tx.user.findUnique({ where: { id: dto.userId } });
-        if (
-          !student ||
-          student.role !== "STUDENT" ||
-          student.status !== "APPROVED"
-        ) {
-          throw new AppException(
-            400,
-            ErrorCode.STUDENT_IDENTITY_REQUIRED,
-            "The selected account must be an approved student",
-          );
-        }
-      }
       const key = await tx.apiKey.create({
         data: {
           name: dto.name,
           keyHash: this.hash(rawKey),
           scopes: [...new Set(dto.scopes)],
-          userId: dto.userId,
           expiresAt,
         },
       });
@@ -127,23 +100,6 @@ export class ApiKeysService {
         "API key lacks the required scope",
       );
     }
-    if (
-      requiredScopes.some((scope) => scope.startsWith("bookings:")) &&
-      !key.userId
-    ) {
-      throw new AppException(
-        403,
-        ErrorCode.STUDENT_IDENTITY_REQUIRED,
-        "This key has no student identity; create a replacement key linked to an approved student",
-      );
-    }
-    if (key.userId) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: key.userId },
-      });
-      if (!user || user.role !== "STUDENT" || user.status !== "APPROVED")
-        throw this.invalidKey();
-    }
     await this.prisma.apiKey.update({
       where: { id: key.id },
       data: { lastUsedAt: new Date() },
@@ -166,7 +122,6 @@ export class ApiKeysService {
     id: string;
     name: string;
     scopes: string[];
-    userId: string | null;
     createdAt: Date;
     expiresAt: Date | null;
     revokedAt: Date | null;
@@ -176,7 +131,6 @@ export class ApiKeysService {
       id: key.id,
       name: key.name,
       scopes: key.scopes,
-      userId: key.userId,
       createdAt: key.createdAt.toISOString(),
       expiresAt: key.expiresAt?.toISOString() ?? null,
       revokedAt: key.revokedAt?.toISOString() ?? null,

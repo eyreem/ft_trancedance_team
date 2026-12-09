@@ -12,4 +12,5 @@ export { default as ProgressBar } from './ProgressBar';
 export { default as Select } from './Select';
 export { default as Spinner } from './Spinner';
 export { default as StatCard } from './StatCard';
+export { default as StatusBadge, statusTone } from './StatusBadge';
 export { default as Table } from './Table';

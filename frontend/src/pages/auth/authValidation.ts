@@ -19,7 +19,7 @@ type ValidationMessages = {
 export type PasswordRule = 'length' | 'lowercase' | 'uppercase' | 'number' | 'special';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
+export const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
 
 /** The live checklist mirrors the server rule: 8+ characters, at most 72 UTF-8 bytes, and all four character classes. */
 export function passwordChecks(password: string): Record<PasswordRule, boolean> {

@@ -28,7 +28,6 @@ type PublicText = {
   legalNavigation: string;
   privacy: string;
   terms: string;
-  legalPending: string;
 };
 
 const en: PublicText = {
@@ -65,7 +64,6 @@ const en: PublicText = {
   legalNavigation: 'Legal information',
   privacy: 'Privacy notice',
   terms: 'Terms of use',
-  legalPending: 'The team has yet to publish the approved text for this page.',
 };
 
 const fr: PublicText = {
@@ -102,7 +100,6 @@ const fr: PublicText = {
   legalNavigation: 'Informations légales',
   privacy: 'Avis de confidentialité',
   terms: 'Conditions d’utilisation',
-  legalPending: 'L’équipe doit encore publier le texte approuvé pour cette page.',
 };
 
 const ar: PublicText = {
@@ -139,7 +136,6 @@ const ar: PublicText = {
   legalNavigation: 'معلومات قانونية',
   privacy: 'إشعار الخصوصية',
   terms: 'أحكام الاستخدام',
-  legalPending: 'لم ينشر الفريق النص المعتمد لهذه الصفحة بعد.',
 };
 
 export const publicText: Record<PublicLanguage, PublicText> = { en, fr, ar };

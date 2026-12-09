@@ -19,6 +19,10 @@ const en = {
   users: 'Users',
   reservations: 'Reservations',
   retry: 'Try again',
+  next: 'Next',
+  page: 'Page',
+  previous: 'Previous',
+  showing: 'Showing {from}–{to} of {count}',
   tools: 'Tools',
   workspace: 'Workspace',
 };
@@ -46,6 +50,10 @@ const fr: AdminLayoutText = {
   users: 'Utilisateurs',
   reservations: 'Réservations',
   retry: 'Réessayer',
+  next: 'Suivant',
+  page: 'Page',
+  previous: 'Précédent',
+  showing: '{from}–{to} sur {count}',
   tools: 'Outils',
   workspace: 'Espace de travail',
 };
@@ -71,6 +79,10 @@ const ar: AdminLayoutText = {
   users: 'المستخدمون',
   reservations: 'الحجوزات',
   retry: 'إعادة المحاولة',
+  next: 'التالي',
+  page: 'الصفحة',
+  previous: 'السابق',
+  showing: 'عرض {from}–{to} من {count}',
   tools: 'الأدوات',
   workspace: 'مساحة العمل',
 };

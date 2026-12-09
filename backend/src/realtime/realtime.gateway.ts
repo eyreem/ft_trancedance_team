@@ -15,7 +15,7 @@ import { AuthService } from "../auth/auth.service.js";
 import { readSessionToken } from "../auth/session.guard.js";
 import { CampusChanges, type CampusChange } from "../common/campus-changes.js";
 
-const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
+const origin = process.env.FRONTEND_ORIGIN ?? "https://localhost:4430";
 
 @WebSocketGateway({
   cors: { origin, credentials: true },

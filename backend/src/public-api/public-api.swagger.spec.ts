@@ -17,8 +17,8 @@ import { AuthService } from "../auth/auth.service.js";
 import { AuthController } from "../auth/auth.controller.js";
 import { AdminController } from "../auth/admin.controller.js";
 
-describe("Public API OpenAPI query parameters", () => {
-  it("documents pagination as numeric parameters for bookings and room search", async () => {
+describe("Public API documentation", () => {
+  it("documents exactly five public operations and preserves session route pagination", async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [
         PublicApiController,
@@ -64,10 +64,6 @@ describe("Public API OpenAPI query parameters", () => {
       configureApp(app);
       await app.init();
       const document = SwaggerModule.createDocument(app, createSwaggerConfig());
-      const bookingParameters = document.paths["/api/public/bookings"]?.get
-        ?.parameters as Array<{ name: string; schema?: { type?: string } }>;
-      const roomParameters = document.paths["/api/public/rooms/search"]?.get
-        ?.parameters as Array<{ name: string; schema?: { type?: string } }>;
       const campusBookingParameters = document.paths["/bookings"]?.get
         ?.parameters as Array<{ name: string; schema?: { type?: string } }>;
       const campusRoomParameters = document.paths["/rooms/search"]?.get
@@ -96,35 +92,23 @@ describe("Public API OpenAPI query parameters", () => {
         document.paths["/api/public/rooms"]?.post?.responses["201"],
       ).toBeDefined();
       expect(
-        document.paths["/api/public/rooms/{id}"]?.patch?.responses["200"],
+        document.paths["/api/public/rooms/{id}"]?.put?.responses["200"],
       ).toBeDefined();
       expect(document.components?.schemas?.UserResponseDto).toMatchObject({
         properties: { role: { enum: ["STUDENT", "ADMIN", "MODERATOR"] } },
       });
-      expect(bookingParameters).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            name: "page",
-            schema: expect.objectContaining({ type: "number" }),
-          }),
-          expect.objectContaining({
-            name: "pageSize",
-            schema: expect.objectContaining({ type: "number" }),
-          }),
-        ]),
-      );
-      expect(roomParameters).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            name: "page",
-            schema: expect.objectContaining({ type: "number" }),
-          }),
-          expect.objectContaining({
-            name: "pageSize",
-            schema: expect.objectContaining({ type: "number" }),
-          }),
-        ]),
-      );
+      const publicOperations = Object.entries(document.paths)
+        .filter(([path]) => path.startsWith("/api/public/"))
+        .flatMap(([path, operations]) => Object.keys(operations ?? {}).map((method) => `${method.toUpperCase()} ${path}`));
+      expect(publicOperations.sort()).toEqual([
+        "DELETE /api/public/rooms/{id}",
+        "GET /api/public/rooms",
+        "GET /api/public/rooms/{id}",
+        "POST /api/public/rooms",
+        "PUT /api/public/rooms/{id}",
+      ]);
+      for (const path of ["/api/public/bookings", "/api/public/booking-policy"])
+        expect(document.paths[path]).toBeUndefined();
       for (const parameters of [
         campusBookingParameters,
         campusRoomParameters,

@@ -45,7 +45,6 @@ export class ApiKeysController {
       example: {
         name: "Campus integration",
         scopes: ["rooms:read"],
-        userId: null,
         key: "tk_live_once",
       },
     },

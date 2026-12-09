@@ -1,9 +1,4 @@
 const en = {
-  student: 'Student represented by this key',
-  chooseStudent: 'Choose an approved student',
-  studentHint:
-    'Bookings made with this key count towards this student’s limits, together with bookings made through the app.',
-  noStudents: 'There are no approved students to link to this key.',
 
   noExpiry: 'No expiration',
   actionError: 'The action failed. Please try again.',
@@ -11,11 +6,8 @@ const en = {
   active: 'Active',
   apiAccess: 'API Access',
   apiDescription: 'Manage keys for integrations. Secrets are shown once after creation.',
-  apiExamples: 'Public API endpoints',
   apiRules: 'Integration requirements',
-  apiRulesHint: "Give each key only the permissions it needs. Booking permissions require an approved student. By default, each key allows 100 requests per 60 seconds. Revoking a key stops its future requests.",
-  bookingRead: 'Read reservations',
-  bookingWrite: "Request and cancel reservations",
+  apiRulesHint: "Give each key only the permissions it needs. By default, each key allows 100 requests per 60 seconds. Revoking a key stops its future requests.",
   cancel: 'Go back',
   close: 'Close dialog',
   copied: 'Copied',
@@ -42,22 +34,11 @@ const en = {
   openSwagger: "Open Swagger documentation",
   authHint: "Create a key, save it securely, then send it in the Authorization header of every public API request. Your browser login session does not replace this key.",
   swaggerHint: "In Swagger, choose Authorize and paste the full key in Bearer authentication. Open public-api to try a request and see its response.",
-  requestExamples: "Request body examples",
-  roomExample: "POST /rooms · PUT /rooms/:id",
-  roomHint: "Send JSON with Content-Type: application/json. PUT requires every field below; PATCH accepts only the fields you change. availableHours lists the start of each open hour: 8 means 08:00–09:00. DELETE deactivates the room and cancels future bookings.",
-  bookingExample: "POST /bookings",
-  bookingHint: "A bookings key must represent an approved student. Read /rooms/:id/availability?date=YYYY-MM-DD, then replace ROOM_ID and SLOT_START_TIME with the chosen room ID and a bookable slot’s startsAt. The response is 201 with status confirmed; the booking reserves capacity immediately. Limits are shared with the student’s app bookings.",
-  errorsHint: "200: request succeeded · 201: created · 400: invalid input · 401: invalid/expired/revoked key · 403: missing permission · 404: not found or not owned by this key · 409: booking or room rule conflict · 429: rate limit; wait for Retry-After seconds.",
 };
 
 type ApiAccessText = typeof en;
 
 const fr: ApiAccessText = {
-  student: 'Étudiant représenté par cette clé',
-  chooseStudent: 'Choisir un étudiant approuvé',
-  studentHint:
-    'Les réservations de cette clé sont comptées avec celles faites dans l’application pour cet étudiant.',
-  noStudents: 'Aucun étudiant approuvé ne peut être associé à cette clé.',
 
   noExpiry: 'Sans expiration',
   actionError: 'Échec de l’action. Veuillez réessayer.',
@@ -65,11 +46,8 @@ const fr: ApiAccessText = {
   active: 'Active',
   apiAccess: 'Accès API',
   apiDescription: 'Gérez les clés des intégrations. Les secrets ne sont affichés qu’à la création.',
-  apiExamples: 'Routes de l’API publique',
   apiRules: 'Exigences de l’intégration',
-  apiRulesHint: "Accordez uniquement les permissions nécessaires. Les permissions de réservation exigent un étudiant approuvé. Par défaut, chaque clé permet 100 requêtes par 60 secondes. Révoquer une clé bloque ses prochaines requêtes.",
-  bookingRead: 'Lire les réservations',
-  bookingWrite: "Demander et annuler des réservations",
+  apiRulesHint: "Accordez uniquement les permissions nécessaires. Par défaut, chaque clé permet 100 requêtes par 60 secondes. Révoquer une clé bloque ses prochaines requêtes.",
   cancel: 'Retour',
   close: 'Fermer la fenêtre',
   copied: 'Copiée',
@@ -96,19 +74,9 @@ const fr: ApiAccessText = {
   openSwagger: "Ouvrir la documentation Swagger",
   authHint: "Créez une clé, conservez-la en lieu sûr, puis envoyez-la dans l’en-tête Authorization de chaque requête publique. La session du navigateur ne remplace pas cette clé.",
   swaggerHint: "Dans Swagger, cliquez sur Authorize et collez la clé complète dans l’authentification Bearer. Ouvrez public-api pour tester une requête et voir sa réponse.",
-  requestExamples: "Exemples de corps JSON",
-  roomExample: "POST /rooms · PUT /rooms/:id",
-  roomHint: "Envoyez du JSON avec Content-Type: application/json. PUT exige tous les champs ci-dessous ; PATCH accepte les seuls champs modifiés. availableHours contient le début de chaque heure ouverte : 8 signifie 08:00–09:00. DELETE désactive la salle et annule les réservations futures.",
-  bookingExample: "POST /bookings",
-  bookingHint: "Une clé de réservation doit représenter un étudiant approuvé. Consultez /rooms/:id/availability?date=YYYY-MM-DD, puis remplacez ROOM_ID et SLOT_START_TIME par l’identifiant de salle et startsAt d’un créneau réservable. La réponse est 201 avec le statut confirmed ; la réservation occupe immédiatement sa place. Les limites sont partagées avec les réservations de l’étudiant dans l’application.",
-  errorsHint: "200 : succès · 201 : création · 400 : données invalides · 401 : clé invalide/expirée/révoquée · 403 : permission manquante · 404 : introuvable ou appartenant à une autre clé · 409 : conflit avec une règle · 429 : limite atteinte ; attendre le nombre de secondes de Retry-After.",
 };
 
 const ar: ApiAccessText = {
-  student: 'الطالب المرتبط بهذا المفتاح',
-  chooseStudent: 'اختر طالبًا مقبولًا',
-  studentHint: 'تحتسب حجوزات هذا المفتاح مع حجوزات التطبيق ضمن حدود الطالب نفسه.',
-  noStudents: 'لا يوجد طالب مقبول لربطه بهذا المفتاح.',
 
   noExpiry: 'دون انتهاء',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
@@ -116,11 +84,8 @@ const ar: ApiAccessText = {
   active: 'مفعلة',
   apiAccess: 'الوصول إلى API',
   apiDescription: 'إدارة مفاتيح التكامل. تظهر المفاتيح الكاملة عند إنشائها فقط.',
-  apiExamples: 'مسارات API العامة',
   apiRules: 'متطلبات التكامل',
-  apiRulesHint: "امنح المفتاح الصلاحيات اللازمة فقط. تتطلب صلاحيات الحجز طالباً مقبولاً. الحد الافتراضي لكل مفتاح هو 100 طلب خلال 60 ثانية. إلغاء المفتاح يمنع طلباته التالية.",
-  bookingRead: 'قراءة الحجوزات',
-  bookingWrite: "طلب الحجوزات وإلغاؤها",
+  apiRulesHint: "امنح المفتاح الصلاحيات اللازمة فقط. الحد الافتراضي لكل مفتاح هو 100 طلب خلال 60 ثانية. إلغاء المفتاح يمنع طلباته التالية.",
   cancel: 'رجوع',
   close: 'إغلاق النافذة',
   copied: 'تم النسخ',
@@ -146,12 +111,6 @@ const ar: ApiAccessText = {
   openSwagger: "فتح توثيق Swagger",
   authHint: "أنشئ مفتاحاً واحفظه بأمان، ثم أرسله في ترويسة Authorization مع كل طلب إلى API العامة. جلسة تسجيل الدخول في المتصفح لا تعوّض هذا المفتاح.",
   swaggerHint: "في Swagger اضغط Authorize وألصق المفتاح كاملاً في مصادقة Bearer. افتح public-api لتجربة الطلب ومشاهدة الجواب.",
-  requestExamples: "أمثلة محتوى الطلب بصيغة JSON",
-  roomExample: "POST /rooms · PUT /rooms/:id",
-  roomHint: "أرسل JSON مع Content-Type: application/json. يتطلب PUT جميع الحقول أدناه، بينما يقبل PATCH الحقول المتغيرة فقط. تحدد availableHours بداية كل ساعة متاحة: 8 تعني 08:00–09:00. يعطّل DELETE الغرفة ويلغي الحجوزات المستقبلية.",
-  bookingExample: "POST /bookings",
-  bookingHint: "يجب ربط مفتاح الحجوزات بطالب مقبول. اقرأ /rooms/:id/availability?date=YYYY-MM-DD، ثم عوّض ROOM_ID وSLOT_START_TIME بمعرّف الغرفة وقيمة startsAt لفترة قابلة للحجز. يرجع الجواب 201 بحالة confirmed مع تأكيد الحجز مباشرة. تُحتسب الحدود مع حجوزات الطالب في التطبيق.",
-  errorsHint: "200: نجاح الطلب · 201: تم الإنشاء · 400: بيانات غير صالحة · 401: مفتاح غير صالح أو منتهٍ أو ملغى · 403: صلاحية ناقصة · 404: غير موجود أو تابع لمفتاح آخر · 409: تعارض مع قواعد الحجز أو الغرفة · 429: تجاوز الحد؛ انتظر عدد ثواني Retry-After.",
 };
 
 export const apiAccessText = { en, fr, ar };

@@ -1,17 +1,18 @@
+# Local settings and credentials (every dotfile except these)
 .*
 !.env.example
 !.gitignore
 !.dockerignore
-!.nvmrc
-!.oxlintrc.json
-create_bookit_tasks.py
-node_modules
-dist
-tsconfig.build.tsbuildinfo
 
-# Local database dumps and checksum manifests
+# Dependencies and generated files
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local database backups (make backup) and the exported local HTTPS certificate
 *.dump
 *.pgdump
 bookit-????????T??????Z-??????/
 bookit-local-ca.crt
-.bookit-backups/

@@ -3,17 +3,8 @@ import { BookingsService } from "./bookings.service.js";
 describe("BookingsService", () => {
   it("rejects overlapping bookings before creating one", async () => {
     const student = { id: "student", role: "STUDENT", status: "APPROVED" };
-    const key = {
-      id: "key-id",
-      userId: student.id,
-      user: student,
-      scopes: ["bookings:write"],
-      revokedAt: null,
-      expiresAt: null,
-    };
     const tx = {
       user: { findUnique: async () => student },
-      apiKey: { findUnique: async () => key },
       $queryRaw: vi.fn(),
       room: {
         findUnique: async () => ({
@@ -35,7 +26,6 @@ describe("BookingsService", () => {
       },
     };
     const prisma = {
-      apiKey: { findUnique: async () => key },
       $transaction: (run: (client: typeof tx) => unknown) => run(tx),
     } as never;
     const service = new BookingsService(
@@ -47,70 +37,39 @@ describe("BookingsService", () => {
     );
 
     await expect(
-      service.createForApiKey("key-id", {
+      service.create({
         roomId: "room-id",
-        startTime: "2026-11-24T10:00:00.000Z",
-        endTime: "2026-11-24T11:00:00.000Z",
-      }),
+        startsAt: "2026-11-24T10:00:00.000Z",
+      }, student as never),
     ).rejects.toMatchObject({ status: 409, code: "STUDENT_BOOKING_OVERLAP" });
   });
 
-  it("only returns bookings owned by the requesting API key", async () => {
+  it("only lets students read their own bookings", async () => {
     const prisma = {
       booking: {
-        findFirst: async (args: { where: { id: string; apiKeyId: string } }) =>
-          args.where.apiKeyId === "owner-key"
-            ? {
-                id: "booking-id",
-                roomId: "room-id",
-                startsAt: new Date("2027-01-01T10:00:00Z"),
-                endsAt: new Date("2027-01-01T11:00:00Z"),
-                createdAt: new Date("2026-12-01T10:00:00Z"),
-              }
-            : null,
+        findFirst: vi.fn().mockImplementation(async ({ where }) =>
+          where.userId === "owner" ? { id: "booking", room: { id: "room" } } : null),
       },
-    } as never;
+    };
     const service = new BookingsService(
-      prisma,
-      {} as never,
-      { now: () => new Date() } as never,
-      { publish: vi.fn() } as never,
-      {} as never,
+      prisma as never, { withMedia: (room: unknown) => room } as never,
+      {} as never, {} as never, {} as never,
     );
-
-    await expect(
-      service.getForApiKey("booking-id", "other-key"),
-    ).rejects.toMatchObject({
-      status: 404,
-    });
-    await expect(
-      service.getForApiKey("booking-id", "owner-key"),
-    ).resolves.toMatchObject({
-      id: "booking-id",
-    });
+    await expect(service.get("booking", { id: "other", role: "STUDENT" } as never))
+      .rejects.toMatchObject({ status: 404 });
+    await expect(service.get("booking", { id: "owner", role: "STUDENT" } as never))
+      .resolves.toMatchObject({ id: "booking" });
   });
-  it("rechecks the student role before cancelling through a bound API key", async () => {
-    const user = { id: "student", role: "ADMIN", status: "APPROVED" };
+
+  it("rechecks account status before cancelling a booking", async () => {
     const tx = {
       $queryRaw: vi.fn(),
-      user: { findUnique: async () => user },
-      booking: { findUnique: async () => ({ id: "booking", userId: user.id }) },
+      user: { findUnique: async () => ({ id: "student", role: "STUDENT", status: "SUSPENDED" }) },
+      booking: { findUnique: async () => ({ id: "booking", userId: "student" }) },
     };
-    const prisma = {
-      apiKey: {
-        findUnique: async () => ({ user, revokedAt: null, expiresAt: null }),
-      },
-      $transaction: (run: (client: typeof tx) => unknown) => run(tx),
-    };
-    const service = new BookingsService(
-      prisma as never,
-      {} as never,
-      { now: () => new Date() } as never,
-      {} as never,
-      {} as never,
-    );
-    await expect(
-      service.cancelForApiKey("booking", "key"),
-    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    const prisma = { $transaction: (run: (client: typeof tx) => unknown) => run(tx) };
+    const service = new BookingsService(prisma as never, {} as never, {} as never, {} as never, {} as never);
+    await expect(service.cancel("booking", { id: "student" } as never))
+      .rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
   });
 });

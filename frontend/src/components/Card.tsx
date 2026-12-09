@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 type CardProps = {
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   title?: ReactNode;
   action?: ReactNode;

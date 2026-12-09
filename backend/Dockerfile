@@ -10,7 +10,7 @@ COPY package.json package-lock.json ./
 RUN node --version && npm --version \
     && npm ci --include=dev --no-audit --no-fund --foreground-scripts
 
-COPY . .
+COPY . ./
 RUN npm run build
 
 ENV NODE_ENV=production
