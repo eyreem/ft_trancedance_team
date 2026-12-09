@@ -23,7 +23,6 @@ export default function StudentNotifications(properties: StudentNotificationsPro
   const {
     language: providedLanguage,
     onLanguageChange,
-    onNavigate,
     unreadNotifications,
     notifications,
     clock,
@@ -63,7 +62,6 @@ export default function StudentNotifications(properties: StudentNotificationsPro
       activePage="notifications"
       language={language}
       onLanguageChange={setLanguage}
-      onNavigate={onNavigate}
       unreadNotifications={unreadNotifications ?? unread.length}
     >
       <section className="student-notifications" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>

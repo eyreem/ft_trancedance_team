@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { SessionContext } from '../../Session';
-import type { MouseEvent, ReactNode } from 'react';
 import { Avatar, Brand, Button } from '../../components';
 import { authText } from '../../i18n/auth';
 import { languageLabels } from '../../i18n/languages';
@@ -13,7 +14,6 @@ type StudentLayoutProps = {
   activePage: StudentSection;
   language: StudentLanguage;
   onLanguageChange?: (language: StudentLanguage) => void;
-  onNavigate?: (page: StudentSection) => void;
   unreadNotifications?: number;
   children: ReactNode;
 };
@@ -30,7 +30,6 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     activePage,
     language,
     onLanguageChange,
-    onNavigate,
     unreadNotifications = 0,
     children,
   } = properties;
@@ -60,21 +59,6 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     activity: text.activity,
   };
 
-  function select(event: MouseEvent<HTMLAnchorElement>, page: StudentSection) {
-    if (
-      event.button === 0 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey &&
-      !event.altKey &&
-      onNavigate
-    ) {
-      event.preventDefault();
-      onNavigate(page);
-      document.getElementById('student-main')?.focus();
-    }
-  }
-
   return (
     <div className="student-layout" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <a className="skip-link" href="#student-main" onClick={(event) => { event.preventDefault(); document.getElementById('student-main')?.focus(); }}>
@@ -83,20 +67,19 @@ export default function StudentLayout(properties: StudentLayoutProps) {
       <header className="student-header">
         <div className="student-header-inner">
           <div className="student-brand-group">
-            <Brand href="#home" />
+            <Brand href="/home" />
             <span className="student-brand-caption">{text.campusSpaces}</span>
           </div>
           <nav className="student-desktop-nav" aria-label={text.menu}>
             {navigation.map((item) => (
-              <a
+              <Link
                 key={item.id}
-                href={`#${item.id}`}
+                to={`/${item.id}`}
                 className={activePage === item.id ? 'active' : ''}
                 aria-current={activePage === item.id ? 'page' : undefined}
-                onClick={(event) => select(event, item.id)}
               >
                 {labels[item.id]}
-              </a>
+              </Link>
             ))}
           </nav>
           <div className="student-header-actions">
@@ -116,11 +99,10 @@ export default function StudentLayout(properties: StudentLayoutProps) {
                 </Button>
               ))}
             </div>
-            <a
+            <Link
               className="student-notification-link"
-              href="#notifications"
+              to="/notifications"
               aria-label={`${text.notifications} (${unreadNotifications})`}
-              onClick={(event) => select(event, 'notifications')}
             >
               <i className="bi bi-bell" aria-hidden="true" />
               {unreadNotifications > 0 && (
@@ -128,7 +110,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
                   {unreadNotifications > 99 ? '99+' : unreadNotifications}
                 </span>
               )}
-            </a>
+            </Link>
             {session?.user && (
               <div className="student-account">
                 <Avatar name={session.user.name || session.user.email} size={32} />
@@ -153,17 +135,16 @@ export default function StudentLayout(properties: StudentLayoutProps) {
       <footer className="student-footer">
         <span>BookIt · {text.studentWorkspace}</span>
         <span>Africa/Casablanca</span>
-        <a href="#privacy">{accountText.privacy}</a>
-        <a href="#terms">{accountText.terms}</a>
+        <Link to="/privacy">{accountText.privacy}</Link>
+        <Link to="/terms">{accountText.terms}</Link>
       </footer>
 
       <nav className="student-mobile-nav" aria-label={text.menu}>
         {navigation.map((item) => (
-          <a
+          <Link
             key={item.id}
-            href={`#${item.id}`}
+            to={`/${item.id}`}
             aria-current={activePage === item.id ? 'page' : undefined}
-            onClick={(event) => select(event, item.id)}
           >
             <i className={`bi bi-${item.icon}`} style={{ fontSize: 19 }} aria-hidden="true" />
             <span>
@@ -172,7 +153,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
                 ? ` (${unreadNotifications})`
                 : ''}
             </span>
-          </a>
+          </Link>
         ))}
       </nav>
     </div>

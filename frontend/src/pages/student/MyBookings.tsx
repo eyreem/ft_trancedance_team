@@ -1,5 +1,5 @@
 import { apiErrorText } from '../../i18n/apiErrors';
-import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -21,7 +21,6 @@ type BookingTab = 'upcoming' | 'past' | 'cancelled' | 'current';
 type MyBookingsProps = StudentPageProps & {
   reservations: StudentReservation[];
   clock: string;
-  onViewRoom?: (reservation: StudentReservation) => void;
   onCancel?: (reservation: StudentReservation) => void | Promise<void>;
 };
 
@@ -29,10 +28,8 @@ export default function MyBookings(properties: MyBookingsProps) {
   const {
     language: providedLanguage,
     onLanguageChange,
-    onNavigate,
     reservations,
     clock,
-    onViewRoom,
     onCancel,
     loading = false,
     error,
@@ -93,7 +90,6 @@ export default function MyBookings(properties: MyBookingsProps) {
       activePage="bookings"
       language={language}
       onLanguageChange={setLanguage}
-      onNavigate={onNavigate}
       unreadNotifications={properties.unreadNotifications}
     >
       <section className="student-bookings" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
@@ -135,7 +131,6 @@ export default function MyBookings(properties: MyBookingsProps) {
                   reservation={reservation}
                   language={language}
                   clock={clock}
-                  onViewRoom={onViewRoom}
                   onCancel={onCancel ? openCancellation : undefined}
                 />
               ))}
@@ -144,7 +139,7 @@ export default function MyBookings(properties: MyBookingsProps) {
         </div>
 
         {!loading && !error && activeTab === 'upcoming' && !rows.length && (
-          <Button onClick={() => onNavigate?.('rooms')}>{text.exploreRooms}</Button>
+          <Link className="btn btn-primary" to="/rooms">{text.exploreRooms}</Link>
         )}
 
         <ConfirmDialog
@@ -187,27 +182,12 @@ function BookingCard(properties: {
   reservation: StudentReservation;
   language: keyof typeof bookingText;
   clock: string;
-  onViewRoom?: (reservation: StudentReservation) => void;
   onCancel?: (reservation: StudentReservation) => void;
 }) {
-  const { reservation, language, clock, onViewRoom, onCancel } = properties;
+  const { reservation, language, clock, onCancel } = properties;
   const text = bookingText[language];
   const student = studentText[language];
   const badgeVariant = reservation.status === 'cancelled' ? 'secondary' : 'success';
-
-  function viewRoom(event: MouseEvent<HTMLAnchorElement>) {
-    if (
-      onViewRoom &&
-      event.button === 0 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey &&
-      !event.altKey
-    ) {
-      event.preventDefault();
-      onViewRoom(reservation);
-    }
-  }
 
   return (
     <Card className="student-booking-card">
@@ -222,14 +202,10 @@ function BookingCard(properties: {
       <div className="student-booking-card-actions">
         {reservation.cancellationReason === 'student.cancelled_late'
           && <p className="text-warning">{text.lateCancelWarning}</p>}
-        <a
-          className="btn btn-outline-secondary"
-          href={`#rooms/${encodeURIComponent(reservation.room.id)}`}
-          onClick={viewRoom}
-        >
+        <Link className="btn btn-outline-secondary" to={`/rooms/${encodeURIComponent(reservation.room.id)}`}>
           {text.viewRoom}
-        </a>
-        <Link className="btn btn-outline-secondary" to={'/#booking/success/' + encodeURIComponent(reservation.id)}>{text.viewReceipt}</Link>
+        </Link>
+        <Link className="btn btn-outline-secondary" to={`/booking/success/${encodeURIComponent(reservation.id)}`}>{text.viewReceipt}</Link>
         {canCancelReservation(reservation, clock) ? (
           <Button variant="soft" disabled={!onCancel} onClick={() => onCancel?.(reservation)}>{text.cancelBooking}</Button>
         ) : null}

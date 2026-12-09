@@ -134,8 +134,8 @@ export function SiteFooter({ language, current }: SiteFooterProps) {
       <div className="site-container site-footer-inner">
         <span>{text.footerBrand}</span>
         <nav aria-label={text.legalNavigation}>
-          <Link to="/#privacy" aria-current={current === 'privacy' ? 'page' : undefined}>{text.privacy}</Link>
-          <Link to="/#terms" aria-current={current === 'terms' ? 'page' : undefined}>{text.terms}</Link>
+          <Link to="/privacy" aria-current={current === 'privacy' ? 'page' : undefined}>{text.privacy}</Link>
+          <Link to="/terms" aria-current={current === 'terms' ? 'page' : undefined}>{text.terms}</Link>
         </nav>
       </div>
     </footer>

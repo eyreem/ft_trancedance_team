@@ -42,7 +42,7 @@ export function useAdminShell(language: Language) {
     setLogoutError('');
     try {
       await session!.signOut();
-      navigate('/#auth/login', { replace: true });
+      navigate('/auth/login', { replace: true });
     } catch {
       menu.current?.close();
       setLogoutError(text.loadError);

@@ -22,7 +22,7 @@ const spaceVisuals = [
 export default function Home() {
   const { language, setLanguage } = useLanguage();
   const text = publicText[language];
-  const { hash, search, key } = useLocation();
+  const { pathname, search, key } = useLocation();
   const section = new URLSearchParams(search).get('section');
   const activeSection = section === 'how-it-works' || section === 'spaces' ? section : 'home';
   const [visibleSection, setVisibleSection] = useState<(typeof sectionKeys)[number]>(activeSection);
@@ -59,20 +59,20 @@ export default function Home() {
   }, [language]);
 
   useEffect(() => {
-    if (!hash && activeSection === 'home') return;
+    if (pathname === '/' && activeSection === 'home') return;
     const heading = document.getElementById('homepage-' + activeSection);
     heading?.focus({ preventScroll: true });
     if (activeSection === 'home') window.scrollTo(0, 0);
     else (heading?.closest('section') ?? heading)?.scrollIntoView({ block: 'start' });
-  }, [activeSection, hash, key]);
+  }, [activeSection, key, pathname]);
 
   const session = useContext(SessionContext)!;
   const user = session.user;
   const status = accountStatus(user) ?? accountError(session.error);
-  const destination = status ? { href: '/#account/' + status, label: authText[language].accountAccess }
+  const destination = status ? { href: '/account/' + status, label: authText[language].accountAccess }
     : user && roomAndBookingManagers.includes(user.role) ? { href: managementHome(user.role), label: user.role === 'ADMIN' ? text.adminDashboard : text.manageRooms }
-    : user?.status === 'APPROVED' ? { href: '/#rooms', label: text.myRooms }
-    : { href: '/#auth/register', label: text.createAccount };
+    : user?.status === 'APPROVED' ? { href: '/rooms', label: text.myRooms }
+    : { href: '/auth/register', label: text.createAccount };
 
   return (
     <PublicLayout language={language} onLanguageChange={setLanguage} activePage="home" homeSection={visibleSection}>
@@ -85,14 +85,14 @@ export default function Home() {
           </h1>
           <p className="home-hero-lead">{text.homeDescription}</p>
           <div className="home-hero-actions">
-            <Link className="btn btn-primary site-btn" to="/#rooms">{text.exploreSpaces}</Link>
-            {!session.checking && (!session.error || status) && destination.href !== '/#rooms' && (
+            <Link className="btn btn-primary site-btn" to="/rooms">{text.exploreSpaces}</Link>
+            {!session.checking && (!session.error || status) && destination.href !== '/rooms' && (
               <Link className="btn site-btn site-btn-secondary" to={destination.href}>{destination.label}</Link>
             )}
           </div>
         </div>
         <HeroHighlights language={language} />
-        <Link className="home-scroll-cue" to="/?section=how-it-works#home" aria-label={text.stepsTitle}>
+        <Link className="home-scroll-cue" to="/home?section=how-it-works" aria-label={text.stepsTitle}>
           <i className="bi bi-chevron-down" aria-hidden="true" />
         </Link>
       </section>
@@ -115,7 +115,7 @@ export default function Home() {
             ))}
           </ol>
         </div>
-        <Link className="home-scroll-cue" to="/?section=spaces#home" aria-label={text.spacesNav}>
+        <Link className="home-scroll-cue" to="/home?section=spaces" aria-label={text.spacesNav}>
           <i className="bi bi-chevron-down" aria-hidden="true" />
         </Link>
       </section>
@@ -126,7 +126,7 @@ export default function Home() {
           <ul className="home-space-list" role="list">
             {text.spaces.map((space, index) => (
               <li key={spaceVisuals[index].icon}>
-                <Link className="home-space-card" to="/#rooms">
+                <Link className="home-space-card" to="/rooms">
                   <img
                     className="home-space-photo"
                     src={spaceVisuals[index].photo}
