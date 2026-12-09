@@ -5,6 +5,7 @@ import { roomDuration } from './studentAvailability';
 import { formatDuration } from './bookingHelpers';
 import { toStudentRoom } from './studentAdapters';
 import { useContext, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import {
   Alert,
   Button,
@@ -21,16 +22,12 @@ import StudentLayout from './StudentLayout';
 import { SessionContext } from '../../Session';
 import type { RoomEquipment, RoomType, StudentPageProps, StudentRoom } from './studentTypes';
 
-type RoomCatalogProps = StudentPageProps & {
-  onSelectRoom?: (room: StudentRoom) => void;
-};
-
 const pageSize = 6;
 
 const loadRooms = (path: string, options: RequestInit) => collectPages<ApiRoom>(path, options);
 
-export default function RoomCatalog(properties: RoomCatalogProps) {
-  const { language: providedLanguage, onLanguageChange, onNavigate, onSelectRoom } = properties;
+export default function RoomCatalog(properties: StudentPageProps) {
+  const { language: providedLanguage, onLanguageChange } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
@@ -84,7 +81,6 @@ export default function RoomCatalog(properties: RoomCatalogProps) {
       activePage="rooms"
       language={language}
       onLanguageChange={setLanguage}
-      onNavigate={onNavigate}
       unreadNotifications={properties.unreadNotifications}
     >
       <section className="student-catalog" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
@@ -196,7 +192,6 @@ export default function RoomCatalog(properties: RoomCatalogProps) {
                 key={room.id}
                 room={room}
                 language={language}
-                onSelect={onSelectRoom}
               />
             ))}
           </div>
@@ -233,14 +228,17 @@ export default function RoomCatalog(properties: RoomCatalogProps) {
 type RoomCardProps = {
   room: StudentRoom;
   language: keyof typeof studentText;
-  onSelect?: (room: StudentRoom) => void;
 };
 
 function RoomCard(properties: RoomCardProps) {
-  const { room, language, onSelect } = properties;
+  const { room, language } = properties;
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
   const number = new Intl.NumberFormat(locales[language]);
+  const availabilityLabel = <>
+    {text.inspectAvailability}
+    <i className="bi bi-arrow-right" style={{ fontSize: 14 }} aria-hidden="true" />
+  </>;
 
   return (
     <Card className="student-room-card">
@@ -260,10 +258,11 @@ function RoomCard(properties: RoomCardProps) {
         </p>
         <div className="student-room-card-footer">
           <span>{room.type === 'study' ? text.studyRoom : text.meetingRoom} · {formatDuration(roomDuration(room.type), language)}</span>
-          <Button variant="link" disabled={!room.active} onClick={() => onSelect?.(room)}>
-            {text.inspectAvailability}
-            <i className="bi bi-arrow-right" style={{ fontSize: 14 }} aria-hidden="true" />
-          </Button>
+          {room.active ? (
+            <Link className="btn btn-link" to={`/rooms/${encodeURIComponent(room.id)}`}>{availabilityLabel}</Link>
+          ) : (
+            <Button variant="link" disabled>{availabilityLabel}</Button>
+          )}
         </div>
       </div>
     </Card>

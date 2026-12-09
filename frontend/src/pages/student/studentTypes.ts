@@ -2,10 +2,7 @@ import type { ApiNotification } from '../../api/student';
 import type { StudentLanguage } from '../../i18n/student';
 
 export type StudentSection = 'rooms' | 'bookings' | 'notifications' | 'activity';
-export type StudentPage =
-  | { area: 'student'; section: StudentSection; roomId?: string }
-  | { area: 'booking'; page: 'review' }
-  | { area: 'booking'; page: 'success'; bookingId?: string };
+export type StudentPage = StudentSection | 'review' | 'success';
 
 export type RoomType = 'study' | 'meeting';
 export type RoomEquipment =
@@ -117,7 +114,6 @@ export type StudentActivityData = {
 export type StudentPageProps = {
   language?: StudentLanguage;
   onLanguageChange?: (language: StudentLanguage) => void;
-  onNavigate?: (page: StudentSection) => void;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;

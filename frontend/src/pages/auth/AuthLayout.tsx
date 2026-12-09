@@ -22,10 +22,10 @@ export default function AuthLayout(properties: AuthLayoutProps) {
   return (
     <div className="site-layout auth-layout" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <SiteHeader
-        brandHref="/#home"
+        brandHref="/home"
         actions={
           <>
-            <Link className="site-link site-only-wide" to="/#home">{text.backToStart}</Link>
+            <Link className="site-link site-only-wide" to="/home">{text.backToStart}</Link>
             <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={onLanguageChange} />
           </>
@@ -33,7 +33,7 @@ export default function AuthLayout(properties: AuthLayoutProps) {
       />
 
       <main className="auth-stage">
-        <Link className="site-link auth-back-link site-only-narrow" to="/#home">
+        <Link className="site-link auth-back-link site-only-narrow" to="/home">
           <i className="bi bi-arrow-left" aria-hidden="true" />
           {text.backToStart}
         </Link>

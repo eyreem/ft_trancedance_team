@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Alert, Button, Card, EmptyState } from '../../components';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { bookingText } from '../../i18n/bookings';
@@ -14,10 +15,9 @@ type ReservationReviewProps = StudentPageProps & {
   clock: string;
   onConfirm: (selection: ReservationSelection) => Promise<void>;
   onChangeTime: (selection: ReservationSelection) => void;
-  onReturnToRooms: () => void;
 };
 
-export default function ReservationReview({ selection, clock, onConfirm, onChangeTime, onReturnToRooms, ...props }: ReservationReviewProps) {
+export default function ReservationReview({ selection, clock, onConfirm, onChangeTime, ...props }: ReservationReviewProps) {
   const { language, setLanguage } = useLanguage(props.language, props.onLanguageChange);
   const text = bookingText[language];
   const student = studentText[language];
@@ -43,11 +43,11 @@ export default function ReservationReview({ selection, clock, onConfirm, onChang
 
   return (
     <StudentLayout activePage="rooms" language={language} onLanguageChange={setLanguage}
-      onNavigate={props.onNavigate} unreadNotifications={props.unreadNotifications}>
+      unreadNotifications={props.unreadNotifications}>
       <section className="student-booking-review" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {!selection ? (
           <Card><EmptyState title={text.missingSelection} description={text.missingHint}
-            action={<Button onClick={onReturnToRooms}>{student.rooms}</Button>} /></Card>
+            action={<Link className="btn btn-primary" to="/rooms">{student.rooms}</Link>} /></Card>
         ) : (
           <>
             <header className="student-page-header"><h1>{text.reviewTitle}</h1><p>{text.reviewSubtitle}</p></header>

@@ -15,7 +15,6 @@ export default function MyActivity(properties: MyActivityProps) {
   const {
     language: providedLanguage,
     onLanguageChange,
-    onNavigate,
     unreadNotifications,
     data,
     upcomingBookings = 0,
@@ -38,7 +37,6 @@ export default function MyActivity(properties: MyActivityProps) {
       activePage="activity"
       language={language}
       onLanguageChange={setLanguage}
-      onNavigate={onNavigate}
       unreadNotifications={unreadNotifications}
     >
       <section className="student-activity" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>

@@ -1,5 +1,6 @@
-import { Link } from 'react-router';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { register } from '../../api/auth';
 import { ApiError } from '../../api/http';
 import { Button, Checkbox, Input } from '../../components';
 import { apiErrorText } from '../../i18n/apiErrors';
@@ -8,7 +9,6 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
 import PasswordInput from './PasswordInput';
-import type { RegistrationValues } from './authTypes';
 import {
   passwordChecks,
   validateRegistration,
@@ -16,10 +16,6 @@ import {
   type RegistrationErrors,
   type RegistrationFormValues,
 } from './authValidation';
-
-type RegisterProps = {
-  onSubmit: (values: RegistrationValues) => Promise<void>;
-};
 
 const fieldIds: Record<keyof RegistrationFormValues, string> = {
   fullName: 'register-full-name',
@@ -29,7 +25,8 @@ const fieldIds: Record<keyof RegistrationFormValues, string> = {
   acceptedTerms: 'register-terms',
 };
 
-export default function Register(properties: RegisterProps) {
+export default function Register() {
+  const navigate = useNavigate();
   const { language, setLanguage } = useLanguage();
   const text = authText[language];
   const [values, setValues] = useState<RegistrationFormValues>({
@@ -74,12 +71,13 @@ export default function Register(properties: RegisterProps) {
     setSubmissionError(undefined);
     setEmailRejected(false);
     try {
-      await properties.onSubmit({
+      await register({
         fullName: values.fullName.trim(),
         email: values.email.trim(),
         password: values.password,
         acceptedTerms: true,
       });
+      navigate('/account/pending', { state: { accountStatus: 'pending' } });
     } catch (failure) {
       setSubmissionError(failure);
       setEmailRejected(failure instanceof ApiError && failure.code === 'EMAIL_ALREADY_EXISTS');
@@ -94,8 +92,8 @@ export default function Register(properties: RegisterProps) {
   const termsLabel = text.termsAcceptance
     .split(/({terms}|{privacy})/)
     .map<ReactNode>((part) => {
-      if (part === '{terms}') return <Link key="terms" to="/#terms">{text.terms}</Link>;
-      if (part === '{privacy}') return <Link key="privacy" to="/#privacy">{text.privacy}</Link>;
+      if (part === '{terms}') return <Link key="terms" to="/terms">{text.terms}</Link>;
+      if (part === '{privacy}') return <Link key="privacy" to="/privacy">{text.privacy}</Link>;
       return part;
     });
 
@@ -231,7 +229,7 @@ export default function Register(properties: RegisterProps) {
       </form>
 
       <p className="auth-switch">
-        {text.alreadyRegistered} <Link to="/#auth/login">{text.goToLogin}</Link>
+        {text.alreadyRegistered} <Link to="/auth/login">{text.goToLogin}</Link>
       </p>
     </AuthLayout>
   );

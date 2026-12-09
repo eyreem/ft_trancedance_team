@@ -1,0 +1,23 @@
+import { useContext } from 'react';
+import { Navigate, useLocation } from 'react-router';
+import { accountError, accountStatus, SessionContext } from '../../Session';
+import { Spinner } from '../../components';
+import { studentText } from '../../i18n/student';
+import { useLanguage } from '../../i18n/useLanguage';
+import AccountStatus from './AccountStatus';
+
+type AccountStatusRouteProps = {
+  kind: 'pending' | 'rejected' | 'suspended';
+};
+
+export default function AccountStatusRoute({ kind }: AccountStatusRouteProps) {
+  const { user, error, checking } = useContext(SessionContext)!;
+  const { state } = useLocation();
+  const { language } = useLanguage();
+  const status = accountStatus(user) ?? accountError(error);
+
+  if (status) return <AccountStatus kind={status} />;
+  if (checking) return <Spinner label={studentText[language].loadingSession} />;
+  if (state?.accountStatus === kind) return <AccountStatus kind={kind} />;
+  return <Navigate to="/auth/login" replace />;
+}

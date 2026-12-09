@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError, needsSessionRevalidation } from '../../api/http';
 import {
   availabilityPath, cancelBooking, createBooking, listBookings, markNotificationRead, markAllNotificationsRead, roomPath,
@@ -20,11 +20,12 @@ import RoomDetails from './RoomDetails';
 import { campusDate, campusMonday } from './studentAvailability';
 import { toWeeklyAvailability, toStudentActivity, toStudentReservation, toStudentRoom } from './studentAdapters';
 import { SessionContext } from '../../Session';
-import type { ReservationSelection, StudentPage, StudentReservation, StudentSection } from './studentTypes';
+import type { ReservationSelection, StudentPage, StudentReservation } from './studentTypes';
 
 export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { key, state } = useLocation();
+  const { roomId, bookingId } = useParams();
   const session = useContext(SessionContext);
   const { language, setLanguage } = useLanguage();
   const [selection, setSelection] = useState<ReservationSelection>();
@@ -35,19 +36,19 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
-  const showActivity = page.area === 'student' && page.section === 'activity';
-  const showBookings = page.area === 'student' && page.section === 'bookings';
-  const receiptId = location.state?.bookingId;
-  const successId = page.area === 'booking' && page.page === 'success'
-    ? page.bookingId ?? (typeof receiptId === 'string' ? receiptId : undefined) : undefined;
+  const showActivity = page === 'activity';
+  const showBookings = page === 'bookings';
+  const showNotifications = page === 'notifications';
+  const receiptId = bookingId ?? (typeof state?.bookingId === 'string' ? state.bookingId : undefined);
   const revision = session?.revision;
-  const routeRevision = `${location.key}:${revision}`;
+  const routeRevision = `${key}:${revision}`;
   const bookings = useApiQuery(showBookings ? 'bookings' : '', listBookings, routeRevision);
-  const receipt = useApiQuery<BookingWithRoom>(successId ? 'bookings/' + encodeURIComponent(successId) : '', undefined, routeRevision);
+  const receipt = useApiQuery<BookingWithRoom>(
+    page === 'success' && receiptId ? 'bookings/' + encodeURIComponent(receiptId) : '', undefined, routeRevision,
+  );
   const upcoming = useApiQuery<Page<BookingWithRoom>>(
     showActivity ? 'bookings?status=confirmed&period=upcoming&pageSize=1' : '', undefined, routeRevision,
   );
-  const showNotifications = page.area === 'student' && page.section === 'notifications';
   const notificationQuery = useApiQuery<{ notifications: ApiNotification[] }>(
     'notifications', undefined, showNotifications ? routeRevision : revision,
   );
@@ -70,15 +71,6 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     if ([bookings.error, receipt.error, upcoming.error, notificationQuery.error].some(needsSessionRevalidation)) refresh?.();
   }, [bookings.error, receipt.error, upcoming.error, notificationQuery.error, refresh]);
 
-  function go(hash: string) {
-    navigate('/#' + hash);
-  }
-  function onNavigate(section: StudentSection) {
-    go(section);
-  }
-  function openRoom(id: string) {
-    go('rooms/' + encodeURIComponent(id));
-  }
   function refreshIfSessionError(error: unknown) {
     if (needsSessionRevalidation(error)) refresh?.();
   }
@@ -91,7 +83,7 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
       if (!alive.current) return;
       reloadNotifications();
       setSelection(undefined);
-      navigate('/#booking/success/' + encodeURIComponent(booking.id), { replace: true });
+      navigate(`/booking/success/${encodeURIComponent(booking.id)}`, { replace: true });
     } catch (error) {
       refreshIfSessionError(error);
       throw error;
@@ -136,7 +128,7 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
 
 
 
-  const shared = { language, onLanguageChange: setLanguage, onNavigate, unreadNotifications };
+  const shared = { language, onLanguageChange: setLanguage, unreadNotifications };
   if (showNotifications) {
     return <StudentNotifications {...shared} clock={clock} notifications={notifications}
       loading={notificationQuery.loading && !notificationQuery.data}
@@ -146,34 +138,38 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   if (showActivity) {
     return <LiveActivity {...shared} clock={clock} upcoming={upcoming} />;
   }
-  if (page.area === 'booking') {
-    if (page.page === 'review') {
-      return <ReservationReview {...shared} clock={clock} selection={selection}
-        onConfirm={confirm} onChangeTime={(value) => { setSelection(undefined); openRoom(value.room.id); }}
-        onReturnToRooms={() => go('rooms')} />;
-    }
+  if (page === 'review') {
+    return <ReservationReview {...shared} clock={clock} selection={selection}
+      onConfirm={confirm} onChangeTime={(value) => {
+        setSelection(undefined);
+        navigate(`/rooms/${encodeURIComponent(value.room.id)}`);
+      }} />;
+  }
+  if (page === 'success') {
     const restored = receipt.data;
     return <BookingSuccess {...shared} clock={clock}
       reservation={restored && toStudentReservation(restored, toStudentRoom(restored.room))}
-      onViewBookings={() => go('bookings')}
       loading={receipt.loading} error={receipt.error && apiErrorText(receipt.error, language)} onRetry={receipt.reload} />;
   }
   if (showBookings) {
     return <MyBookings {...shared} clock={clock}
       reservations={(bookings.data ?? []).map((item) => toStudentReservation(item, toStudentRoom(item.room)))}
-      onCancel={cancel} onViewRoom={(item) => openRoom(item.room.id)}
+      onCancel={cancel}
       loading={bookings.loading} error={bookings.error && apiErrorText(bookings.error, language)}
       onRetry={bookings.reload} />;
   }
-  if (page.section === 'rooms' && page.roomId !== undefined) {
-    return <LiveRoom key={page.roomId + ':' + campusMonday(clock)} {...shared} id={page.roomId} clock={clock}
-      onBack={() => go('rooms')} onReview={(value) => { setSelection(value); go('booking/review'); }} />;
+  if (roomId !== undefined) {
+    return <LiveRoom key={roomId + ':' + campusMonday(clock)} {...shared} id={roomId} clock={clock}
+      onReview={(value) => {
+        setSelection(value);
+        navigate('/booking/review');
+      }} />;
   }
-  return <RoomCatalog {...shared} onSelectRoom={(room) => openRoom(room.id)} />;
+  return <RoomCatalog {...shared} />;
 }
 
 function LiveActivity({ clock, upcoming, ...props }: Pick<LiveRoomProps,
-  'language' | 'onLanguageChange' | 'onNavigate' | 'unreadNotifications'> & {
+  'language' | 'onLanguageChange' | 'unreadNotifications'> & {
     clock: string;
     upcoming: ReturnType<typeof useApiQuery<Page<BookingWithRoom>>>;
   }) {
@@ -203,9 +199,7 @@ type LiveRoomProps = {
   id: string;
   clock: string;
   onReview: (value: ReservationSelection) => void;
-  onBack: () => void;
   unreadNotifications: number;
-  onNavigate: (section: StudentSection) => void;
   language: ReturnType<typeof useLanguage>['language'];
   onLanguageChange: ReturnType<typeof useLanguage>['setLanguage'];
 };

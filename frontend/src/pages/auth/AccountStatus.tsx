@@ -19,24 +19,23 @@ type StatusContent = {
   badge: string;
   title: string;
   description: string;
-  href: '/#home' | '/#auth/login';
+  href: '/home' | '/auth/login';
   action: string;
   primary: boolean;
 };
 
-/* Links are absolute ("/#…") because this page also renders under /admin/*. */
 function statusContent(kind: AccountStatusKind, text: Text): StatusContent {
   switch (kind) {
     case 'pending':
-      return { tone: 'warning', icon: 'hourglass-split', badge: text.pendingBadge, title: text.pendingTitle, description: text.pendingHint, href: '/#auth/login', action: text.logIn, primary: true };
+      return { tone: 'warning', icon: 'hourglass-split', badge: text.pendingBadge, title: text.pendingTitle, description: text.pendingHint, href: '/auth/login', action: text.logIn, primary: true };
     case 'rejected':
-      return { tone: 'danger', icon: 'x-circle', badge: text.accessUpdate, title: text.rejectedTitle, description: text.rejectedHint, href: '/#home', action: text.backToStart, primary: false };
+      return { tone: 'danger', icon: 'x-circle', badge: text.accessUpdate, title: text.rejectedTitle, description: text.rejectedHint, href: '/home', action: text.backToStart, primary: false };
     case 'suspended':
-      return { tone: 'warning', icon: 'pause-circle', badge: text.accessUpdate, title: text.suspendedTitle, description: text.suspendedHint, href: '/#auth/login', action: text.logIn, primary: false };
+      return { tone: 'warning', icon: 'pause-circle', badge: text.accessUpdate, title: text.suspendedTitle, description: text.suspendedHint, href: '/auth/login', action: text.logIn, primary: false };
     case 'forbidden':
-      return { tone: 'neutral', icon: 'shield-lock', badge: '403', title: text.accessDenied, description: text.deniedHint, href: '/#home', action: text.backToStart, primary: false };
+      return { tone: 'neutral', icon: 'shield-lock', badge: '403', title: text.accessDenied, description: text.deniedHint, href: '/home', action: text.backToStart, primary: false };
     case 'notFound':
-      return { tone: 'neutral', icon: 'signpost-2', badge: '404', title: text.notFound, description: text.notFoundHint, href: '/#home', action: text.backToStart, primary: false };
+      return { tone: 'neutral', icon: 'signpost-2', badge: '404', title: text.notFound, description: text.notFoundHint, href: '/home', action: text.backToStart, primary: false };
   }
 }
 
@@ -51,11 +50,11 @@ export default function AccountStatus({ kind }: { kind: AccountStatusKind }) {
   return (
     <div className="site-layout status-layout" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <SiteHeader
-        brandHref="/#home"
+        brandHref="/home"
         actions={
           <>
-            <Link className="site-link site-only-wide" to="/#home">{text.backToStart}</Link>
-            <Link className="btn site-btn site-btn-secondary site-btn-header" to="/#auth/login">{text.logIn}</Link>
+            <Link className="site-link site-only-wide" to="/home">{text.backToStart}</Link>
+            <Link className="btn site-btn site-btn-secondary site-btn-header" to="/auth/login">{text.logIn}</Link>
             <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={setLanguage} />
           </>
@@ -82,8 +81,8 @@ export default function AccountStatus({ kind }: { kind: AccountStatusKind }) {
             <Link className={actionClass} to={content.href}>{content.action}</Link>
           </div>
         </section>
-        {content.href !== '/#home' && (
-          <Link className="site-link site-only-narrow status-back-link" to="/#home">{text.backToStart}</Link>
+        {content.href !== '/home' && (
+          <Link className="site-link site-only-narrow status-back-link" to="/home">{text.backToStart}</Link>
         )}
       </main>
     </div>

@@ -22,7 +22,7 @@ export default function AdminRoutes() {
   return (
     <AdminShell language={language} onLanguageChange={setLanguage}>
       <Routes>
-        <Route path="/admin">
+        <Route>
           <Route index element={<Navigate to={home} replace />} />
           <Route path="dashboard" element={<Dashboard language={language} />} />
           <Route path="users" element={<Users language={language} />} />

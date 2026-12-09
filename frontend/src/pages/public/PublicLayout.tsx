@@ -57,9 +57,9 @@ export default function PublicLayout(properties: PublicLayoutProps) {
   const closeMenu = () => setMenuOpen(false);
   const currentSection = activePage === 'home' ? homeSection ?? 'home' : undefined;
   const sections = [
-    { key: 'home', to: '/#home', label: text.home },
-    { key: 'how-it-works', to: '/?section=how-it-works#home', label: text.stepsTitle },
-    { key: 'spaces', to: '/?section=spaces#home', label: text.spacesNav },
+    { key: 'home', to: '/home', label: text.home },
+    { key: 'how-it-works', to: '/home?section=how-it-works', label: text.stepsTitle },
+    { key: 'spaces', to: '/home?section=spaces', label: text.spacesNav },
   ] as const;
 
   function sectionLinks(className: string) {
@@ -84,7 +84,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
     if (session.checking) {
       actions = <span className="site-status" role="status">{student.loadingSession}</span>;
     } else if (status) {
-      actions = <Link className={secondary} to={'/#account/' + status} onClick={closeMenu}>{auth.accountAccess}</Link>;
+      actions = <Link className={secondary} to={'/account/' + status} onClick={closeMenu}>{auth.accountAccess}</Link>;
     } else if (session.error) {
       actions = (
         <Button variant="outline-secondary" className={`site-btn site-btn-secondary ${size}`} onClick={session.refresh}>
@@ -96,15 +96,15 @@ export default function PublicLayout(properties: PublicLayoutProps) {
     } else if (user?.status === 'APPROVED') {
       actions = (
         <>
-          <Link className={secondary} to="/#rooms" onClick={closeMenu}>{text.myRooms}</Link>
-          <Link className={primary} to="/#bookings" onClick={closeMenu}>{student.bookings}</Link>
+          <Link className={secondary} to="/rooms" onClick={closeMenu}>{text.myRooms}</Link>
+          <Link className={primary} to="/bookings" onClick={closeMenu}>{student.bookings}</Link>
         </>
       );
     } else {
       actions = (
         <>
-          <Link className={secondary} to="/#auth/login" onClick={closeMenu}>{text.signIn}</Link>
-          <Link className={primary} to="/#auth/register" onClick={closeMenu}>{text.createAccount}</Link>
+          <Link className={secondary} to="/auth/login" onClick={closeMenu}>{text.signIn}</Link>
+          <Link className={primary} to="/auth/register" onClick={closeMenu}>{text.createAccount}</Link>
         </>
       );
     }
@@ -133,7 +133,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
       </a>
       <SiteHeader
         sticky
-        brandHref={activePage === 'home' ? '/#home' : '#home'}
+        brandHref="/home"
         nav={<nav className="site-nav" aria-label={text.homeNavigation}>{sectionLinks('site-nav-link')}</nav>}
         actions={
           <>

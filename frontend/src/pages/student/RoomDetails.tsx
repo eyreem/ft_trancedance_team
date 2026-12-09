@@ -1,5 +1,6 @@
 import type { Slot } from '../../api/student';
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { locales } from '../../i18n/languages';
 import { equipmentText, studentText, type StudentLanguage } from '../../i18n/student';
@@ -21,7 +22,6 @@ type RoomDetailsProps = StudentPageProps & {
   availabilityLoading?: boolean;
   availabilityError?: string;
   reconnecting?: boolean;
-  onBack: () => void;
   onDateChange: (date: string) => void;
   onReview: (selection: ReservationSelection) => void;
 };
@@ -45,7 +45,7 @@ export function QuotaSummary({ quota, language }: { quota: BookingQuota; languag
 
 export default function RoomDetails(properties: RoomDetailsProps) {
   const {
-    room, date, clock, weekly, intervals = [], onBack, onDateChange, onReview,
+    room, date, clock, weekly, intervals = [], onDateChange, onReview,
     loading, error, onRetry, availabilityLoading, availabilityError, reconnecting,
   } = properties;
   const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
@@ -72,12 +72,6 @@ export default function RoomDetails(properties: RoomDetailsProps) {
     reason: interval.available ? undefined : 'occupied',
   })) : []);
 
-  function back(event: MouseEvent<HTMLAnchorElement>) {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    onBack();
-  }
-
   function review() {
     if (!choice || !room || !activePolicy) return;
     onReview({
@@ -89,7 +83,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
 
   return (
     <StudentLayout activePage="rooms" language={language} onLanguageChange={setLanguage}
-      onNavigate={properties.onNavigate} unreadNotifications={properties.unreadNotifications}>
+      unreadNotifications={properties.unreadNotifications}>
       <section className="student-room-details" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {loading ? <Card><Spinner label={text.detailsLoading} /></Card> : error ? (
           <Alert variant="danger" role="alert">
@@ -99,12 +93,12 @@ export default function RoomDetails(properties: RoomDetailsProps) {
           </Alert>
         ) : !room ? (
           <Card><EmptyState title={text.roomNotFound} description={text.roomNotFoundHint}
-            action={<Button onClick={onBack}>{text.backToRooms}</Button>} /></Card>
+            action={<Link className="btn btn-primary" to="/rooms">{text.backToRooms}</Link>} /></Card>
         ) : (
           <>
-            <a className="student-back-link" href="#rooms" onClick={back}>
+            <Link className="student-back-link" to="/rooms">
               <span aria-hidden="true">←</span> {text.backToRooms}
-            </a>
+            </Link>
 
             <header className="student-detail-heading">
               <div>

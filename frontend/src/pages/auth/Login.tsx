@@ -1,22 +1,21 @@
-import { Link } from 'react-router';
 import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { accountError, accountStatus } from '../../Session';
+import { login } from '../../api/auth';
 import { ApiError } from '../../api/http';
 import { Button, Input } from '../../components';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { authText } from '../../i18n/auth';
 import { useLanguage } from '../../i18n/useLanguage';
+import { managementHome, roomAndBookingManagers } from '../../permissions';
 import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
 import PasswordInput from './PasswordInput';
 import type { LoginValues } from './authTypes';
 import { validateLogin, type LoginErrors } from './authValidation';
 
-type LoginProps = {
-  onSubmit: (values: LoginValues) => void | Promise<void>;
-};
-
-export default function Login(properties: LoginProps) {
-  const { onSubmit } = properties;
+export default function Login() {
+  const navigate = useNavigate();
   const { language, setLanguage } = useLanguage();
   const text = authText[language];
   const [values, setValues] = useState<LoginValues>({ email: '', password: '' });
@@ -47,8 +46,20 @@ export default function Login(properties: LoginProps) {
     setSubmissionError(undefined);
     setCredentialsRejected(false);
     try {
-      await onSubmit({ email: values.email.trim(), password: values.password });
+      const user = await login({ email: values.email.trim(), password: values.password });
+      const status = accountStatus(user);
+      if (status) {
+        navigate(`/account/${status}`, { state: { accountStatus: status } });
+        return;
+      }
+      const destination = roomAndBookingManagers.includes(user.role) ? managementHome(user.role) : '/rooms';
+      navigate(destination);
     } catch (failure) {
+      const status = accountError(failure);
+      if (status) {
+        navigate(`/account/${status}`, { state: { accountStatus: status } });
+        return;
+      }
       setSubmissionError(failure);
       setCredentialsRejected(failure instanceof ApiError && failure.code === 'INVALID_CREDENTIALS');
     } finally {
@@ -119,7 +130,7 @@ export default function Login(properties: LoginProps) {
       </form>
 
       <p className="auth-switch">
-        {text.newToBookIt} <Link to="/#auth/register">{text.goToRegister}</Link>
+        {text.newToBookIt} <Link to="/auth/register">{text.goToRegister}</Link>
       </p>
     </AuthLayout>
   );
