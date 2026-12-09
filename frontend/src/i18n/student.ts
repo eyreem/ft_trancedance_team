@@ -3,6 +3,8 @@ import type { Language as StudentLanguage } from './languages';
 export type { Language as StudentLanguage } from './languages';
 
 const en = {
+  placesLeft: "{count} places left",
+  bookingDayBlocked: "Late cancellation: bookings blocked for this day",
   aboutRoom: 'About this room',
   active: 'Active',
   allCapacities: 'Any capacity',
@@ -40,7 +42,7 @@ const en = {
   previous: 'Previous',
   resetFilters: 'Reset filters',
   rooms: 'Rooms',
-  roomFiles: 'Room files and guides',
+  roomFiles: 'Room instructions (PDF)',
   roomImageAlt: 'View of {room}',
   roomDescriptionFallback: 'A campus room prepared for focused study and collaboration.',
   roomInactiveHint: 'This room cannot accept reservations. Return to the catalog to choose another room.',
@@ -76,9 +78,11 @@ const en = {
   roomUnavailable: "Room unavailable",
 };
 
-type StudentText = Record<keyof typeof en, string>;
+type StudentText = typeof en;
 
 const fr: StudentText = {
+  placesLeft: "{count} places restantes",
+  bookingDayBlocked: "Annulation tardive : réservations bloquées pour ce jour",
   aboutRoom: 'À propos de cette salle',
   active: 'Active',
   allCapacities: 'Toutes les capacités',
@@ -116,7 +120,7 @@ const fr: StudentText = {
   previous: 'Précédent',
   resetFilters: 'Réinitialiser les filtres',
   rooms: 'Salles',
-  roomFiles: 'Fichiers et guides de la salle',
+  roomFiles: 'Consignes de la salle (PDF)',
   roomImageAlt: 'Vue de {room}',
   roomDescriptionFallback: 'Une salle du campus conçue pour l’étude et la collaboration.',
   roomInactiveHint: 'Cette salle ne peut pas être réservée. Revenez au catalogue pour en choisir une autre.',
@@ -153,6 +157,8 @@ const fr: StudentText = {
 };
 
 const ar: StudentText = {
+  placesLeft: "البلايص المتبقية: {count}",
+  bookingDayBlocked: "الإلغاء المتأخر يمنع الحجز في هذا اليوم",
   aboutRoom: 'حول هذه القاعة',
   active: 'متاحة',
   allCapacities: 'كل السعات',
@@ -190,7 +196,7 @@ const ar: StudentText = {
   previous: 'السابق',
   resetFilters: 'إعادة ضبط المرشحات',
   rooms: 'القاعات',
-  roomFiles: 'ملفات القاعة وأدلتها',
+  roomFiles: 'تعليمات الغرفة (PDF)',
   roomImageAlt: 'صورة {room}',
   roomDescriptionFallback: 'قاعة في الحرم مهيأة للدراسة والتعاون.',
   roomInactiveHint: 'لا يمكن حجز هذه القاعة. عد إلى القائمة لاختيار قاعة أخرى.',

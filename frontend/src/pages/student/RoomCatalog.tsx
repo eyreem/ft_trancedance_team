@@ -18,7 +18,7 @@ import { locales } from '../../i18n/languages';
 import { equipmentText, studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
-import { StudentSession } from './StudentSession';
+import { SessionContext } from '../../Session';
 import type { RoomEquipment, RoomType, StudentPageProps, StudentRoom } from './studentTypes';
 
 type RoomCatalogProps = StudentPageProps & {
@@ -48,7 +48,7 @@ export default function RoomCatalog(properties: RoomCatalogProps) {
   if (capacity) params.set('minCapacity', capacity);
   params.set('sort', sort);
   params.set('order', sort === 'capacity' ? 'desc' : 'asc');
-  const session = useContext(StudentSession);
+  const session = useContext(SessionContext);
   const roomQuery = useApiQuery('rooms/search?' + params, loadRooms, session?.revision);
   const source = useMemo(() => (roomQuery.data ?? []).map((room) => toStudentRoom(room)), [roomQuery.data]);
   const refresh = session?.refresh;

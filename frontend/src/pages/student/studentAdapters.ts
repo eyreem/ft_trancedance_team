@@ -1,9 +1,12 @@
-import { fileUrl, type ApiNotification, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics, type RoomFile } from '../../api/student';
+import { type Availability, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics } from '../../api/student';
 import { locales } from '../../i18n/languages';
-import { campusTimezone } from './studentAvailability';
-import type { StudentActivityData, StudentActivityEvent, StudentNotification, StudentReservation, StudentRoom } from './studentTypes';
+import { campusDate, campusTimezone, campusMonday, addDays } from './studentAvailability';
+import { apiUrl } from '../../api/http';
+import studyImage from '../../assets/rooms/study-room.jpg';
+import meetingImage from '../../assets/rooms/meeting-room.jpg';
+import type { StudentActivityData, StudentActivityEvent, StudentReservation, StudentRoom, WeeklyAvailability, BookingAvailabilityReason } from './studentTypes';
 
-export function sameText(value: string) {
+function sameText(value: string) {
   return { en: value, fr: value, ar: value };
 }
 
@@ -15,28 +18,25 @@ const equipmentAliases: Record<string, string> = {
   conferencescreen: 'conferenceScreen',
 };
 
-export function equipmentKey(value: string) {
+function equipmentKey(value: string) {
   const key = value.trim().toLowerCase();
   if (Object.hasOwn(equipmentAliases, key)) return equipmentAliases[key];
   return ['wifi', 'whiteboard', 'display', 'quiet', 'power', 'projector', 'tables', 'chairs'].includes(key) ? key : value;
 }
 
-export function toStudentRoom(room: ApiRoom, files?: RoomFile[]): StudentRoom {
+export function toStudentRoom(room: ApiRoom): StudentRoom {
   return {
     ...room,
     name: sameText(room.name),
     location: sameText(room.location),
     equipment: Array.from(new Set(room.equipment.map(equipmentKey))),
-    files: files?.map((file) => ({ id: file.id, name: sameText(file.name), url: fileUrl(file) })),
+    image: room.imageUrl ? apiUrl(room.imageUrl) : room.type === 'study' ? studyImage : meetingImage,
+    pdfUrl: room.pdfUrl ? apiUrl(room.pdfUrl) : null,
   };
 }
 
 export function toStudentReservation(booking: Booking, room: StudentRoom): StudentReservation {
-  return { ...booking, room, reference: booking.id, timezone: campusTimezone };
-}
-
-export function toStudentNotification(item: ApiNotification): StudentNotification {
-  return { id: item.id, createdAt: item.createdAt, read: item.isRead, kind: 'generic', title: item.title, message: item.message };
+  return { ...booking, room };
 }
 
 export function toStudentActivity(
@@ -46,19 +46,14 @@ export function toStudentActivity(
   const from = Date.parse(report.from);
   const to = Date.parse(report.to);
   const completed = bookings.filter((booking) => booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now);
-  const sessionsOverTime = Array.from({ length: 4 }, (_, index) => {
-    const length = (to - from) / 4;
-    const start = from + index * length;
-    const end = start + length;
+  const sessionsOverTime = Array.from({ length: 7 }, (_, index) => {
+    const day = addDays(campusMonday(clock), index);
     const label = (locale: string) => new Intl.DateTimeFormat(locale, {
-      timeZone: campusTimezone, month: 'short', day: 'numeric',
-    }).format(start);
+      timeZone: campusTimezone, weekday: 'short',
+    }).format(new Date(day + 'T12:00:00Z'));
     return {
       label: { en: label(locales.en), fr: label(locales.fr), ar: label(locales.ar) },
-      value: completed.filter((booking) => {
-        const instant = Date.parse(booking.startsAt);
-        return instant >= start && instant < end;
-      }).length,
+      value: completed.filter((booking) => campusDate(booking.startsAt) === day).length,
     };
   });
 
@@ -88,5 +83,34 @@ export function toStudentActivity(
     preferredRoomTypes: report.patterns.flatMap(({ type, confirmed }) =>
       type === 'study' || type === 'meeting' ? [{ type, count: confirmed }] : []),
     recentActivity,
+  };
+}
+
+
+export function toWeeklyAvailability(value: Availability, clock: string): WeeklyAvailability | undefined {
+  const usage = value.usage;
+  if (!usage) return;
+  const day = usage.days.find((item) => item.date === value.date);
+  const quota = (type: 'meeting' | 'study') => ({
+    weeklyUsed: usage.used[type],
+    weeklyLimit: usage.weeklyLimitPerType,
+    dailyRemaining: day?.blocked ? 0 : Math.max(0, usage.dailyLimitPerType - (day?.[type] ?? 0)),
+  });
+  const reasons: Record<string, BookingAvailabilityReason> = {
+    SLOT_UNAVAILABLE: 'occupied',
+    BOOKING_DAY_BLOCKED: 'bookingDayBlocked',
+    STUDENT_BOOKING_OVERLAP: 'overlappingBooking',
+    DAILY_BOOKING_LIMIT: 'dailyLimit',
+    WEEKLY_BOOKING_LIMIT: 'weeklyLimit',
+    ROOM_INACTIVE: 'roomUnavailable',
+  };
+  return {
+    weekStartsAt: value.week.startsAt,
+    weekEndsAt: value.week.endsAt,
+    campusToday: campusDate(clock),
+    date: value.date,
+    quota: { meeting: quota('meeting'), study: quota('study') },
+    slots: value.slots.map((slot) => ({ ...slot, eligible: slot.bookable,
+      reason: slot.reason ? reasons[slot.reason] ?? 'roomUnavailable' : undefined })),
   };
 }

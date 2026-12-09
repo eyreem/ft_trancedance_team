@@ -1,38 +1,42 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import Alert from './Alert';
 import Button from './Button';
 
 type ConfirmDialogProps = {
   open: boolean;
   title: string;
-  children: ReactNode;
+  tone?: 'danger' | 'primary';
   onCancel: () => void;
   onConfirm: () => void;
   confirmLabel?: string;
   cancelLabel?: string;
+  closeLabel?: string;
   busy?: boolean;
   confirmDisabled?: boolean;
-  closeLabel?: string;
+  error?: string;
+  children?: ReactNode;
 };
 
-export default function ConfirmDialog(properties: ConfirmDialogProps)
-{
+/** Asks before a change that is hard to undo. A bottom sheet on phones. */
+export default function ConfirmDialog(properties: ConfirmDialogProps) {
   const {
     open,
     title,
-    children,
+    tone = 'danger',
     onCancel,
     onConfirm,
     confirmLabel = 'Confirm',
     cancelLabel = 'Go back',
+    closeLabel = 'Close dialog',
     busy = false,
     confirmDisabled = false,
-    closeLabel = 'Close dialog',
+    error,
+    children,
   } = properties;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() =>
-  {
+  useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
@@ -44,33 +48,34 @@ export default function ConfirmDialog(properties: ConfirmDialogProps)
       ref={ref}
       className="bookit-modal"
       aria-labelledby={titleId}
-      onCancel={(event) =>
-      {
+      onCancel={(event) => {
         event.preventDefault();
         if (!busy) onCancel();
       }}
     >
-      <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+      <div className="bookit-modal-body">
+        <div className="bookit-modal-head">
+          <span className={`bookit-tile is-${tone}`}>
+            <i className={tone === 'danger' ? 'bi bi-exclamation-triangle' : 'bi bi-shield-check'} aria-hidden="true" />
+          </span>
+          <button
+            type="button"
+            className="bookit-icon-button"
+            title={closeLabel}
+            aria-label={closeLabel}
+            disabled={busy}
+            onClick={onCancel}
+          >
+            <i className="bi bi-x-lg" aria-hidden="true" />
+          </button>
+        </div>
         <h2 id={titleId}>{title}</h2>
-        <Button
-          variant="outline-secondary"
-          className="modal-close"
-          title={closeLabel}
-          aria-label={closeLabel}
-          disabled={busy}
-          onClick={onCancel}
-        >
-          ×
-        </Button>
-      </div>
-      <div>{children}</div>
-      <div className="d-flex flex-wrap justify-content-end gap-2 mt-4">
-        <Button variant="outline-secondary" disabled={busy} onClick={onCancel}>
-          {cancelLabel}
-        </Button>
-        <Button variant="danger" disabled={confirmDisabled} loading={busy} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
+        <div className="bookit-modal-text">{children}</div>
+        {error && <Alert variant="danger" role="alert">{error}</Alert>}
+        <div className="bookit-modal-actions">
+          <Button variant="outline-secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
+          <Button variant={tone} disabled={confirmDisabled} loading={busy} onClick={onConfirm}>{confirmLabel}</Button>
+        </div>
       </div>
     </dialog>
   );

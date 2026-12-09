@@ -19,7 +19,8 @@ export function reservationGroups(reservations: StudentReservation[], clock: str
 }
 
 export function canCancelReservation(reservation: StudentReservation, clock: string) {
-  return reservation.status === 'confirmed' && Date.parse(reservation.startsAt) > Date.parse(clock);
+  return reservation.status === 'confirmed'
+    && Date.parse(reservation.startsAt) > Date.parse(clock);
 }
 
 export function formatBookingDate(value: string, language: StudentLanguage, long = true) {
@@ -32,7 +33,7 @@ export function formatBookingDate(value: string, language: StudentLanguage, long
   }).format(new Date(value.length === 10 ? value + 'T12:00:00Z' : value));
 }
 
-export function bookingHour(value: string, language: StudentLanguage) {
+function bookingHour(value: string, language: StudentLanguage) {
   return new Intl.DateTimeFormat(locales[language], {
     timeZone: campusTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(new Date(value));

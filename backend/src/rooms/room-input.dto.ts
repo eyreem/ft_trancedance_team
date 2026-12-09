@@ -55,6 +55,16 @@ export class CreateRoomDto {
   @IsBoolean()
   active?: boolean;
 
+  @ApiPropertyOptional({ type: [Number], example: [8, 9, 10, 14, 15], description: "Available daily hours (0–23). An empty list closes every slot." })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(24)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(23, { each: true })
+  availableHours?: number[];
+
   @ApiPropertyOptional({ type: [String], example: ["wifi", "whiteboard"] })
   @ValidateIf((_, value) => value !== undefined)
   @IsArray()
@@ -83,6 +93,20 @@ export class ReplaceRoomDto extends PickType(CreateRoomDto, [
   "capacity",
   "location",
 ] as const) {
+  @ApiProperty({
+    type: [Number],
+    example: [8, 9, 10, 14, 15],
+    description: "Required; provide the complete list of available daily hours (0–23).",
+  })
+  @IsDefined()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(24)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(23, { each: true })
+  availableHours!: number[];
+
   @ApiProperty({ description: "Required when replacing a room." })
   @IsDefined()
   @IsBoolean()

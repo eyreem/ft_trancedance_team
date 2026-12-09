@@ -1,0 +1,47 @@
+BookIt browser checks
+Original cross-browser checks: 4 December 2026
+Environment: Linux, production Docker build, HTTPS through Caddy.
+
+Browsers tested with Playwright in headless mode:
+- Google Chrome 158.0.8127.36: passed.
+- Mozilla Firefox 159.0: passed.
+- Microsoft Edge 158.0.4370.61: passed.
+
+The same checks passed in each browser:
+- Guest home, login, registration, privacy and terms pages: no console errors.
+- Session discovery: HTTP 200 with user: null before login.
+- Registration, administrator approval and student/administrator login.
+- Room search, type filter, capacity sorting and pagination.
+- Room creation and photo upload/display.
+- Booking request, administrator approval and student cancellation.
+- Live appearance of a future pending booking in the default dashboard.
+- Interactive chart selection, date/room/type filters and CSV/JSON reports.
+- PDF upload, file preview response and deletion.
+- Public API key creation, room CRUD and key revocation.
+- Notifications received by the administrator who performed the action.
+- English, French and Arabic; RTL direction; dark theme.
+- Student catalogue and admin dashboard at 390px and 1440px widths:
+  no horizontal page overflow or JavaScript/console errors.
+
+Manual reproduction:
+1. Run make. Use the HTTPS address printed by make.
+2. In a private window, visit the public pages with DevTools Console open.
+3. Use separate browser profiles for administrator and student sessions.
+4. Repeat the workflows above and check Network responses and Console.
+5. Change language/theme and repeat at mobile and desktop widths.
+
+Test limits:
+- A disposable database was used; a historical booking was seeded for charts.
+- The local self-signed HTTPS certificate was accepted by the test contexts.
+- Google Fonts requests were stubbed; external font download was not tested.
+- Native file-picker dialogs, the browser's PDF viewer and other operating
+  systems were not tested. A successful PDF response was verified.
+- Mobile checks used resized desktop browser viewports, not physical phones.
+- Safari/WebKit was not tested.
+
+Follow-up checks on 5 December 2026 (Google Chrome):
+- Immediate confirmation in the student UI and public booking API.
+- Competing meeting requests: one confirmed booking, the other receives 409.
+- Shared study capacity, immediate quota accounting and cancellation.
+- Live admin dashboard and removal of booking approval buttons/endpoints.
+- Account approval remains separate from booking confirmation.

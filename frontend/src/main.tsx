@@ -1,4 +1,3 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -10,17 +9,16 @@ import './pages/student/booking.css';
 import './pages/student/engagement.css';
 import './pages/auth/auth.css';
 import './pages/public/public.css';
+import './pages/public/motion.css';
 import App from './App';
+import { applyTheme, savedTheme } from './theme';
+
+applyTheme(savedTheme());
 
 const root = document.getElementById('root');
-if (!root) {
-  throw new Error('Missing root element');
-}
 
-createRoot(root).render(
-  <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
+createRoot(root!).render(
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>,
 );

@@ -1,28 +1,6 @@
 import { locales } from '../../i18n/languages';
 import type { StudentLanguage } from '../../i18n/student';
-import type { StudentActivityData, StudentNotification } from './studentTypes';
-
-function safeCount(value: number) {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
-export function activitySummary(data: StudentActivityData, upcomingBookings: number) {
-  const completedSessions = safeCount(data.completedSessions);
-  const reservedHours = safeCount(data.reservedHours);
-  const preferredTotal = data.preferredRoomTypes.reduce(
-    (total, item) => total + safeCount(item.count),
-    0,
-  );
-  return {
-    completedSessions,
-    reservedHours,
-    upcomingBookings: safeCount(upcomingBookings),
-    bookings: data.bookings,
-    cancelled: data.cancelled,
-    cancellationRate: data.cancellationRate,
-    preferredTotal,
-  };
-}
+import type { StudentNotification } from './studentTypes';
 
 export function notificationRelativeTime(
   notification: StudentNotification,

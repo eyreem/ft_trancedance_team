@@ -1,4 +1,11 @@
-import { Controller, Get, Header, Query, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import { stringify } from "csv-stringify/sync";
 import { CurrentUser, Roles } from "../auth/decorators.js";
 import { SessionGuard } from "../auth/session.guard.js";
@@ -45,6 +52,12 @@ export class AnalyticsController {
       ],
       escape_formulas: true,
     });
+  }
+
+  @Get("users/:userId")
+  @Roles("ADMIN")
+  userActivity(@Param("userId") userId: string, @Query() query: ReportRange) {
+    return this.analytics.activity(userId, query);
   }
 
   @Get("me")

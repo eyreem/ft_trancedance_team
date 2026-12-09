@@ -17,7 +17,11 @@ export class PrismaService
       // Prisma serializes date parameters in UTC; match that on every connection.
       options: "-c timezone=UTC",
     });
-    super({ adapter });
+    // Keep deleted markers and file bytes out of normal room responses.
+    super({
+      adapter,
+      omit: { room: { deletedAt: true, image: true, pdf: true } },
+    });
   }
 
   async onModuleInit(): Promise<void> {

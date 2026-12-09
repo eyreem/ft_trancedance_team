@@ -1,7 +1,7 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class RoomResponseDto {
-  @ApiProperty({ type: [String], example: ["wifi"] })
+  @ApiProperty({ type: [String], example: ["wifi", "power"] })
   equipment!: string[];
 
   @ApiProperty({ format: "uuid" })
@@ -21,4 +21,16 @@ export class RoomResponseDto {
 
   @ApiProperty({ example: true })
   active!: boolean;
+
+  @ApiProperty({ type: [Number], example: [8, 9, 10, 14, 15] })
+  availableHours!: number[];
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: "Latest room photo path, or null" })
+  imageUrl?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: "Room instructions PDF path, or null" })
+  pdfUrl?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  pdfName?: string | null;
 }

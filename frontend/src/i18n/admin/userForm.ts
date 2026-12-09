@@ -1,16 +1,17 @@
 const en = {
+  approvedRoleHint: 'Only approved accounts can become moderators.',
   reactivateAccount: 'Reactivate account',
   deleteHint:
     'A running booking must finish first. Future bookings will be cancelled and booking history will be kept.',
   suspendHint: 'Future bookings will be cancelled and existing sessions will be closed.',
 
-  passwordOptional: 'Leave empty to keep the current password.',
   passwordHint: 'Use 8–72 UTF-8 bytes with uppercase, lowercase, a number and a special character.',
   password: 'Password',
   accountHint:
     'Accounts created here are approved immediately. Self-registration still requires approval.',
   actionError: 'The action failed. Please try again.',
   admin: 'Administrator',
+  moderator: 'Moderator',
   approved: 'Approved',
   cancel: 'Go back',
   close: 'Close dialog',
@@ -23,31 +24,26 @@ const en = {
   name: 'Name',
   pending: 'Pending',
   permissionWarning: 'Confirm changes to roles or account access.',
-  reason: 'Reason',
   rejected: 'Rejected',
-  requestSent: 'Password reset requested.',
-  resetPassword: 'Send password reset',
   role: 'Role',
   save: 'Save changes',
   status: 'Status',
   student: 'Student',
   suspendAccount: 'Suspend account',
   suspended: 'Suspended',
-  userActions: 'User actions',
   userDetails: 'Account details',
   usersDescription: 'Find students, review access, and maintain secure accounts.',
-  viewActivity: 'View activity',
 };
 
 type UserFormText = typeof en;
 
 const fr: UserFormText = {
+  approvedRoleHint: 'Seuls les comptes approuvés peuvent devenir modérateurs.',
   reactivateAccount: 'Réactiver le compte',
   deleteHint:
     'Une réservation en cours doit se terminer. Les réservations futures seront annulées et l’historique sera conservé.',
   suspendHint: 'Les réservations futures seront annulées et les sessions seront fermées.',
 
-  passwordOptional: 'Laissez vide pour conserver le mot de passe actuel.',
   passwordHint:
     'Utilisez 8 à 72 octets UTF-8, avec majuscule, minuscule, chiffre et caractère spécial.',
   password: 'Mot de passe',
@@ -55,6 +51,7 @@ const fr: UserFormText = {
     'Les comptes créés ici sont approuvés immédiatement. Les inscriptions publiques restent à valider.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   admin: 'Administrateur',
+  moderator: 'Modérateur',
   approved: 'Approuvé',
   cancel: 'Retour',
   close: 'Fermer la fenêtre',
@@ -67,34 +64,30 @@ const fr: UserFormText = {
   name: 'Nom',
   pending: 'En attente',
   permissionWarning: 'Confirmez les changements de rôle ou d’accès.',
-  reason: 'Motif',
   rejected: 'Rejeté',
-  requestSent: 'Réinitialisation du mot de passe demandée.',
-  resetPassword: 'Envoyer la réinitialisation du mot de passe',
   role: 'Rôle',
   save: 'Enregistrer',
   status: 'Statut',
   student: 'Étudiant',
   suspendAccount: 'Suspendre le compte',
   suspended: 'Suspendu',
-  userActions: 'Actions du compte',
   userDetails: 'Détails du compte',
   usersDescription: 'Gérez les comptes, les rôles et les accès.',
-  viewActivity: 'Voir l’activité',
 };
 
 const ar: UserFormText = {
+  approvedRoleHint: 'يمكن ترقية الحسابات المقبولة فقط إلى مشرف.',
   reactivateAccount: 'إعادة تفعيل الحساب',
   deleteHint:
     'يجب انتظار نهاية الحجز الجاري. ستلغى الحجوزات المستقبلية مع الاحتفاظ بتاريخ الحجوزات.',
   suspendHint: 'ستلغى الحجوزات المستقبلية وتغلق جلسات الدخول الحالية.',
 
-  passwordOptional: 'اتركها فارغة للاحتفاظ بكلمة المرور الحالية.',
   passwordHint: 'من 8 إلى 72 بايت UTF-8، مع حرف كبير وصغير ورقم ورمز خاص.',
   password: 'كلمة المرور',
   accountHint: 'الحسابات التي تنشئها هنا مقبولة مباشرة. التسجيل العام يبقى في انتظار المراجعة.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   admin: 'مسؤول',
+  moderator: 'مشرف',
   approved: 'مقبول',
   cancel: 'رجوع',
   close: 'إغلاق النافذة',
@@ -107,20 +100,15 @@ const ar: UserFormText = {
   name: 'الاسم',
   pending: 'قيد المراجعة',
   permissionWarning: 'أكد تغييرات الدور أو صلاحية الدخول.',
-  reason: 'السبب',
   rejected: 'مرفوض',
-  requestSent: 'تم طلب تعيين كلمة المرور.',
-  resetPassword: 'إرسال رابط تعيين كلمة المرور',
   role: 'الدور',
   save: 'حفظ التغييرات',
   status: 'الحالة',
   student: 'طالب',
   suspendAccount: 'إيقاف الحساب',
   suspended: 'موقوف',
-  userActions: 'إجراءات الحساب',
   userDetails: 'تفاصيل الحساب',
   usersDescription: 'إدارة الحسابات والأدوار والوصول.',
-  viewActivity: 'عرض النشاط',
 };
 
 export const userFormText = { en, fr, ar };

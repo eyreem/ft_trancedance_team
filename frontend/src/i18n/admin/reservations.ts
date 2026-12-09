@@ -1,7 +1,5 @@
 const en = {
-  accessDenied: 'Only approved administrators can view reservations.',
-  apiBooking: 'API booking',
-  actionError: 'The action failed. Please try again.',
+  unlinkedUser: 'No linked account',
   actions: 'Actions',
   all: 'All',
   allStatuses: 'All statuses',
@@ -15,9 +13,7 @@ const en = {
   dateError: 'The end date must be on or after the start date.',
   exportCsv: 'Export CSV',
   from: 'From',
-  loginRequired: 'Please sign in as an administrator to view reservations.',
   noResults: 'No results found.',
-  reason: 'Reason',
   reservations: 'Reservations',
   reservationsDescription: 'Review campus reservations in Africa/Casablanca time.',
   room: 'Room',
@@ -31,9 +27,7 @@ const en = {
 type ReservationsText = typeof en;
 
 const fr: ReservationsText = {
-  accessDenied: 'Seuls les administrateurs approuvés peuvent consulter les réservations.',
-  apiBooking: 'Réservation API',
-  actionError: 'Échec de l’action. Veuillez réessayer.',
+  unlinkedUser: 'Aucun compte associé',
   actions: 'Actions',
   all: 'Tous',
   allStatuses: 'Tous les statuts',
@@ -47,9 +41,7 @@ const fr: ReservationsText = {
   dateError: 'La date de fin doit suivre ou égaler la date de début.',
   exportCsv: 'Exporter en CSV',
   from: 'Du',
-  loginRequired: 'Connectez-vous comme administrateur pour consulter les réservations.',
   noResults: 'Aucun résultat.',
-  reason: 'Motif',
   reservations: 'Réservations',
   reservationsDescription: 'Consultez les réservations selon le fuseau Africa/Casablanca.',
   room: 'Salle',
@@ -61,9 +53,7 @@ const fr: ReservationsText = {
 };
 
 const ar: ReservationsText = {
-  accessDenied: 'يمكن للمسؤولين المعتمدين فقط الاطلاع على الحجوزات.',
-  apiBooking: 'حجز عبر API',
-  actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
+  unlinkedUser: 'لا يوجد حساب مرتبط',
   actions: 'الإجراءات',
   all: 'الكل',
   allStatuses: 'جميع الحالات',
@@ -77,9 +67,7 @@ const ar: ReservationsText = {
   dateError: 'تاريخ النهاية يجب أن يوافق تاريخ البداية أو يأتي بعده.',
   exportCsv: 'تصدير CSV',
   from: 'من',
-  loginRequired: 'سجّل الدخول كمسؤول للاطلاع على الحجوزات.',
   noResults: 'لا توجد نتائج.',
-  reason: 'السبب',
   reservations: 'الحجوزات',
   reservationsDescription: 'مراجعة الحجوزات حسب توقيت Africa/Casablanca.',
   room: 'الغرفة',

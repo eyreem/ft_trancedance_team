@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { CampusChangesModule } from "../bookings/campus-changes.js";
+import { CampusChangesModule } from "../common/campus-changes.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { RealtimeGateway } from "./realtime.gateway.js";
 

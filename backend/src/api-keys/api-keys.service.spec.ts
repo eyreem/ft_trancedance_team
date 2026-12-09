@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
+import { CreateApiKeyDto } from "./dto/create-api-key.dto.js";
 import { ApiKeysService } from "./api-keys.service.js";
 
 describe("ApiKeysService security", () => {
@@ -54,7 +57,7 @@ describe("ApiKeysService security", () => {
 
   it("enforces scopes while accepting the correct scope", async () => {
     await expect(
-      serviceFor(baseKey).authenticate(rawKey, ["bookings:write"]),
+      serviceFor(baseKey).authenticate(rawKey, ["rooms:write"]),
     ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
     await expect(
       serviceFor(baseKey).authenticate(rawKey, ["rooms:read"]),
@@ -63,4 +66,11 @@ describe("ApiKeysService security", () => {
       scopes: ["rooms:read"],
     });
   });
+  it("accepts only room scopes when creating a key", async () => {
+    const valid = plainToInstance(CreateApiKeyDto, { name: "Rooms", scopes: ["rooms:read", "rooms:write"] });
+    expect(await validate(valid)).toEqual([]);
+    const invalid = plainToInstance(CreateApiKeyDto, { name: "Bookings", scopes: ["bookings:write"] });
+    expect(await validate(invalid)).toEqual(expect.arrayContaining([expect.objectContaining({ property: "scopes" })]));
+  });
+
 });

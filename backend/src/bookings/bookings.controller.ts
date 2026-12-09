@@ -26,11 +26,18 @@ import { RolesGuard } from "../auth/roles.guard.js";
 import { CurrentUser, Roles } from "../auth/decorators.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "./bookings.service.js";
-import { BookingQueryDto, CreateBookingDto } from "./booking.dto.js";
 import {
+  BookingQueryDto,
+  CreateBookingDto,
+  BookingUsageQueryDto,
+} from "./dto/booking.dto.js";
+import {
+  BookingPolicyDto,
+  BookingUsageDto,
   BookingListResponseDto,
   BookingResponseDto,
-} from "./booking-response.dto.js";
+  BookingWithRoomResponseDto,
+} from "./dto/booking-response.dto.js";
 
 @ApiTags("bookings")
 @ApiCookieAuth()
@@ -54,6 +61,21 @@ export class BookingsController {
     return this.bookings.create(dto, user);
   }
 
+  @Get("policy")
+  @ApiOkResponse({ type: BookingPolicyDto })
+  policy() {
+    return this.bookings.policy();
+  }
+
+  @Get("usage")
+  @ApiOkResponse({ type: BookingUsageDto })
+  usage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: BookingUsageQueryDto,
+  ) {
+    return this.bookings.usage(user, query.userId);
+  }
+
   @Get()
   @ApiOkResponse({ type: BookingListResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
@@ -64,6 +86,13 @@ export class BookingsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.bookings.list(query, user);
+  }
+
+  @Get(":id")
+  @ApiOkResponse({ type: BookingWithRoomResponseDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  get(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.bookings.get(id, user);
   }
 
   @Patch(":id/cancel")

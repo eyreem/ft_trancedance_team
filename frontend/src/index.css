@@ -1,5 +1,10 @@
 :root {
-  --palette-blue: #315ed3;
+  --theme-blue: #315ed3;
+  --theme-brown: #7e543c;
+  --theme-green: #2d6a4f;
+  --theme-coral: #a8433f;
+  --theme-dark: #11141b;
+  --palette-blue: var(--theme-blue);
   --palette-ink: #14233a;
   --palette-white: #ffffff;
   --palette-green: #087a55;
@@ -14,26 +19,10 @@
   --color-warning: var(--palette-amber);
   --color-danger: var(--palette-red);
   --color-on-solid: var(--palette-white);
-}
-
-:root[data-bs-theme='dark'] {
-  color-scheme: dark;
-  --color-background: var(--palette-ink);
-  --color-surface: color-mix(in srgb, var(--palette-ink) 92%, var(--palette-white));
-  --color-text: color-mix(in srgb, var(--palette-white) 94%, var(--palette-ink));
-  --color-primary: color-mix(in srgb, var(--palette-blue) 45%, var(--palette-white));
-  --color-success: color-mix(in srgb, var(--palette-green) 45%, var(--palette-white));
-  --color-warning: color-mix(in srgb, var(--palette-amber) 45%, var(--palette-white));
-  --color-danger: color-mix(in srgb, var(--palette-red) 45%, var(--palette-white));
-  --color-on-solid: var(--palette-ink);
-}
-
-:root {
   --color-background: color-mix(in srgb, var(--color-surface) 97%, var(--color-text));
   --color-text-muted: color-mix(in srgb, var(--color-text) 70%, var(--color-surface));
   --color-border: color-mix(in srgb, var(--color-text) 16%, var(--color-surface));
   --color-border-strong: color-mix(in srgb, var(--color-text) 30%, var(--color-surface));
-  --color-input-background: var(--color-background);
   --color-primary-hover: color-mix(in srgb, var(--color-primary) 85%, var(--color-text));
   --color-primary-soft: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
   --color-primary-soft-hover: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
@@ -43,24 +32,17 @@
   --color-danger-hover: color-mix(in srgb, var(--color-danger) 85%, var(--color-text));
   --color-info: var(--color-primary);
   --color-info-soft: var(--color-primary-soft);
-  --color-sidebar: var(--palette-ink);
-  --color-sidebar-text: color-mix(in srgb, var(--palette-white) 80%, var(--palette-ink));
-  --color-sidebar-caption: color-mix(in srgb, var(--palette-white) 60%, var(--palette-ink));
-  --color-sidebar-active: color-mix(in srgb, var(--palette-blue) 30%, var(--palette-ink));
-  --color-sidebar-border: color-mix(in srgb, var(--palette-white) 18%, var(--palette-ink));
-  --color-on-dark-accent: color-mix(in srgb, var(--palette-blue) 35%, var(--palette-white));
   --color-progress-track: var(--color-border);
-  --color-chart-grid: var(--color-border);
-  --color-chart-bar: color-mix(in srgb, var(--color-primary) 40%, var(--color-surface));
   --color-overlay: color-mix(in srgb, var(--palette-ink) 45%, transparent);
   --color-shadow: color-mix(in srgb, var(--palette-ink) 10%, transparent);
-  --color-photo-overlay-start: color-mix(in srgb, var(--palette-ink) 30%, transparent);
-  --color-photo-overlay-end: color-mix(in srgb, var(--palette-ink) 88%, transparent);
+  --color-shadow-base: var(--color-text);
   --color-transparent: transparent;
 
   --bs-body-color: var(--color-text);
   --bs-body-bg: var(--color-background);
   --bs-body-font-family: 'Cairo', system-ui, sans-serif;
+  --bs-body-font-size: 15px;
+  --bs-body-line-height: 1.6;
   --bs-heading-color: var(--color-text);
   --bs-emphasis-color: var(--color-text);
   --bs-secondary-color: var(--color-text-muted);
@@ -91,6 +73,56 @@
   --bs-form-invalid-border-color: var(--color-danger);
 }
 
+/* Each theme only lists the colors that change. Everything else comes from :root. */
+:root[data-theme='brown'] {
+  --palette-ink: #33221a;
+  --color-primary: var(--theme-brown);
+  --color-background: color-mix(in srgb, #e7caa2 18%, var(--color-surface));
+  --color-border: #d6c6ad;
+  --color-border-strong: #c5b4a0;
+  --color-primary-soft: color-mix(in srgb, #e7caa2 45%, var(--color-surface));
+  --color-primary-soft-hover: color-mix(in srgb, #e7caa2 70%, var(--color-surface));
+}
+
+:root[data-theme='green'] {
+  --palette-ink: #081c15;
+  --color-primary: var(--theme-green);
+  --color-background: color-mix(in srgb, #d8f3dc 35%, var(--color-surface));
+  --color-border: #b7e4c7;
+  --color-border-strong: #95d5b2;
+  --color-primary-soft: #d8f3dc;
+  --color-primary-soft-hover: #b7e4c7;
+}
+
+/* The coral palette is too light for white button text, so the primary is a darker coral. */
+:root[data-theme='coral'] {
+  --palette-ink: #3b1f1f;
+  --color-primary: var(--theme-coral);
+  --color-background: color-mix(in srgb, #ffdab9 22%, var(--color-surface));
+  --color-border: #fbc4ab;
+  --color-border-strong: #f8ad9d;
+  --color-primary-soft: color-mix(in srgb, #ffdab9 55%, var(--color-surface));
+  --color-primary-soft-hover: #ffdab9;
+}
+
+:root[data-theme='dark'] {
+  --palette-blue: #8fb0ff;
+  --palette-ink: #e8ecf4;
+  --palette-white: #1b202b;
+  --palette-green: #5fd3a8;
+  --palette-amber: #efbf62;
+  --palette-red: #ff909f;
+  --palette-night: var(--theme-dark);
+  --palette-black: #000000;
+
+  color-scheme: dark;
+  --color-background: var(--palette-night);
+  --color-on-solid: var(--palette-night);
+  --color-overlay: color-mix(in srgb, var(--palette-black) 65%, transparent);
+  --color-shadow: color-mix(in srgb, var(--palette-black) 45%, transparent);
+  --color-shadow-base: var(--palette-black);
+}
+
 body {
   margin: 0;
   color: var(--color-text);
@@ -107,11 +139,20 @@ h4 {
   color: var(--color-text);
 }
 
-a {
-  color: var(--color-primary);
+h1 {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 42px;
 }
 
-.text-brand {
+@media (max-width: 767px) {
+  h1 {
+    font-size: 24px;
+    line-height: 34px;
+  }
+}
+
+a {
   color: var(--color-primary);
 }
 
@@ -122,6 +163,10 @@ a {
 
 .text-secondary {
   color: var(--color-text-muted) !important;
+}
+
+.text-primary {
+  color: var(--color-primary) !important;
 }
 
 fieldset {

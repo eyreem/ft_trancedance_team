@@ -3,19 +3,15 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
   Param,
-  Patch,
   Post,
   Put,
-  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -30,14 +26,10 @@ import {
   type ApiKeyRequest,
 } from "../api-keys/api-key.guard.js";
 import { ApiErrorDto } from "../common/errors/api-error.dto.js";
-import { BookingsService } from "../bookings/bookings.service.js";
-import { CreateBookingDto } from "../bookings/dto/create-booking.dto.js";
+import { RoomResponseDto } from "../rooms/room-response.dto.js";
 import { RoomsService } from "../rooms/rooms.service.js";
-import { RoomQueryDto } from "../rooms/room-query.dto.js";
-import { BookingQueryDto } from "../bookings/dto/booking-query.dto.js";
 import {
   CreateRoomDto,
-  UpdateRoomDto,
   ReplaceRoomDto,
 } from "../rooms/room-input.dto.js";
 
@@ -64,7 +56,6 @@ import {
 export class PublicApiController {
   constructor(
     private readonly roomsService: RoomsService,
-    private readonly bookingsService: BookingsService,
   ) {}
 
   @Get("rooms")
@@ -77,7 +68,12 @@ export class PublicApiController {
           {
             id: "550e8400-e29b-41d4-a716-446655440000",
             name: "Conference Room",
+            type: "meeting",
             capacity: 20,
+            location: "First floor",
+            active: true,
+            equipment: ["wifi", "power"],
+            availableHours: [8, 9, 10, 14, 15],
             available: true,
           },
         ],
@@ -88,16 +84,6 @@ export class PublicApiController {
     return this.roomsService.listPublic();
   }
 
-  @Get("rooms/search")
-  @ApiKeyScopes("rooms:read")
-  @ApiOperation({ summary: "Search active rooms with numeric pagination" })
-  @ApiOkResponse({ schema: { example: { rooms: [] } } })
-  searchRooms(
-    @Query() query: RoomQueryDto,
-  ): ReturnType<RoomsService["searchPublic"]> {
-    return this.roomsService.searchPublic(query);
-  }
-
   @Get("rooms/:id")
   @ApiKeyScopes("rooms:read")
   @ApiOperation({ summary: "Get an active room" })
@@ -106,7 +92,12 @@ export class PublicApiController {
       example: {
         id: "550e8400-e29b-41d4-a716-446655440000",
         name: "Conference Room",
+        type: "meeting",
         capacity: 20,
+        location: "First floor",
+        active: true,
+        equipment: ["wifi", "power"],
+        availableHours: [8, 9, 10, 14, 15],
         available: true,
       },
     },
@@ -119,29 +110,10 @@ export class PublicApiController {
   @Post("rooms")
   @ApiKeyScopes("rooms:write")
   @ApiOperation({ summary: "Create a room" })
-  @ApiCreatedResponse({
-    schema: { example: { id: "uuid", name: "Study Room A" } },
-  })
+  @ApiCreatedResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
-  createRoom(
-    @Body() dto: CreateRoomDto,
-    @Req() request: ApiKeyRequest,
-  ): ReturnType<RoomsService["create"]> {
-    return this.roomsService.create(dto, `api-key:${request.apiKey!}`);
-  }
-
-  @Patch("rooms/:id")
-  @ApiKeyScopes("rooms:write")
-  @ApiOperation({ summary: "Update a room" })
-  @ApiOkResponse({ schema: { example: { id: "uuid", name: "Study Room A" } } })
-  @ApiBadRequestResponse({ type: ApiErrorDto })
-  @ApiNotFoundResponse({ type: ApiErrorDto })
-  updateRoom(
-    @Param("id") id: string,
-    @Body() dto: UpdateRoomDto,
-    @Req() request: ApiKeyRequest,
-  ): ReturnType<RoomsService["update"]> {
-    return this.roomsService.update(id, dto, `api-key:${request.apiKey!}`);
+  createRoom(@Body() dto: CreateRoomDto): ReturnType<RoomsService["create"]> {
+    return this.roomsService.create(dto);
   }
 
   @Put("rooms/:id")
@@ -149,16 +121,7 @@ export class PublicApiController {
   @ApiOperation({
     summary: "Replace every editable room field; this is not a partial update",
   })
-  @ApiOkResponse({
-    schema: {
-      example: {
-        id: "uuid",
-        name: "Study Room A",
-        active: true,
-        equipment: ["wifi"],
-      },
-    },
-  })
+  @ApiOkResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
   replaceRoom(
@@ -185,86 +148,4 @@ export class PublicApiController {
     );
   }
 
-  @Get("bookings")
-  @ApiKeyScopes("bookings:read")
-  @ApiOperation({ summary: "List bookings owned by the API key" })
-  @ApiOkResponse({
-    schema: {
-      example: {
-        bookings: [
-          {
-            id: "650e8400-e29b-41d4-a716-446655440000",
-            roomId: "550e8400-e29b-41d4-a716-446655440000",
-            startTime: "2026-11-20T10:00:00.000Z",
-            endTime: "2026-11-20T11:00:00.000Z",
-            createdAt: "2026-11-13T10:00:00.000Z",
-          },
-        ],
-      },
-    },
-  })
-  listBookings(
-    @Req() request: ApiKeyRequest,
-    @Query() query: BookingQueryDto,
-  ): ReturnType<BookingsService["listForApiKey"]> {
-    return this.bookingsService.listForApiKey(request.apiKey!, query);
-  }
-
-  @Post("bookings")
-  @HttpCode(201)
-  @ApiKeyScopes("bookings:write")
-  @ApiOperation({ summary: "Create a booking using shared booking rules" })
-  @ApiCreatedResponse({
-    schema: {
-      example: {
-        id: "650e8400-e29b-41d4-a716-446655440000",
-        roomId: "550e8400-e29b-41d4-a716-446655440000",
-        startTime: "2026-11-20T10:00:00.000Z",
-        endTime: "2026-11-20T11:00:00.000Z",
-        createdAt: "2026-11-13T10:00:00.000Z",
-      },
-    },
-  })
-  @ApiBadRequestResponse({ type: ApiErrorDto })
-  @ApiConflictResponse({ type: ApiErrorDto })
-  @ApiNotFoundResponse({ type: ApiErrorDto })
-  createBooking(
-    @Req() request: ApiKeyRequest,
-    @Body() dto: CreateBookingDto,
-  ): ReturnType<BookingsService["createForApiKey"]> {
-    return this.bookingsService.createForApiKey(request.apiKey!, dto);
-  }
-
-  @Get("bookings/:id")
-  @ApiKeyScopes("bookings:read")
-  @ApiOperation({ summary: "Get a booking owned by the API key" })
-  @ApiOkResponse({
-    schema: {
-      example: {
-        id: "650e8400-e29b-41d4-a716-446655440000",
-        roomId: "550e8400-e29b-41d4-a716-446655440000",
-        startTime: "2026-11-20T10:00:00.000Z",
-        endTime: "2026-11-20T11:00:00.000Z",
-        createdAt: "2026-11-13T10:00:00.000Z",
-      },
-    },
-  })
-  @ApiNotFoundResponse({ type: ApiErrorDto })
-  getBooking(
-    @Req() request: ApiKeyRequest,
-    @Param("id") id: string,
-  ): ReturnType<BookingsService["getForApiKey"]> {
-    return this.bookingsService.getForApiKey(id, request.apiKey!);
-  }
-  @Delete("bookings/:id")
-  @ApiKeyScopes("bookings:write")
-  @ApiOperation({
-    summary: "Cancel an upcoming booking created by this API key",
-  })
-  @ApiOkResponse({ schema: { example: { id: "uuid", status: "cancelled" } } })
-  @ApiConflictResponse({ type: ApiErrorDto })
-  @ApiNotFoundResponse({ type: ApiErrorDto })
-  cancelBooking(@Param("id") id: string, @Req() request: ApiKeyRequest) {
-    return this.bookingsService.cancelForApiKey(id, request.apiKey!);
-  }
 }

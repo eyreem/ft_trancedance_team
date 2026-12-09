@@ -1,54 +1,36 @@
-import type { Key, ReactNode } from 'react';
-import EmptyState from './EmptyState';
+import type { ReactNode } from 'react';
 
-type TableColumn<T> = {
-  key: string;
-  header: ReactNode;
-  render: (row: T) => ReactNode;
-};
+/** A column is its label, or { label, className } to set the header class (is-main, is-number, is-actions). */
+type TableColumn = string | { label: string; className?: string };
 
-type TableProps<T> = {
+type TableProps = {
   caption: string;
-  columns: TableColumn<T>[];
-  rows: T[];
-  getRowKey: (row: T) => Key;
-  emptyMessage?: string;
+  columns: TableColumn[];
+  className?: string;
+  children: ReactNode;
 };
 
-export default function Table<T>(properties: TableProps<T>)
-{
-  const { caption, columns, rows, getRowKey, emptyMessage = 'No results found.' } = properties;
-
+export default function Table({ caption, columns, className = '', children }: TableProps) {
   return (
-    <div className="table-responsive">
-      <table className="table align-middle bookit-table mb-0">
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th key={column.key} scope="col">
-                {column.header}
-              </th>
-            ))}
+    <div className={`bookit-table-wrap ${className}`}>
+      <table className="bookit-table" role="table">
+        <caption className="visually-hidden">{caption}</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            {columns.map((column, index) => {
+              // A plain label in the last position is the actions column.
+              const header = typeof column === 'string'
+                ? { label: column, className: index === columns.length - 1 ? 'is-actions' : undefined }
+                : column;
+              return (
+                <th key={header.label} role="columnheader" scope="col" className={header.className}>
+                  {header.label}
+                </th>
+              );
+            })}
           </tr>
         </thead>
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length}>
-                <EmptyState title={emptyMessage} />
-              </td>
-            </tr>
-          ) : (
-            rows.map((row) => (
-              <tr key={getRowKey(row)}>
-                {columns.map((column) => (
-                  <td key={column.key}>{column.render(row)}</td>
-                ))}
-              </tr>
-            ))
-          )}
-        </tbody>
+        <tbody role="rowgroup">{children}</tbody>
       </table>
     </div>
   );

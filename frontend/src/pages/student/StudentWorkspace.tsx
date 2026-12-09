@@ -2,11 +2,12 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError, needsSessionRevalidation } from '../../api/http';
 import {
-  availabilityPath, cancelBooking, createBooking, listBookings, markNotificationRead, roomPath,
-  type ApiNotification, type ApiRoom, type Availability, type BookingWithRoom, type Page, type PersonalAnalytics, type RoomFile,
+  availabilityPath, cancelBooking, createBooking, listBookings, markNotificationRead, markAllNotificationsRead, roomPath,
+  type ApiNotification, type ApiRoom, type Availability, type BookingWithRoom, type Page, type PersonalAnalytics,
 } from '../../api/student';
 import { useRoomRealtime } from '../../hooks/useRoomRealtime';
 import { useApiQuery } from '../../hooks/useApiQuery';
+import { campusMidnight } from '../../campusTime';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { useLanguage } from '../../i18n/useLanguage';
 import BookingSuccess from './BookingSuccess';
@@ -17,14 +18,14 @@ import ReservationReview from './ReservationReview';
 import RoomCatalog from './RoomCatalog';
 import RoomDetails from './RoomDetails';
 import { campusDate, campusMonday } from './studentAvailability';
-import { toStudentActivity, toStudentNotification, toStudentReservation, toStudentRoom } from './studentAdapters';
-import { StudentSession } from './StudentSession';
-import type { ReservationSelection, StudentNotificationDestination, StudentPage, StudentReservation, StudentSection } from './studentTypes';
+import { toWeeklyAvailability, toStudentActivity, toStudentReservation, toStudentRoom } from './studentAdapters';
+import { SessionContext } from '../../Session';
+import type { ReservationSelection, StudentPage, StudentReservation, StudentSection } from './studentTypes';
 
 export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const session = useContext(StudentSession);
+  const session = useContext(SessionContext);
   const { language, setLanguage } = useLanguage();
   const [selection, setSelection] = useState<ReservationSelection>();
   const [clock, setClock] = useState(() => new Date().toISOString());
@@ -41,7 +42,8 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     ? page.bookingId ?? (typeof receiptId === 'string' ? receiptId : undefined) : undefined;
   const revision = session?.revision;
   const routeRevision = `${location.key}:${revision}`;
-  const bookings = useApiQuery(showBookings || successId ? 'bookings' : '', listBookings, routeRevision);
+  const bookings = useApiQuery(showBookings ? 'bookings' : '', listBookings, routeRevision);
+  const receipt = useApiQuery<BookingWithRoom>(successId ? 'bookings/' + encodeURIComponent(successId) : '', undefined, routeRevision);
   const upcoming = useApiQuery<Page<BookingWithRoom>>(
     showActivity ? 'bookings?status=confirmed&period=upcoming&pageSize=1' : '', undefined, routeRevision,
   );
@@ -49,8 +51,8 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const notificationQuery = useApiQuery<{ notifications: ApiNotification[] }>(
     'notifications', undefined, showNotifications ? routeRevision : revision,
   );
-  const notifications = (notificationQuery.data?.notifications ?? []).map(toStudentNotification);
-  const unreadNotifications = notifications.filter((item) => !item.read).length;
+  const notifications = (notificationQuery.data?.notifications ?? []);
+  const unreadNotifications = notifications.filter((item) => !item.isRead).length;
   const refresh = session?.refresh;
   const reloadNotifications = notificationQuery.reload;
 
@@ -65,8 +67,8 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   }, []);
 
   useEffect(() => {
-    if ([bookings.error, upcoming.error, notificationQuery.error].some(needsSessionRevalidation)) refresh?.();
-  }, [bookings.error, upcoming.error, notificationQuery.error, refresh]);
+    if ([bookings.error, receipt.error, upcoming.error, notificationQuery.error].some(needsSessionRevalidation)) refresh?.();
+  }, [bookings.error, receipt.error, upcoming.error, notificationQuery.error, refresh]);
 
   function go(hash: string) {
     navigate('/#' + hash);
@@ -122,19 +124,8 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   }
 
   async function markAllRead() {
-    const ids = notifications.filter((item) => !item.read).map((item) => item.id);
-    let failure: unknown;
     try {
-      for (let index = 0; index < ids.length; index += 6) {
-        const results = await Promise.allSettled(ids.slice(index, index + 6).map(markNotificationRead));
-        for (const result of results) {
-          if (result.status === 'rejected') {
-            failure = result.reason;
-            if (needsSessionRevalidation(failure) || (failure instanceof ApiError && failure.status === 401)) throw failure;
-          }
-        }
-      }
-      if (failure) throw failure;
+      await markAllNotificationsRead();
     } catch (error) {
       refreshIfSessionError(error);
       throw error;
@@ -143,19 +134,14 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     }
   }
 
-  function openNotification(destination: StudentNotificationDestination) {
-    if (!alive.current) return;
-    if (destination.type === 'room') openRoom(destination.roomId);
-    else if (destination.type === 'booking') go('booking/success/' + encodeURIComponent(destination.bookingId));
-    else go(destination.type);
-  }
+
 
   const shared = { language, onLanguageChange: setLanguage, onNavigate, unreadNotifications };
   if (showNotifications) {
     return <StudentNotifications {...shared} clock={clock} notifications={notifications}
       loading={notificationQuery.loading && !notificationQuery.data}
       error={notificationQuery.error && apiErrorText(notificationQuery.error, language)}
-      onRetry={reloadNotifications} onMarkRead={markRead} onMarkAllRead={markAllRead} onOpen={openNotification} />;
+      onRetry={reloadNotifications} onMarkRead={markRead} onMarkAllRead={markAllRead} />;
   }
   if (showActivity) {
     return <LiveActivity {...shared} clock={clock} upcoming={upcoming} />;
@@ -166,11 +152,11 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
         onConfirm={confirm} onChangeTime={(value) => { setSelection(undefined); openRoom(value.room.id); }}
         onReturnToRooms={() => go('rooms')} />;
     }
-    const restored = bookings.data?.find((item) => item.id === successId);
+    const restored = receipt.data;
     return <BookingSuccess {...shared} clock={clock}
       reservation={restored && toStudentReservation(restored, toStudentRoom(restored.room))}
       onViewBookings={() => go('bookings')}
-      loading={bookings.loading} error={bookings.error && apiErrorText(bookings.error, language)} onRetry={bookings.reload} />;
+      loading={receipt.loading} error={receipt.error && apiErrorText(receipt.error, language)} onRetry={receipt.reload} />;
   }
   if (showBookings) {
     return <MyBookings {...shared} clock={clock}
@@ -191,11 +177,13 @@ function LiveActivity({ clock, upcoming, ...props }: Pick<LiveRoomProps,
     clock: string;
     upcoming: ReturnType<typeof useApiQuery<Page<BookingWithRoom>>>;
   }) {
-  const [range, setRange] = useState(() => makeActivityRange());
-  const session = useContext(StudentSession);
-  const revision = session?.revision;
+  const today = campusDate(clock);
+  const range = { from: campusMidnight(campusMonday(clock)), to: campusMidnight(today, 1) };
+  const [retry, setRetry] = useState(0);
+  const session = useContext(SessionContext);
+  const revision = `${session?.revision}:${retry}`;
   const activity = useApiQuery<PersonalAnalytics>('analytics/me?' + new URLSearchParams(range), undefined, revision);
-  const history = useApiQuery('bookings?' + new URLSearchParams(range), listBookings, revision);
+  const history = useApiQuery('bookings?period=activity&' + new URLSearchParams(range), listBookings, revision);
   const error = activity.error ?? history.error ?? upcoming.error;
   const refresh = session?.refresh;
 
@@ -208,13 +196,7 @@ function LiveActivity({ clock, upcoming, ...props }: Pick<LiveRoomProps,
     upcomingBookings={upcoming.data?.total}
     loading={activity.loading || history.loading || upcoming.loading}
     error={error && apiErrorText(error, props.language)}
-    onRetry={() => { setRange(makeActivityRange()); upcoming.reload(); }} />;
-}
-
-function makeActivityRange() {
-  const to = new Date();
-  const from = new Date(to.getTime() - 28 * 86400000);
-  return { from: from.toISOString(), to: to.toISOString() };
+    onRetry={() => { setRetry((value) => value + 1); upcoming.reload(); }} />;
 }
 
 type LiveRoomProps = {
@@ -230,37 +212,34 @@ type LiveRoomProps = {
 
 function LiveRoom({ id, clock, language, ...props }: LiveRoomProps) {
   const [date, setDate] = useState(() => campusDate());
-  const session = useContext(StudentSession);
-  const revision = session?.revision;
+  const session = useContext(SessionContext);
+  const revision = `${session?.revision}:${campusMonday(clock)}`;
   const details = useApiQuery<ApiRoom>(roomPath(id), undefined, revision);
-  const files = useApiQuery<RoomFile[]>(details.data ? roomPath(id) + '/files' : '', undefined, revision);
   const availability = useApiQuery<Availability>(details.data?.active ? availabilityPath(id, date) : '', undefined, revision);
   const refresh = session?.refresh;
   useEffect(() => {
-    if ([details.error, availability.error, files.error].some(needsSessionRevalidation)) refresh?.();
-  }, [details.error, availability.error, files.error, refresh]);
+    if ([details.error, availability.error].some(needsSessionRevalidation)) refresh?.();
+  }, [details.error, availability.error, refresh]);
   const reloadDetails = details.reload;
   const reloadAvailability = availability.reload;
-  const reloadFiles = files.reload;
   const reloadRoom = useCallback(() => {
     reloadDetails();
     reloadAvailability();
-    reloadFiles();
-  }, [reloadDetails, reloadAvailability, reloadFiles]);
+  }, [reloadDetails, reloadAvailability]);
   const connected = useRoomRealtime(details.data?.id ?? '', reloadRoom, refresh);
   const missing = details.error instanceof ApiError && [403, 404].includes(details.error.status);
   const readOnlyIntervals = availability.data?.roomId === id && availability.data.date === date
     && availability.data.timezone === 'Africa/Casablanca' ? availability.data.slots : [];
   return <RoomDetails {...props} language={language}
-    room={!missing && details.data ? toStudentRoom(details.data, files.data) : null}
+    room={!missing && details.data ? toStudentRoom(details.data) : null}
     date={date} clock={clock} intervals={readOnlyIntervals}
+    weekly={availability.data?.roomId === id && availability.data.date === date
+      ? toWeeklyAvailability(availability.data, clock) : undefined}
     loading={details.loading && !details.data}
     error={details.error && !missing ? apiErrorText(details.error, language) : undefined}
     onRetry={details.reload}
     onDateChange={setDate} availabilityLoading={availability.loading}
     reconnecting={!connected && Boolean(availability.data)}
-    filesError={files.error && apiErrorText(files.error, language)}
-    onFilesRetry={files.reload}
     availabilityError={availability.error && apiErrorText(availability.error, language)}
     onAvailabilityRetry={availability.reload} />;
 }

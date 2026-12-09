@@ -16,14 +16,13 @@ import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
 
-export type BookingTab = 'upcoming' | 'past' | 'cancelled' | 'current';
+type BookingTab = 'upcoming' | 'past' | 'cancelled' | 'current';
 
 type MyBookingsProps = StudentPageProps & {
   reservations: StudentReservation[];
   clock: string;
   onViewRoom?: (reservation: StudentReservation) => void;
   onCancel?: (reservation: StudentReservation) => void | Promise<void>;
-  initialTab?: BookingTab;
 };
 
 export default function MyBookings(properties: MyBookingsProps) {
@@ -38,11 +37,10 @@ export default function MyBookings(properties: MyBookingsProps) {
     loading = false,
     error,
     onRetry,
-    initialTab = 'upcoming',
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = bookingText[language];
-  const [tab, setTab] = useState<BookingTab>(initialTab);
+  const [tab, setTab] = useState<BookingTab>('upcoming');
   const [selected, setSelected] = useState<StudentReservation | null>(null);
   const busy = useRef(false);
   const [cancelling, setCancelling] = useState(false);
@@ -105,7 +103,7 @@ export default function MyBookings(properties: MyBookingsProps) {
         </header>
         {cancelled && <Alert variant="success" role="status">{text.cancelledNotice}</Alert>}
 
-        <div className="student-booking-tabs" role="group" aria-label={text.bookingsTitle}>
+        <div className="student-booking-tabs bookit-tabs" role="group" aria-label={text.bookingsTitle}>
           {tabs.map((item) => (
             <button
               key={item}
@@ -171,7 +169,12 @@ export default function MyBookings(properties: MyBookingsProps) {
               <span><bdi>{formatInterval(selected, language, true)}</bdi></span>
               {cancelError || (!cancellationAvailable && !cancelling) ? (
                 <Alert variant="danger" role="alert">{cancelError || text.cancellationUnavailable}</Alert>
-              ) : <p>{text.cancelConfirmation}</p>}
+              ) : <>
+                <p>{text.cancelConfirmation}</p>
+                {currentSelection?.status === 'confirmed'
+                  && Date.parse(currentSelection.startsAt) - Date.parse(clock) <= 30 * 60_000
+                  && <Alert variant="warning">{text.lateCancelWarning}</Alert>}
+              </>}
             </div>
           )}
         </ConfirmDialog>
@@ -210,13 +213,15 @@ function BookingCard(properties: {
     <Card className="student-booking-card">
       {reservation.room.image && <img src={reservation.room.image} alt="" />}
       <div className="student-booking-card-main">
-        <span className={`badge text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
+        <span className={`badge bookit-status text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
         <h2>{reservation.room.name[language]}</h2>
         <p>{reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom} · {bookingDuration(reservation, language)}</p>
         <p><bdi>{formatInterval(reservation, language, true)}</bdi></p>
         <span>{text.timezoneSession}</span>
       </div>
       <div className="student-booking-card-actions">
+        {reservation.cancellationReason === 'student.cancelled_late'
+          && <p className="text-warning">{text.lateCancelWarning}</p>}
         <a
           className="btn btn-outline-secondary"
           href={`#rooms/${encodeURIComponent(reservation.room.id)}`}
@@ -227,7 +232,7 @@ function BookingCard(properties: {
         <Link className="btn btn-outline-secondary" to={'/#booking/success/' + encodeURIComponent(reservation.id)}>{text.viewReceipt}</Link>
         {canCancelReservation(reservation, clock) ? (
           <Button variant="soft" disabled={!onCancel} onClick={() => onCancel?.(reservation)}>{text.cancelBooking}</Button>
-        ) : reservation.status !== 'cancelled' && <small>{text.liveFreeToCancel}</small>}
+        ) : null}
       </div>
     </Card>
   );

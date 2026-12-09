@@ -1,4 +1,4 @@
-export type ErrorDetail = { field: string; rule: string; message: string };
+type ErrorDetail = { field: string; rule: string; message: string };
 
 export class ApiError extends Error {
   status: number;
@@ -16,7 +16,7 @@ export class ApiError extends Error {
 
 export const sessionChangedEvent = 'bookit:session-changed';
 
-export function signalSessionChange(acrossTabs = false) {
+function signalSessionChange(acrossTabs = false) {
   window.dispatchEvent(new Event(sessionChangedEvent));
   if (acrossTabs) {
     try {
@@ -44,7 +44,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const changesSession = options.method === 'POST' && (endpoint === 'auth/login' || endpoint === 'auth/logout');
   if (response.ok && changesSession) signalSessionChange(true);
   if (!response.ok) {
-    if (response.status === 401 && endpoint !== 'auth/me' && endpoint !== 'auth/login' && !options.signal?.aborted) {
+    if (response.status === 401 && endpoint !== 'auth/session' && endpoint !== 'auth/login' && !options.signal?.aborted) {
       signalSessionChange();
     }
     const body = response.headers.get('content-type')?.includes('json')

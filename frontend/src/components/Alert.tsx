@@ -12,7 +12,7 @@ export default function Alert(properties: AlertProps)
 
   return (
     <div role={role} className={`alert alert-${variant}`}>
-      {children}
+      <div className="alert-content">{children}</div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { StudentLanguage } from './student';
 
 const en = {
+  lateCancelWarning: "Cancelling a confirmed booking with 30 minutes or less remaining frees the place, but prevents new meeting and study bookings on that campus day. The weekly allowance is not restored.",
   liveLoading: "Loading reservations…",
   retry: "Retry",
   current: "In progress",
@@ -15,7 +16,7 @@ const en = {
   changeTime: 'Change time',
   confirmBooking: 'Confirm booking',
   confirmed: 'Confirmed',
-  liveConfirming: "Confirming reservation…",
+  liveConfirming: "Confirming booking…",
   completed: 'Completed',
   exploreRooms: 'Explore available rooms',
   keepReservation: 'Keep reservation',
@@ -25,11 +26,11 @@ const en = {
   past: 'Past',
   pastEmpty: 'No past reservations.',
   pastEmptyHint: 'Completed sessions will appear here.',
-  readyToConfirm: 'Ready to confirm?',
-  reviewSubtitle: 'Make sure everything looks right before confirming.',
+  readyToConfirm: 'Ready to book this room?',
+  reviewSubtitle: 'Check the details. Your booking is confirmed immediately if the space is still available.',
   reviewTitle: 'Review your reservation',
-  liveFreeToCancel: "You can cancel before the session starts.",
-  timezoneSession: 'Africa/Casablanca · 60-minute session',
+  liveFreeToCancel: "You can cancel before the session starts. Cancelling a confirmed booking with 30 minutes or less remaining blocks new bookings that day and does not restore your weekly allowance.",
+  timezoneSession: 'Campus time · Africa/Casablanca',
   upcoming: 'Upcoming',
   upcomingEmpty: 'No upcoming reservations.',
   viewBookings: 'View my bookings',
@@ -43,9 +44,10 @@ const en = {
   cancellationUnavailable: "Only confirmed reservations that have yet to start can be cancelled.",
 };
 
-type BookingText = Record<keyof typeof en, string>;
+type BookingText = typeof en;
 
 const fr: BookingText = {
+  lateCancelWarning: "Annuler une réservation confirmée à 30 minutes ou moins du début libère la place, mais bloque toute nouvelle réservation ce jour-là. Le quota hebdomadaire n’est pas rétabli.",
   liveLoading: "Chargement des réservations…",
   retry: "Réessayer",
   current: "En cours",
@@ -70,11 +72,11 @@ const fr: BookingText = {
   past: 'Passées',
   pastEmpty: 'Aucune réservation passée.',
   pastEmptyHint: 'Les sessions terminées apparaîtront ici.',
-  readyToConfirm: 'Prêt à confirmer ?',
-  reviewSubtitle: 'Vérifiez les informations avant de confirmer.',
+  readyToConfirm: 'Prêt à réserver cette salle ?',
+  reviewSubtitle: 'Vérifiez les informations. La réservation est confirmée immédiatement si la place est encore disponible.',
   reviewTitle: 'Vérifiez votre réservation',
-  liveFreeToCancel: "Vous pouvez annuler avant le début de la session.",
-  timezoneSession: 'Africa/Casablanca · session de 60 minutes',
+  liveFreeToCancel: "Vous pouvez annuler avant le début. Une annulation de réservation confirmée à 30 minutes ou moins bloque les nouvelles réservations du jour et ne rétablit pas le quota hebdomadaire.",
+  timezoneSession: 'Heure du campus · Africa/Casablanca',
   upcoming: 'À venir',
   upcomingEmpty: 'Aucune réservation à venir.',
   viewBookings: 'Voir mes réservations',
@@ -85,10 +87,11 @@ const fr: BookingText = {
   viewReceipt: "Voir le reçu",
   cancelledNotice: "Réservation annulée.",
   cancelConfirmation: "Voulez-vous annuler cette réservation ?",
-  cancellationUnavailable: "Seules les réservations confirmées qui n’ont pas encore commencé peuvent être annulées.",
+  cancellationUnavailable: "Seules les réservations confirmées qui n’ont pas commencé peuvent être annulées.",
 };
 
 const ar: BookingText = {
+  lateCancelWarning: "إلغاء حجز مؤكد قبل البداية بـ30 دقيقة أو أقل يحرر البلاصة، لكن يمنع أي حجز جديد للاجتماع أو الدراسة في ذلك اليوم. الحجز يبقى محسوباً في الحصة الأسبوعية.",
   liveLoading: "جارٍ تحميل الحجوزات…",
   retry: "إعادة المحاولة",
   current: "جارٍ الآن",
@@ -113,11 +116,11 @@ const ar: BookingText = {
   past: 'السابقة',
   pastEmpty: 'لا توجد حجوزات سابقة.',
   pastEmptyHint: 'ستظهر الجلسات المكتملة هنا.',
-  readyToConfirm: 'جاهز للتأكيد؟',
-  reviewSubtitle: 'تحقق من المعلومات قبل التأكيد.',
+  readyToConfirm: 'جاهز لحجز هذه القاعة؟',
+  reviewSubtitle: 'راجع المعلومات. يتأكد الحجز مباشرة إذا كانت البلاصة ما زالت متاحة.',
   reviewTitle: 'راجع حجزك',
-  liveFreeToCancel: "يمكنك الإلغاء قبل بدء الجلسة.",
-  timezoneSession: 'Africa/Casablanca · جلسة 60 دقيقة',
+  liveFreeToCancel: "يمكنك الإلغاء قبل بدء الجلسة. إلغاء حجز مؤكد قبل بدايته بـ30 دقيقة أو أقل يمنع الحجوزات الجديدة في ذلك اليوم ولا يعيد الحصة الأسبوعية.",
+  timezoneSession: 'توقيت الحرم · Africa/Casablanca',
   upcoming: 'القادمة',
   upcomingEmpty: 'لا توجد حجوزات قادمة.',
   viewBookings: 'عرض حجوزاتي',

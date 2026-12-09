@@ -1,4 +1,4 @@
-import { apiUrl, request } from './http';
+import { request } from './http';
 
 export type ApiRoom = {
   id: string;
@@ -7,7 +7,11 @@ export type ApiRoom = {
   capacity: number;
   type: 'study' | 'meeting';
   active: boolean;
+  availableHours: number[];
   equipment: string[];
+  imageUrl?: string | null;
+  pdfUrl?: string | null;
+  pdfName?: string | null;
 };
 
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
@@ -18,10 +22,24 @@ export type Slot = {
   localStart: string;
   localEnd: string;
   available: boolean;
+  bookable: boolean;
+  reason: string | null;
+  remainingPlaces: number;
 };
 
-export type Availability = { roomId: string; date: string; timezone: string; slots: Slot[] };
-export type RoomFile = { id: string; roomId: string; name: string; type: string; url: string; size: number; createdAt: string };
+export type Availability = {
+  roomId: string;
+  date: string;
+  timezone: string;
+  week: { startsAt: string; endsAt: string };
+  usage: {
+    used: { meeting: number; study: number };
+    dailyLimitPerType: number;
+    weeklyLimitPerType: number;
+    days: { date: string; meeting: number; study: number; blocked: boolean }[];
+  } | null;
+  slots: Slot[];
+};
 
 export type Booking = {
   id: string;
@@ -30,13 +48,13 @@ export type Booking = {
   endsAt: string;
   createdAt: string;
   cancelledAt: string | null;
+  cancellationReason?: string | null;
   status: 'confirmed' | 'cancelled';
 };
 
 export type BookingWithRoom = Booking & { room: ApiRoom };
 
 export const roomPath = (id: string) => 'rooms/' + encodeURIComponent(id);
-export const fileUrl = (file: RoomFile) => apiUrl(roomPath(file.roomId) + '/files/' + encodeURIComponent(file.id));
 export const availabilityPath = (id: string, date: string) => roomPath(id) + '/availability?' + new URLSearchParams({ date });
 
 export function createBooking(roomId: string, startsAt: string) {
@@ -47,14 +65,18 @@ export function cancelBooking(id: string) {
   return request<Booking>('bookings/' + encodeURIComponent(id) + '/cancel', { method: 'PATCH' });
 }
 
-export async function collectPages<T>(path: string, options: RequestInit) {
+export async function collectPages<T>(
+  path: string,
+  options: RequestInit,
+  load: (path: string, options: RequestInit) => Promise<Page<T>> = request,
+) {
   const [endpoint, search] = path.split('?');
   const query = new URLSearchParams(search);
   query.set('pageSize', '100');
   const items: T[] = [];
   for (let page = 1; ; page++) {
     query.set('page', String(page));
-    const result = await request<Page<T>>(endpoint + '?' + query, options);
+    const result = await load(endpoint + '?' + query, options);
     items.push(...result.items);
     if (!result.items.length || items.length >= result.total) return items;
   }
@@ -64,11 +86,25 @@ export const listBookings = (path: string, options: RequestInit) => collectPages
 
 export type ApiNotification = {
   id: string;
-  title: string;
-  message: string;
   isRead: boolean;
   createdAt: string;
+  type: string;
+  data: {
+    userName?: string;
+    roomName?: string;
+    fileName?: string;
+    keyName?: string;
+    reason?: string;
+    startsAt?: string;
+    endsAt?: string;
+    count?: number;
+    cancelledCount?: number;
+  };
 };
+
+export function markAllNotificationsRead() {
+  return request('notifications/read-all', { method: 'PATCH' });
+}
 
 export function markNotificationRead(id: string) {
   return request<ApiNotification>('notifications/' + encodeURIComponent(id) + '/read', { method: 'PATCH' });

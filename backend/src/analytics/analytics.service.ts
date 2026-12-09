@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma.service.js";
 import { roomBookingCounts } from "../bookings/room-booking-counts.js";
+import { Clock } from "../common/clock.service.js";
 import {
   reportRange,
   type CampusQuery,
@@ -10,20 +11,45 @@ import {
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly clock: Clock) {}
 
   async campus(query: CampusQuery) {
-    const { from, to } = reportRange(query);
+    const { from, to } = reportRange(query, this.clock.now());
     const hours = (to.getTime() - from.getTime()) / 3_600_000;
     return this.db.$transaction(
       async (tx) => {
         const rooms = await tx.room.findMany({
-          where: { id: query.roomId, type: query.type },
+          where: {
+            id: query.roomId,
+            // A deleted room only counts for the periods in which it was used.
+            NOT: {
+              deletedAt: { not: null },
+              bookings: {
+                none: { startsAt: { lt: to }, endsAt: { gt: from } },
+              },
+            },
+            ...(query.type
+              ? {
+                  OR: [
+                    { type: query.type },
+                    {
+                      bookings: {
+                        some: {
+                          roomType: query.type,
+                          startsAt: { lt: to },
+                          endsAt: { gt: from },
+                        },
+                      },
+                    },
+                  ],
+                }
+              : {}),
+          },
           select: { id: true, name: true, type: true },
           orderBy: { id: "asc" },
         });
         const counts = new Map(
-          (await roomBookingCounts(tx, from, to)).map((row) => [
+          (await roomBookingCounts(tx, from, to, query.type)).map((row) => [
             row.roomId,
             row,
           ]),
@@ -36,7 +62,8 @@ export class AnalyticsService {
         WITH ranges AS (
           SELECT "roomId", range_agg(tstzrange(greatest("startsAt", ${from}), least("endsAt", ${to}), '[)')) AS spans
           FROM "Booking" WHERE status = 'confirmed' AND "startsAt" < ${to} AND "endsAt" > ${from}
-            AND "roomId" = ANY(${selected}::text[]) GROUP BY "roomId"
+            AND "roomId" = ANY(${selected}::text[])
+            AND (${query.type ?? null}::text IS NULL OR "roomType"::text = ${query.type ?? null}) GROUP BY "roomId"
         )
         SELECT "roomId", sum(extract(epoch FROM upper(span)-lower(span))/3600)::float8 AS hours
         FROM ranges, unnest(spans) AS span GROUP BY "roomId"`;
@@ -52,9 +79,19 @@ export class AnalyticsService {
             utilization: occupiedHours / hours,
           };
         });
-        const daily = await tx.$queryRaw<{ date: string; bookings: number }[]>`
-        SELECT to_char("startsAt" AT TIME ZONE 'Africa/Casablanca', 'YYYY-MM-DD') AS date, count(*)::integer AS bookings
-        FROM "Booking" WHERE "startsAt" >= ${from} AND "startsAt" < ${to} AND "roomId" = ANY(${selected}::text[])
+        const daily = await tx.$queryRaw<
+          {
+            date: string;
+            bookings: number;
+            confirmed: number;
+            cancelled: number;
+          }[]
+        >`
+        SELECT to_char("startsAt" AT TIME ZONE 'Africa/Casablanca', 'YYYY-MM-DD') AS date, count(*)::integer AS bookings,
+          count(*) FILTER (WHERE status='confirmed')::integer AS confirmed,
+          count(*) FILTER (WHERE status='cancelled')::integer AS cancelled
+        FROM "Booking" WHERE status IN ('confirmed', 'cancelled') AND "startsAt" >= ${from} AND "startsAt" < ${to} AND "roomId" = ANY(${selected}::text[])
+          AND (${query.type ?? null}::text IS NULL OR "roomType"::text = ${query.type ?? null})
         GROUP BY 1 ORDER BY 1`;
         const confirmed = byRoom.reduce((sum, row) => sum + row.confirmed, 0);
         const cancelled = byRoom.reduce((sum, row) => sum + row.cancelled, 0);
@@ -83,7 +120,7 @@ export class AnalyticsService {
   }
 
   async activity(userId: string, query: ReportRange) {
-    const { from, to } = reportRange(query);
+    const { from, to } = reportRange(query, this.clock.now());
     const where = { userId, startsAt: { gte: from, lt: to } };
     const [patterns, recent] = await this.db.$transaction(
       [
@@ -96,13 +133,13 @@ export class AnalyticsService {
             reservedHours: number;
           }[]
         >`
-        SELECT r.type::text, count(*) FILTER (WHERE b.status='confirmed')::integer AS confirmed,
+        SELECT b."roomType"::text AS type, count(*) FILTER (WHERE b.status='confirmed')::integer AS confirmed,
           count(*) FILTER (WHERE b.status='cancelled')::integer AS cancelled,
           count(*) FILTER (WHERE b.status='confirmed' AND b."endsAt" <= CURRENT_TIMESTAMP)::integer AS completed,
           coalesce(sum(extract(epoch FROM b."endsAt"-b."startsAt")/3600) FILTER (WHERE b.status='confirmed'),0)::float8 AS "reservedHours"
         FROM "Booking" b JOIN "Room" r ON r.id=b."roomId"
         WHERE b."userId"=${userId} AND b."startsAt">=${from} AND b."startsAt"<${to}
-        GROUP BY r.type ORDER BY r.type`,
+        GROUP BY b."roomType" ORDER BY b."roomType"`,
         this.db.booking.findMany({
           where,
           orderBy: [{ startsAt: "desc" }, { id: "asc" }],

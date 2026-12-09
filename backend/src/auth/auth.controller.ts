@@ -6,12 +6,10 @@ import {
   Get,
   Req,
   Res,
-  UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import {
   ApiBadRequestResponse,
-  ApiCookieAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -20,6 +18,7 @@ import {
   ApiUnauthorizedResponse,
   ApiTooManyRequestsResponse,
   ApiTags,
+  getSchemaPath,
 } from "@nestjs/swagger";
 import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import { UserResponseDto } from "../common/errors/user-response.dto.js";
@@ -30,11 +29,7 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_MS,
 } from "./auth.service.js";
-import { CurrentUser, Roles } from "./decorators.js";
-import { AccountStatusGuard } from "./account-status.guard.js";
-import { RolesGuard } from "./roles.guard.js";
-import { SessionGuard } from "./session.guard.js";
-import type { AuthenticatedUser } from "./authorization.types.js";
+import { AppException } from "../common/errors/app.exception.js";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -79,34 +74,22 @@ export class AuthController {
     return result.user;
   }
 
-  @Get("me")
-  @UseGuards(SessionGuard)
-  @ApiCookieAuth()
-  @ApiOperation({ summary: "Get the user for the current session" })
-  @ApiOkResponse({ type: UserResponseDto })
-  @ApiUnauthorizedResponse({ type: ApiErrorDto })
-  me(@CurrentUser() user: AuthenticatedUser): UserResponseDto {
-    return this.authService.toUserResponse(user);
-  }
-
-  @Get("student-area")
-  @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
-  @ApiCookieAuth()
-  @Roles("STUDENT")
-  @ApiOperation({ summary: "Example approved student operation" })
-  @ApiOkResponse({ schema: { example: { allowed: true } } })
-  studentArea(): { allowed: true } {
-    return { allowed: true };
-  }
-
-  @Get("admin-area")
-  @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)
-  @ApiCookieAuth()
-  @Roles("ADMIN")
-  @ApiOperation({ summary: "Example approved admin operation" })
-  @ApiOkResponse({ schema: { example: { allowed: true } } })
-  adminArea(): { allowed: true } {
-    return { allowed: true };
+  @Get("session")
+  @ApiOperation({ summary: "Check the session without rejecting guests" })
+  @ApiOkResponse({ schema: {
+    type: "object",
+    required: ["user"],
+    properties: { user: { nullable: true, allOf: [{ $ref: getSchemaPath(UserResponseDto) }] } },
+  } })
+  async session(@Req() request: Request): Promise<{ user: UserResponseDto | null }> {
+    const token = this.readOptionalSessionToken(request);
+    if (!token) return { user: null };
+    try {
+      return { user: await this.authService.findUserBySessionToken(token) };
+    } catch (error) {
+      if (error instanceof AppException && error.getStatus() === 401) return { user: null };
+      throw error;
+    }
   }
 
   @Post("logout")

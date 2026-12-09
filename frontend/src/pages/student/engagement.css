@@ -12,25 +12,6 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.student-engagement-tabs {
-  display: flex;
-  gap: 30px;
-}
-
-.student-engagement-tabs button {
-  padding: 0 0 12px;
-  border: 0;
-  border-bottom: 3px solid var(--color-transparent);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-.student-engagement-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
 .student-notification-toolbar > .btn {
   margin-bottom: 8px;
 }
@@ -128,7 +109,6 @@
 .student-preferred-spaces h2,
 .student-recent-activity h2 {
   margin-bottom: 22px;
-  font-size: 20px;
 }
 
 .student-preferred-spaces .bookit-progress {
@@ -217,10 +197,6 @@
     padding: 16px;
   }
 
-  .student-activity-stats .stat-card-value {
-    font-size: 26px;
-  }
-
   .student-recent-activity li {
     align-items: flex-start;
     flex-direction: column;
@@ -229,10 +205,6 @@
 }
 
 @media (max-width: 420px) {
-  .student-engagement-tabs {
-    width: 100%;
-    justify-content: space-between;
-  }
 
   .student-activity-stats {
     grid-template-columns: 1fr;

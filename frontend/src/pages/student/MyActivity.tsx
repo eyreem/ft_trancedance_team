@@ -3,7 +3,6 @@ import { engagementText } from '../../i18n/studentEngagement';
 import { locales } from '../../i18n/languages';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
-import { activitySummary } from './engagementHelpers';
 import { formatBookingDate } from './bookingHelpers';
 import type { StudentActivityData, StudentPageProps } from './studentTypes';
 
@@ -26,7 +25,8 @@ export default function MyActivity(properties: MyActivityProps) {
   } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = engagementText[language];
-  const summary = data && activitySummary(data, upcomingBookings);
+  const preferredTotal = data?.preferredRoomTypes.reduce((total, item) => total + item.count, 0) ?? 0;
+  const lastIncludedDate = data && new Date(Date.parse(data.to) - 1).toISOString();
   const number = new Intl.NumberFormat(locales[language], { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(locales[language], {
     style: 'percent',
@@ -45,38 +45,40 @@ export default function MyActivity(properties: MyActivityProps) {
         <header className="student-page-header">
           <h1>{text.activityTitle}</h1>
           <p>{text.activitySubtitle}</p>
-          {data && !error && <p><bdi>{formatBookingDate(data.from, language)} – {formatBookingDate(data.to, language)}</bdi></p>}
+          {data && lastIncludedDate && !error && (
+            <p><bdi>{formatBookingDate(data.from, language)} – {formatBookingDate(lastIncludedDate, language)}</bdi></p>
+          )}
         </header>
 
         {loading ? (
           <Card><Spinner label={text.liveLoadingActivity} /></Card>
         ) : error ? (
           <Alert variant="danger" role="alert"><strong>{text.activityError}</strong><p>{error}</p>{onRetry && <Button onClick={onRetry}>{text.retry}</Button>}</Alert>
-        ) : !data || !summary || (!summary.bookings && !summary.upcomingBookings && !data.recentActivity.length) ? (
+        ) : !data || (!data.bookings && !upcomingBookings && !data.recentActivity.length) ? (
           <Card><EmptyState title={text.liveActivityEmpty} description={text.activityEmptyHint} /></Card>
         ) : (
           <>
             <div className="student-activity-stats">
-              <StatCard label={text.completedSessions} value={number.format(summary.completedSessions)} />
-              <StatCard label={text.reservedHours} value={number.format(summary.reservedHours)} />
-              <StatCard label={text.upcomingBookings} value={number.format(summary.upcomingBookings)} hint={text.allUpcoming} />
+              <StatCard label={text.completedSessions} value={number.format(data.completedSessions)} />
+              <StatCard label={text.reservedHours} value={number.format(data.reservedHours)} />
+              <StatCard label={text.upcomingBookings} value={number.format(upcomingBookings)} hint={text.allUpcoming} />
               <StatCard
                 label={text.cancellationRate}
-                value={percent.format(summary.cancellationRate)}
+                value={percent.format(data.cancellationRate)}
                 hint={text.cancellationRateHint
-                  .replace('{cancelled}', number.format(summary.cancelled))
-                  .replace('{total}', number.format(summary.bookings))}
+                  .replace('{cancelled}', number.format(data.cancelled))
+                  .replace('{total}', number.format(data.bookings))}
               />
             </div>
             <div className="student-activity-visuals">
               <Card>
-                {data.sessionsOverTime.length && summary.completedSessions ? (
+                {data.sessionsOverTime.length && data.completedSessions ? (
                   <BarChart
                     title={text.sessionsOverTime}
-                    badge={text.lastFourWeeks}
+                    badge={text.currentWeek}
                     items={data.sessionsOverTime.map((item) => ({
                       label: item.label[language],
-                      value: Number.isFinite(item.value) ? Math.max(0, item.value) : 0,
+                      value: item.value,
                     }))}
                     formatValue={(value) => number.format(value)}
                     activeIndex={data.sessionsOverTime.length - 1}
@@ -87,10 +89,9 @@ export default function MyActivity(properties: MyActivityProps) {
               </Card>
               <Card className="student-preferred-spaces">
                 <h2>{text.preferredSpaces}</h2>
-                {data.preferredRoomTypes.length && summary.preferredTotal ? (
+                {data.preferredRoomTypes.length && preferredTotal ? (
                   data.preferredRoomTypes.map((item) => {
-                    const count = Number.isFinite(item.count) ? Math.max(0, item.count) : 0;
-                    const ratio = summary.preferredTotal ? count / summary.preferredTotal : 0;
+                    const ratio = item.count / preferredTotal;
                     return (
                       <ProgressBar
                         key={item.type}

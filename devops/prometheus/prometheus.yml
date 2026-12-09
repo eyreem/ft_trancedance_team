@@ -1,0 +1,76 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+  - systems-alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [prometheus:9090]
+
+  - job_name: backend
+    static_configs:
+      - targets: [backend:9464]
+
+  - job_name: postgres
+    static_configs:
+      - targets: [postgres-exporter:9187]
+
+  - job_name: blackbox
+    static_configs:
+      - targets: [blackbox:9115]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: [alertmanager:9093]
+
+  - job_name: node-exporter
+    static_configs:
+      - targets: [node-exporter:9100]
+
+  - job_name: container-exporter
+    static_configs:
+      - targets: [container-exporter:9400]
+
+  - job_name: backup
+    fallback_scrape_protocol: PrometheusText0.0.4
+    static_configs:
+      - targets: [backup:9188]
+
+  - job_name: bookit-probe
+    metrics_path: /probe
+    static_configs:
+      - targets: ['https://frontend/']
+        labels:
+          service: website
+          module: bookit_website
+      - targets: ['http://backend:3000/health/live']
+        labels:
+          service: backend-live
+          module: bookit_health
+      - targets: ['http://backend:3000/health/ready']
+        labels:
+          service: backend-ready
+          module: bookit_health
+      - targets: ['http://backend:3000/health/reservations']
+        labels:
+          service: reservations
+          module: bookit_health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [module]
+        target_label: __param_module
+      - source_labels: [service]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

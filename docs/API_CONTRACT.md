@@ -33,16 +33,16 @@ The contract must be reviewed and approved by both teams before implementation. 
 | Swagger UI                | `/api/docs`   |
 | Health Check              | `/health`     |
 
-Swagger defaults to `/campus-api`, matching the bundled Caddy `handle_path`
-proxy. Set `SWAGGER_SERVER_URL=/` when opening Swagger directly on the NestJS
-port without Caddy. Caddy strips `/campus-api` before forwarding requests.
+Swagger selects `/campus-api` behind Caddy and `/` when accessed directly.
+`SWAGGER_SERVER_URL` is an optional override; leave it unset for this automatic
+selection. Caddy strips `/campus-api` before forwarding requests.
+With default Compose ports, open `https://localhost:4430/campus-api/api/docs`.
 
 ### Resource security review
 
 The backend includes authenticated room availability, realtime, analytics,
-notifications, and room-file endpoints. They use the current session identity
-and role checks; room-file upload validates content and stores files outside
-the public web root.
+notifications, and room media endpoints. They use the current session identity
+and role checks; media uploads validate content and store bytes in PostgreSQL.
 
 ---
 
@@ -88,11 +88,13 @@ Passwords must be between 8 and 72 UTF-8 bytes. The 72-byte upper bound is
 required by bcrypt; longer passwords are rejected with `400
 VALIDATION_ERROR` rather than silently truncated.
 
-#### `GET /auth/me`
+#### `GET /auth/session`
 
-Reads the `sid` cookie, hashes the token, checks the database session and its
-expiration, and returns the authenticated user. Missing, invalid, expired, or
-otherwise unusable sessions return `401 UNAUTHENTICATED`.
+Public session discovery for the frontend. Returns `200 { "user": null }` for
+missing, invalid or expired sessions, or `200 { "user": <current user> }` for a
+valid session. It never treats a guest as authenticated. Database failures still
+return an error. This response is not cached. Private endpoints continue to
+require a valid session and return 401 otherwise.
 
 #### `POST /auth/logout`
 
@@ -109,7 +111,7 @@ Frontend developers must include credentials in authenticated requests.
 **Fetch:**
 
 ```javascript
-fetch("/auth/me", {
+fetch("/auth/session", {
   method: "GET",
   credentials: "include",
 });
@@ -118,7 +120,7 @@ fetch("/auth/me", {
 **Axios:**
 
 ```javascript
-axios.get("/auth/me", {
+axios.get("/auth/session", {
   withCredentials: true,
 });
 ```
@@ -138,7 +140,7 @@ routes.
 The backend must:
 
 - Allow the configured frontend origin from `FRONTEND_ORIGIN` (default:
-  `http://localhost:5174`).
+  `https://localhost:4430`). Docker Compose sets it using `HTTPS_PORT`.
 - Enable credentials.
 - Never combine `Access-Control-Allow-Credentials: true` with a wildcard origin (`*`).
 - Configure allowed methods and headers appropriately.
@@ -163,7 +165,8 @@ The backend must:
 | Value       | Description                                 |
 | ----------- | ------------------------------------------- |
 | `STUDENT`   | Default role assigned during registration.  |
-| Other roles | Assigned and managed by the backend/admins. |
+| `ADMIN` | The single protected administrator created from `.env`. |
+| `MODERATOR` | Rooms and reservations management only. |
 
 The frontend must never assign its own user roles or account statuses.
 
@@ -175,34 +178,30 @@ Authorization is enforced by the backend, not by frontend visibility:
   from the database on every protected request.
 - `AccountStatusGuard` allows `APPROVED` by default. Pending, rejected, and
   suspended accounts receive `403 FORBIDDEN` for protected operations.
-- `RolesGuard` enforces endpoint roles. `STUDENT` and `ADMIN` are separate
-  permissions; only an authorized administrator can change a user's role.
+- `RolesGuard` enforces the `STUDENT`, `MODERATOR`, and `ADMIN` roles; only an authorized administrator can change a user's role.
 - `PATCH /admin/users/:id/approve` and
   `PATCH /admin/users/:id/reject` require an authenticated, approved `ADMIN`.
-  The backend loads the target from PostgreSQL and atomically allows only a
-  `PENDING` to `APPROVED` or `REJECTED` transition. These endpoints do not
-  accept a request body.
+  The backend loads the target from PostgreSQL. Approval accepts a `PENDING`
+  or `REJECTED` account and changes it to `APPROVED`; rejection accepts only
+  `PENDING`. These transitions are atomic and do not accept a request body.
 - `PATCH /admin/users/:id/suspend` and
   `PATCH /admin/users/:id/reactivate` use the same authorization. Suspension
   is allowed only for `APPROVED` accounts; reactivation is allowed only for
   `SUSPENDED` accounts.
-- `/auth/me` is session-protected and can return the current status so a
-  pending account can see its approval state.
-- `/auth/student-area` requires an approved student.
-- `/auth/admin-area` requires an approved admin.
+- `/auth/session` returns the current status so a pending account can see its
+  approval state.
 - `PATCH /admin/users/:id/status` requires an approved admin and accepts only
-  `PENDING`, `APPROVED`, `REJECTED`, or `SUSPENDED`. Role changes are not
-  accepted by this endpoint.
+  `APPROVED`, `REJECTED`, or `SUSPENDED`, following the same lifecycle rules.
+  An existing account cannot be reset to `PENDING`. Role changes are not accepted by this endpoint.
 - `POST /admin/users`, `GET /admin/users`, `PATCH /admin/users/:id`, and
   `DELETE /admin/users/:id` require the same approved-admin authorization.
-  The edit endpoint permits only email, role, and password; account status
+  The edit endpoint permits name, email, role, and password; account status
   remains managed by the dedicated lifecycle endpoints.
-- `PATCH /admin/users/:id/role` accepts only `STUDENT` or `ADMIN` and uses the
-  same approved-admin authorization. Admins may promote students and may
-  demote an admin only when at least one other admin remains. The database
-  transaction serializes role changes so concurrent demotions cannot remove
-  the last administrator.
-- Administrators cannot delete themselves or remove their own admin role.
+- `PATCH /admin/users/:id/role` assigns `STUDENT` or `MODERATOR` using the
+  same approved-admin authorization. Assigning `ADMIN` to another account
+  returns `409 SINGLE_ADMIN_ONLY`. The existing ADMIN can save their profile
+  with the role unchanged.
+- The single administrator cannot be deleted, suspended, rejected or demoted.
 
 Because status is loaded from the database for every request, suspending an
 approved user immediately blocks the next request even if their old session
@@ -356,7 +355,7 @@ Response body:
 - The backend must not reveal whether an email exists when credentials are invalid.
 - Failed credentials are limited per email and client IP: five failures are
   allowed in a 15-minute window; subsequent attempts return `429
-RATE_LIMIT_EXCEEDED` until the window expires. The window is process-local.
+RATE_LIMIT_EXCEEDED` until the window expires. Runtime counters are stored in PostgreSQL.
 
 **Possible errors:**
 
@@ -429,6 +428,26 @@ The following lifecycle events create notifications for the affected user:
 
 Unauthenticated requests return `401 UNAUTHENTICATED`.
 
+### Management permissions
+
+`MODERATOR` is a third user role stored in the existing User table. An approved
+admin creates or assigns it through the existing user endpoints. Pending,
+rejected and suspended accounts cannot be promoted to MODERATOR.
+The platform has one ADMIN: the protected account created from the bootstrap
+environment settings. Creating or promoting another ADMIN returns
+`409 SINGLE_ADMIN_ONLY`. The UI offers Student and Moderator for other accounts.
+A partial unique database index also prevents concurrent ADMIN creation.
+
+- ADMIN: all management pages and endpoints.
+- MODERATOR: room list/details/availability, create/edit/disable/delete, image/PDF
+  management, and reservation list/details/filter/export/cancellation.
+- STUDENT: existing student access and booking rules.
+
+Moderators use the same Rooms and Reservations pages, starting at `/admin/rooms`.
+Users, Dashboard, Import/Export and API key management remain ADMIN-only, including
+direct API requests. Moderators receive room and booking notifications/events,
+not other users' account changes or API key events. Only students create bookings.
+
 ### 4.6 Public API keys
 
 Only approved administrators can manage public API keys:
@@ -439,70 +458,35 @@ Only approved administrators can manage public API keys:
 | `GET`    | `/admin/api-keys`     | List key metadata |
 | `DELETE` | `/admin/api-keys/:id` | Revoke a key      |
 
-Creation accepts `name`, a non-empty list of supported scopes, and an optional
-future ISO 8601 `expiresAt`. Supported scopes are `rooms:read`, `bookings:read`,
-`rooms:write`, `bookings:write`, `analytics:read`, `users:read`, and
-`notifications:read`. The raw `tk_live_...` key is returned only in the
-creation response; only its SHA-256 hash is persisted.
+Creation accepts `name`, a non-empty `scopes` list and optional future ISO 8601
+`expiresAt`. Only `rooms:read` and `rooms:write` are accepted for new keys.
+Keys are not linked to students. The secret `tk_live_...` is returned once;
+only its SHA-256 hash is persisted. Listings never return the secret or hash.
+Revocation blocks subsequent requests.
 
-Public endpoints must opt into API-key authentication with the reusable
-`ApiKeyGuard` and declare required scopes using `@ApiKeyScopes(...)`. Clients
-send `Authorization: Bearer <key>`. Invalid, revoked, or expired keys return
-`401 API_KEY_INVALID`; valid keys without a required scope return `403
-FORBIDDEN`. Key listings never expose the raw key or its hash.
+Public clients send `Authorization: Bearer <key>`. There are five public operations:
 
-Clients authenticate public endpoints with `Authorization: Bearer <key>`.
+| Method | Endpoint | Scope |
+| --- | --- | --- |
+| GET | `/api/public/rooms` | `rooms:read` |
+| GET | `/api/public/rooms/:id` | `rooms:read` |
+| POST | `/api/public/rooms` | `rooms:write` |
+| PUT | `/api/public/rooms/:id` | `rooms:write` |
+| DELETE | `/api/public/rooms/:id` | `rooms:write` |
 
-The following secured public endpoints use the shared room and booking
-services:
+PUT requires every editable room field. DELETE deactivates the room and uses
+the same booking and notification rules as the admin form. Public booking
+operations are removed; student bookings still use the session API.
+Browser sessions are required to manage keys; public keys cannot manage keys.
 
-| Method   | Endpoint                   | Required scope   | Purpose                            |
-| -------- | -------------------------- | ---------------- | ---------------------------------- |
-| `GET`    | `/api/public/rooms`        | `rooms:read`     | List active rooms                  |
-| `GET`    | `/api/public/rooms/search` | `rooms:read`     | Search and paginate active rooms   |
-| `GET`    | `/api/public/rooms/:id`    | `rooms:read`     | Get one active room                |
-| `POST`   | `/api/public/rooms`        | `rooms:write`    | Create a room                      |
-| `PATCH`  | `/api/public/rooms/:id`    | `rooms:write`    | Update a room                      |
-| `DELETE` | `/api/public/rooms/:id`    | `rooms:write`    | Deactivate a room                  |
-| `GET`    | `/api/public/bookings`     | `bookings:read`  | List bookings owned by the API key |
-| `POST`   | `/api/public/bookings`     | `bookings:write` | Create a booking                   |
-| `GET`    | `/api/public/bookings/:id` | `bookings:read`  | Get an owned booking               |
+The default limit is 100 requests per 60-second fixed window per key, configured
+with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Runtime counters
+use atomic PostgreSQL `RateLimitBucket` updates, shared across backend instances.
+Authorized responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+`Retry-After`; exhausted quotas return `429 RATE_LIMIT_EXCEEDED`.
 
-Booking creation accepts `roomId`, `startTime`, and `endTime` as ISO 8601
-values. It rejects past or reversed times, inactive/missing rooms, and
-overlapping bookings with `400`, `404`, or `409` responses. Booking reads are
-filtered by the authenticated API key, so one client cannot read another
-client's bookings. All public endpoints return `401` for invalid keys, `403` for
-missing scopes, and are subject to the documented per-key rate limit.
-
-Room search accepts optional `search`, `page`, and `pageSize` query parameters.
-Booking listing accepts numeric `page` and `pageSize`. Both use defaults of
-`1` and `20`, and limit `pageSize` to `100`.
-
-`POST /admin/api-keys` accepts this JSON body:
-
-```json
-{
-  "name": "Campus analytics",
-  "scopes": ["rooms:read", "bookings:read"],
-  "expiresAt": "2027-01-01T00:00:00.000Z"
-}
-```
-
-`name` is required and 1–100 characters; `scopes` is a required, non-empty
-array of supported values; `expiresAt` is optional, ISO 8601, and must be in
-the future. The raw key appears only in the creation response.
-
-API-key-authenticated public endpoints are limited independently per API key to
-100 requests per 60-second fixed window. The counter uses the API key ID, so
-different keys have independent quotas. Valid requests include
-`X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `Retry-After` headers. Once
-the quota is exhausted, requests return `429 RATE_LIMIT_EXCEEDED` with the
-same headers; `Retry-After` is the number of seconds before the window resets.
-Clients must send the Bearer authorization scheme and the raw API key.
-The default limit and window can be changed with `PUBLIC_API_RATE_LIMIT` and
-`PUBLIC_API_RATE_WINDOW_MS`. Counters are process-local; a shared store such as
-Redis is required before running multiple backend instances.
+Swagger is served at `/api/docs` directly and `/campus-api/api/docs` through Caddy;
+it selects the matching server prefix unless `SWAGGER_SERVER_URL` overrides it.
 
 ### 4.7 Suspend or reactivate an account
 
@@ -540,9 +524,9 @@ All endpoints in this section require an authenticated, approved `ADMIN`.
 
 #### `POST /admin/users`
 
-Creates a user with `PENDING` status. The request accepts `name`, `email`, a
-required `password`, and optional `role` (`STUDENT` or `ADMIN`). Status is set
-through the dedicated status endpoint.
+Creates a user with `APPROVED` status. The request accepts `name`, `email`, a
+required `password`, and optional `role` (`STUDENT` or `MODERATOR`). Later status changes use
+the dedicated status endpoints.
 Passwords are hashed and never returned.
 
 #### `GET /admin/users`
@@ -558,10 +542,11 @@ return `409 EMAIL_ALREADY_EXISTS`; an unknown user returns `404 NOT_FOUND`.
 
 #### `PATCH /admin/users/:id/role`
 
-Accepts `{ "role": "STUDENT" }` or `{ "role": "ADMIN" }` and returns the safe
-updated user object. Invalid roles return `400 VALIDATION_ERROR`; an unknown
-user returns `404 NOT_FOUND`; attempting to remove the last administrator
-returns `409 ACCOUNT_STATUS_CONFLICT`.
+Assigns `{ "role": "STUDENT" }` or `{ "role": "MODERATOR" }` and returns the safe
+updated user object. A different account cannot receive ADMIN
+(`409 SINGLE_ADMIN_ONLY`); the existing ADMIN may keep their role unchanged.
+Invalid roles return `400 VALIDATION_ERROR`; an unknown user returns
+`404 NOT_FOUND`. The sole administrator is protected from demotion (`403`).
 
 #### `DELETE /admin/users/:id`
 
@@ -597,43 +582,10 @@ Response:
 - The response body is `{ "success": true }`, including when no session was
   present, so logout can safely be repeated.
 
-### 4.8 Get Current User
-
-**Method:** `GET`
-
-**Endpoint:** `/auth/me`
-
-**Authentication:** Required.
-
-**Description:** Returns the currently authenticated user's information.
-
-**Success:** `200 OK`
-
-Response:
-
-```json
-{
-  "id": "uuid",
-  "name": "Amina Example",
-  "email": "student@example.com",
-  "role": "STUDENT",
-  "status": "APPROVED",
-  "createdAt": "2026-11-01T18:00:00.000Z"
-}
-```
-
-**Possible errors:**
-
-| HTTP | Error Code        |
-| ---- | ----------------- |
-| 401  | `UNAUTHENTICATED` |
-
----
-
 ### 4.9 Rooms and bookings
 
 All private room and booking endpoints require an approved session. Students
-see only active rooms and their own bookings. Approved admins can manage rooms
+see only active rooms and their own bookings. Approved admins and moderators can manage rooms
 and list campus bookings.
 
 #### Rooms
@@ -644,16 +596,20 @@ and list campus bookings.
   comma-separated `equipment`. Admins may additionally filter `active`.
 - `GET /rooms/:id` returns one room. Students receive `404` for inactive rooms.
 - `GET /rooms/:id/availability?date=YYYY-MM-DD` returns `{ roomId, date,
-timezone, slots }`; each slot includes ISO `startsAt`/`endsAt`, local times,
-  and an `available` boolean.
+timezone, slots, week, durationMinutes, usage }`; each slot includes ISO `startsAt`/`endsAt`, campus timestamps with offsets, `available` (physical room availability), `bookable` (student eligibility), and `reason` (an error code or null). Admins see physical availability and may supply `userId` to inspect an approved student; they cannot book as students. Dates outside the current campus week return no slots.
 - Admin-only `POST /rooms` creates a room; `PATCH /rooms/:id` updates it;
   `DELETE /rooms/:id` deactivates it without deleting booking history.
+- Admin-only `DELETE /rooms/:id/permanent` deletes a room for good and returns
+  `{ "id" }`. API keys cannot use it. It cancels future bookings, notifies the
+  students and erases the room's files. Booking history and reports are kept.
 
 #### Bookings
 
 - `POST /bookings` accepts `{ "roomId": "uuid", "startsAt": "ISO-8601" }`.
-  It creates a one-hour booking for an approved student. The response is the
-  created booking object.
+  It immediately confirms a one-hour meeting or four-hour study booking for an approved student. The server derives the end from the room type. The response includes `status: "confirmed"`, the saved `roomType`.
+  Capacity and student quotas are checked under row locks in the same transaction.
+  Competing requests receive 409 when the room/seat is no longer available.
+  Booking approval/rejection endpoints are removed; account approval remains unchanged.
 - `GET /bookings` returns `{ "items": [...], "total": 0, "page": 1,
 "pageSize": 20 }`. Students can list only their own bookings. Admins may
   filter by `userId`, `roomId`, `type`, `status`, `period`, `from`, and `to`.
@@ -674,16 +630,27 @@ ISO timestamps with `Z` or an explicit UTC offset. Invalid ranges return
 - `GET /analytics/campus` is admin-only and returns campus totals, per-room
   utilization, and daily booking counts. Optional `from`, `to`, `roomId`, and
   `type` filters are documented by the `CampusQuery` schema in Swagger.
+- `GET /analytics/users/:userId` is admin-only and returns that student's activity.
 - `GET /analytics/me` returns the current user's booking activity and recent
   bookings; callers cannot supply another user's ID.
 
-### 4.11 Room files
+### 4.11 Room photo and instructions
 
-`GET /rooms/:roomId/files` lists file metadata for a visible room.
-Admins may upload one JPEG, PNG, or PDF file with multipart field `file`, up
-to 10 MiB, using `POST /rooms/:roomId/files`; `DELETE
-/rooms/:roomId/files/:id` removes it. `GET /rooms/:roomId/files/:id` streams a
-file to an authenticated user, with inactive-room files hidden from students.
+A room stores one optional JPEG/PNG photo and one optional PDF. Room responses
+include `imageUrl`, `pdfUrl` and `pdfName`; absent files have null values. The
+frontend uses its default room image when no photo is stored.
+
+- `POST /rooms/:roomId/media/:kind` uploads or replaces a file. `kind` is `image`
+  or `pdf`, with one multipart field named `file` and a maximum of 10 MiB.
+- `GET /rooms/:roomId/media/:kind` streams it for an approved session user.
+  Students cannot read media belonging to inactive or deleted rooms.
+- `DELETE /rooms/:roomId/media/:kind` removes the file and its metadata.
+
+Upload and deletion require an approved ADMIN or MODERATOR session. The server checks
+extension, MIME type and actual image/PDF contents before storing bytes in Room.
+The edit form provides selection, preview, upload progress and deletion for both
+file types. Media changes notify admins and refresh rooms through Socket.IO.
+Public API keys access room metadata, not the session-protected media routes.
 
 ---
 
@@ -876,3 +843,66 @@ The following points must be confirmed before considering this contract final:
 - This document must remain consistent with the implemented API.
 
 **End of API Contract – Version 1.0 (Draft)**
+
+
+### Weekly booking policy (M4/M5 update)
+
+- The booking window is the current Monday–Sunday week in `Africa/Casablanca`.
+  A new week is calculated from the current date; history is never reset or deleted.
+- Starts must be future full hours. Meetings last one elapsed hour; study sessions last four elapsed hours.
+  The interval must end by midnight on the selected campus day. Midnight is an exclusive end,
+  so a Sunday booking can finish exactly at the following Monday's midnight.
+- Each student may reserve each type once per campus day and three times per campus week.
+  Completed, running and future confirmed bookings count. Late student cancellations
+  of confirmed bookings (30 minutes or less before start) also count and block that day.
+  The two types may be booked on the same day if their intervals do not overlap.
+- Cancelling more than 30 minutes before start restores quota.
+  Admin cancellations do not penalize students. Cancellation after the start is refused.
+- `GET /bookings/policy` returns timezone, week dates and boundaries, durations and limits.
+- `GET /bookings/usage` returns `userId`, policy fields, `used`, `remaining` and per-day counts.
+  Students see themselves; admins must provide `?userId=<student-id>`.
+- `PUT /api/public/rooms/:id` requires `rooms:write` and every editable room field.
+
+Room rules:
+
+- Equipment is optional. Canonical inventory values for Wi-Fi and power sockets are `wifi` and `power`.
+  Known display labels such as `Wi-Fi` and `Power sockets` are normalized; other equipment labels are accepted.
+- Missing equipment never blocks saving or booking a room. Migration never invents equipment.
+- Deleting a room permanently while a confirmed booking is running returns `409 ROOM_HAS_ACTIVE_BOOKING`
+  with no changes. A deleted room returns `404` everywhere and cannot be restored; importing its ID returns `400`.
+- Disabling a room keeps running bookings and cancels future confirmed bookings in the same transaction and notifies affected students.
+  Re-enabling never restores cancelled bookings. DELETE, PATCH, PUT and CSV/JSON import share these rules.
+- Room type changes are refused while running/future confirmed bookings exist (`ROOM_TYPE_CONFLICT`).
+  Historical bookings keep a type snapshot, so later room edits cannot reclassify old report counts.
+- Room imports identify existing rooms by `id`; names are not unique identifiers.
+  CSV columns: `id,name,type,capacity,location,active,equipment,availableHours`.
+  Older CSV files without the schedule column remain accepted.
+  `equipment` and `availableHours` are JSON arrays inside their CSV cells. Import is atomic.
+- Daily `availableHours` contains selected hour starts (integers 0–23); [] closes all slots.
+  Study bookings may start on any full hour (for example, 09–13 or 10–14).
+  Every hour of the four-hour interval must be enabled; the booking must end by midnight.
+  Study rooms with no complete four-hour interval are saved as inactive; future
+  requests/bookings are cancelled and students notified, while ongoing bookings remain valid.
+  Repairing the hours does not reactivate the room automatically.
+  Enabling without four consecutive hours returns 409 STUDY_HOURS_REQUIRED.
+  Other room hour edits conflicting with confirmed bookings return 409.
+  Public PUT requires the complete list; PATCH preserves omitted fields.
+
+Additional errors: `BOOKING_OUTSIDE_WEEK`, `BOOKING_CROSSES_DAY`, `DAILY_BOOKING_LIMIT`,
+`WEEKLY_BOOKING_LIMIT`, `STUDENT_BOOKING_OVERLAP`,
+`ROOM_HAS_ACTIVE_BOOKING`, `ROOM_TYPE_CONFLICT`, `ROOM_IMPORT_CONFLICT`.
+An availability slot may also return `ADMIN_CANNOT_BOOK` as its eligibility reason.
+
+Reports retain historical date ranges (maximum 366 days), separate confirmed and cancelled totals,
+and count cancellation even when it happened before the reserved time.
+Daily `bookings` includes both; daily `confirmed` and `cancelled` are available separately.
+Occupied hours count only confirmed intervals and are clipped to the requested report range.
+Room metadata in `byRoom` is current metadata; booking type filters use the saved booking type.
+
+Bookings store only `startsAt` and `endsAt`, with `confirmed` or `cancelled` status.
+The shared booking rules apply to the app and public API. The initial migration
+creates this schema directly; it does not recreate removed booking states.
+
+Notifications store `type` and `data`; the frontend generates their title and
+message in EN/FR/AR. They have no target links. Read state and Socket.IO updates
+remain available. The AuditLog table and its endpoint have been removed.

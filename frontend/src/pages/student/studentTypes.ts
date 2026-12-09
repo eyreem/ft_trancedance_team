@@ -1,3 +1,4 @@
+import type { ApiNotification } from '../../api/student';
 import type { StudentLanguage } from '../../i18n/student';
 
 export type StudentSection = 'rooms' | 'bookings' | 'notifications' | 'activity';
@@ -18,13 +19,7 @@ export type RoomEquipment =
   | 'tables'
   | 'chairs';
 
-export type LocalizedText = Record<StudentLanguage, string>;
-
-export type StudentRoomFile = {
-  id: string;
-  name: LocalizedText;
-  url?: string;
-};
+type LocalizedText = Record<StudentLanguage, string>;
 
 export type StudentRoom = {
   id: string;
@@ -35,12 +30,13 @@ export type StudentRoom = {
   active: boolean;
   equipment: string[];
   image?: string;
-  description?: LocalizedText;
-  files?: StudentRoomFile[];
+  pdfUrl?: string | null;
+  pdfName?: string | null;
 };
 
 export type BookingAvailabilityReason =
   | 'occupied'
+  | 'bookingDayBlocked'
   | 'overlappingBooking'
   | 'dailyLimit'
   | 'weeklyLimit'
@@ -53,16 +49,15 @@ export type BookingQuota = Record<RoomType, {
   dailyRemaining: number;
 }>;
 
-// Presentation data. API field names and validation are pending agreement.
+// Presentation data mapped from the shared booking API.
 export type WeeklyAvailability = {
-  // Campus local ISO timestamps with explicit UTC offsets at the two Mondays.
+  // Exact instants at the two campus Mondays; format them in the campus timezone.
   weekStartsAt: string;
   weekEndsAt: string;
   campusToday: string;
   date: string;
   quota: BookingQuota;
   slots: BookingInterval[];
-  cancellationGuidance?: 'beforeStart';
 };
 
 export type BookingInterval = {
@@ -72,6 +67,7 @@ export type BookingInterval = {
   localEnd: string;
   eligible: boolean;
   reason?: BookingAvailabilityReason;
+  remainingPlaces?: number;
 };
 
 export type ReservationSelection = {
@@ -83,52 +79,20 @@ export type ReservationSelection = {
   localEnd: string;
   weekEndsAt: string;
   quota: BookingQuota;
-  cancellationGuidance?: WeeklyAvailability['cancellationGuidance'];
 };
 
-export type StudentReservationStatus = 'confirmed' | 'completed' | 'cancelled';
+type StudentReservationStatus = 'confirmed' | 'completed' | 'cancelled';
 
 export type StudentReservation = {
   id: string;
-  reference: string;
   room: StudentRoom;
   startsAt: string;
   endsAt: string;
-  timezone: 'Africa/Casablanca';
   status: StudentReservationStatus;
-  quotaAfterBooking?: BookingQuota;
+  cancellationReason?: string | null;
 };
 
-export type StudentNotificationKind =
-  | 'generic'
-  | 'bookingConfirmed'
-  | 'bookingCancelledByStudent'
-  | 'bookingCancelledByAdmin'
-  | 'bookingCancelledByRoomClosure'
-  | 'accountApproved'
-  | 'accountAccessChanged';
-
-export type StudentNotificationDestination =
-  | { type: 'room'; roomId: string }
-  | { type: 'booking'; bookingId: string }
-  | { type: 'bookings' }
-  | { type: 'rooms' };
-
-export type StudentNotification = {
-  id: string;
-  kind: StudentNotificationKind;
-  title?: string;
-  message?: string;
-  createdAt: string;
-  read: boolean;
-  room?: Pick<StudentRoom, 'name'>;
-  reason?: string;
-  startsAt?: string;
-  endsAt?: string;
-  localStart?: string;
-  localEnd?: string;
-  destination?: StudentNotificationDestination;
-};
+export type StudentNotification = ApiNotification;
 
 export type StudentActivityEvent = {
   id: string;

@@ -1,7 +1,7 @@
 const en = {
+  currentWeek: "Monday through today",
   activity: 'Activity',
   activityDescription: 'Bookings and cancellations for this user.',
-  cancel: 'Go back',
   cancellationRate: 'Cancellation rate',
   cancelled: 'Cancelled',
   completed: 'Completed',
@@ -24,9 +24,9 @@ const en = {
 type UserActivityText = typeof en;
 
 const fr: UserActivityText = {
+  currentWeek: "De lundi à aujourd’hui",
   activity: 'Activité',
   activityDescription: 'Réservations et annulations de cet utilisateur.',
-  cancel: 'Retour',
   cancellationRate: 'Taux d’annulation',
   cancelled: 'Annulée',
   completed: 'Terminée',
@@ -47,9 +47,9 @@ const fr: UserActivityText = {
 };
 
 const ar: UserActivityText = {
+  currentWeek: "من الاثنين حتى اليوم",
   activity: 'النشاط',
   activityDescription: 'حجوزات وإلغاءات هذا المستخدم.',
-  cancel: 'رجوع',
   cancellationRate: 'نسبة الإلغاء',
   cancelled: 'ملغى',
   completed: 'مكتمل',

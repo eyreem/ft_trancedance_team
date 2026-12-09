@@ -17,8 +17,6 @@ type RoomDetailsProps = StudentPageProps & {
   clock: string;
   weekly?: WeeklyAvailability;
   intervals?: Slot[];
-  filesError?: string;
-  onFilesRetry?: () => void;
   onAvailabilityRetry?: () => void;
   availabilityLoading?: boolean;
   availabilityError?: string;
@@ -27,11 +25,6 @@ type RoomDetailsProps = StudentPageProps & {
   onDateChange: (date: string) => void;
   onReview: (selection: ReservationSelection) => void;
 };
-
-function fileUrl(url?: string) {
-  const value = url?.trim();
-  return value?.startsWith('/campus-api/') ? value : undefined;
-}
 
 export function QuotaSummary({ quota, language }: { quota: BookingQuota; language: StudentLanguage }) {
   const text = studentText[language];
@@ -58,17 +51,18 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
   const text = studentText[language];
   const equipmentLabels = equipmentText[language];
-  const [selected, setSelected] = useState<BookingInterval>();
+  const [selected, setSelected] = useState<string>();
   const now = Date.parse(clock);
   const activePolicy = weekly && Date.parse(weekly.weekStartsAt) <= now && now < Date.parse(weekly.weekEndsAt)
     ? weekly : undefined;
   const today = activePolicy?.campusToday ?? campusDate(now);
-  const monday = activePolicy ? activePolicy.weekStartsAt.slice(0, 10) : campusMonday(now);
+  const monday = activePolicy ? campusDate(activePolicy.weekStartsAt) : campusMonday(now);
   const sunday = addDays(monday, 6);
   const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
   const canReview = room?.active && !availabilityLoading && !availabilityError && !reconnecting;
-  const choice = selected && room && canReview && activePolicy?.slots.includes(selected)
-    && canSelectInterval(selected, activePolicy, room.type, date, now) ? selected : undefined;
+  const interval = activePolicy?.slots.find((slot) => slot.startsAt === selected);
+  const choice = interval && room && canReview && activePolicy
+    && canSelectInterval(interval, activePolicy, room.type, date, now) ? interval : undefined;
   const schedule = (activePolicy?.date === date ? activePolicy.slots : undefined) ?? (room?.type === 'meeting' ? intervals.map((interval): BookingInterval => ({
     startsAt: interval.startsAt,
     endsAt: interval.endsAt,
@@ -85,13 +79,11 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   }
 
   function review() {
-    if (!choice || !room || !activePolicy || Date.parse(choice.startsAt) <= Date.now()
-      || Date.now() >= Date.parse(activePolicy.weekEndsAt)) return;
+    if (!choice || !room || !activePolicy) return;
     onReview({
       room, date, startsAt: choice.startsAt, endsAt: choice.endsAt,
       localStart: choice.localStart, localEnd: choice.localEnd,
       weekEndsAt: activePolicy.weekEndsAt, quota: activePolicy.quota,
-      cancellationGuidance: activePolicy.cancellationGuidance,
     });
   }
 
@@ -122,7 +114,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                 <h1>{room.name[language]}</h1>
                 <p>{room.location[language]}</p>
               </div>
-              <span className={`badge text-bg-${room.active ? 'success' : 'secondary'}`}>
+              <span className={`badge bookit-status text-bg-${room.active ? 'success' : 'secondary'}`}>
                 {room.active ? text.active : text.unavailable}
               </span>
             </header>
@@ -159,23 +151,13 @@ export default function RoomDetails(properties: RoomDetailsProps) {
 
                 <Card className="student-description-card">
                   <h2>{text.aboutRoom}</h2>
-                  <p>{room.description?.[language] ?? text.roomDescriptionFallback}</p>
-                  {properties.filesError && (
-                    <Alert variant="danger" role="alert">
-                      {properties.filesError} <Button onClick={properties.onFilesRetry}>{text.retry}</Button>
-                    </Alert>
-                  )}
-                  {room.files && room.files.length > 0 && (
+                  <p>{text.roomDescriptionFallback}</p>
+                  {room.pdfUrl && (
                     <div className="student-room-files">
                       <h3>{text.roomFiles}</h3>
-                      {room.files.map((file) => {
-                        const url = fileUrl(file.url);
-                        return url ? (
-                          <a key={file.id} href={url} target="_blank" rel="noopener noreferrer">
-                            <i className="bi bi-file-earmark" style={{ fontSize: 17 }} aria-hidden="true" /> {file.name[language]}
-                          </a>
-                        ) : <span key={file.id}>{file.name[language]}</span>;
-                      })}
+                      <a href={room.pdfUrl} target="_blank" rel="noopener noreferrer">
+                        <i className="bi bi-file-earmark-pdf" aria-hidden="true" /> {room.pdfName}
+                      </a>
                     </div>
                   )}
                 </Card>
@@ -221,9 +203,12 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                         return (
                           <button key={slot.startsAt} type="button" disabled={!eligible} aria-pressed={slot === choice}
                             className={`student-slot ${eligible ? '' : 'is-booked'} ${slot === choice ? 'is-selected' : ''}`}
-                            onClick={() => setSelected(slot)}>
+                            onClick={() => setSelected(slot.startsAt)}>
                             <strong><bdi>{label}</bdi></strong>
                             <span>{status}</span>
+                            {room.type === 'study' && slot.remainingPlaces !== undefined && (
+                              <small>{text.placesLeft.replace('{count}', String(slot.remainingPlaces))}</small>
+                            )}
                           </button>
                         );
                       })}

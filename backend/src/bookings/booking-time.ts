@@ -2,8 +2,11 @@ import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
 
 export const CAMPUS_TIMEZONE = "Africa/Casablanca";
-export const HOUR_MS = 60 * 60 * 1000;
-export const BOOKING_WINDOW_MS = 14 * 24 * HOUR_MS;
+export const HOUR_MS = 3_600_000;
+export const DAILY_BOOKING_LIMIT = 1;
+export const WEEKLY_BOOKING_LIMIT = 3;
+export const BOOKING_HOURS = { meeting: 1, study: 4 } as const;
+export const LATE_CANCELLATION_MS = 30 * 60_000;
 
 const formatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: CAMPUS_TIMEZONE,
@@ -18,24 +21,88 @@ const formatter = new Intl.DateTimeFormat("en-GB", {
 
 export function localTimestamp(instant: Date): string {
   const parts = Object.fromEntries(
-    formatter.formatToParts(instant).map((p) => [p.type, p.value]),
+    formatter.formatToParts(instant).map((part) => [part.type, part.value]),
   );
   const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
-  const offset = Math.round(
-    (Date.parse(`${local}Z`) - instant.getTime()) / 60_000,
-  );
+  const offset = Math.round((Date.parse(`${local}Z`) - instant.getTime()) / 60_000);
   const sign = offset >= 0 ? "+" : "-";
   const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
   const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
   return `${local}${sign}${hours}:${minutes}`;
 }
 
+export function campusDate(instant: Date): string {
+  return localTimestamp(instant).slice(0, 10);
+}
+
+export function withinRoomHours(
+  room: { availableHours: number[] },
+  start: Date,
+  end: Date,
+) {
+  for (let time = start.getTime(); time < end.getTime(); time += HOUR_MS) {
+    const hour = Number(localTimestamp(new Date(time)).slice(11, 13));
+    if (!room.availableHours.includes(hour)) return false;
+  }
+  return true;
+}
+
+export function hasStudyHours(hours: number[]) {
+  return hours.some((hour) =>
+    hour <= 20 && [1, 2, 3].every((offset) => hours.includes(hour + offset)));
+}
+
+function calendarDate(value: string): Date {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    !Number.isFinite(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    throw new AppException(
+      400,
+      ErrorCode.VALIDATION_ERROR,
+      "Use a valid calendar date in YYYY-MM-DD format",
+    );
+  }
+  return date;
+}
+
+export function addDays(value: string, days: number): string {
+  const date = calendarDate(value);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function campusMidnight(value: string): Date {
+  const target = calendarDate(value).getTime();
+  let instant = target;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const local = Date.parse(localTimestamp(new Date(instant)).slice(0, 19) + "Z");
+    const correction = target - local;
+    if (correction === 0) return new Date(instant);
+    instant += correction;
+  }
+  throw new AppException(400, ErrorCode.VALIDATION_ERROR, "This campus date has no valid midnight");
+}
+
+export function campusWeek(now: Date) {
+  const today = campusDate(now);
+  const weekday = calendarDate(today).getUTCDay();
+  const startDate = addDays(today, -((weekday + 6) % 7));
+  const nextMonday = addDays(startDate, 7);
+  return {
+    startDate,
+    endDate: addDays(startDate, 6),
+    from: campusMidnight(startDate),
+    to: campusMidnight(nextMonday),
+    days: Array.from({ length: 7 }, (_, index) => addDays(startDate, index)),
+  };
+}
+
 export function parseInstant(value: string): Date {
   const instant = new Date(value);
-  if (
-    !/(Z|[+-]\d{2}:\d{2})$/i.test(value) ||
-    !Number.isFinite(instant.getTime())
-  ) {
+  if (!/(Z|[+-]\d{2}:\d{2})$/i.test(value) || !Number.isFinite(instant.getTime())) {
     throw new AppException(
       400,
       ErrorCode.VALIDATION_ERROR,
@@ -47,62 +114,48 @@ export function parseInstant(value: string): Date {
 
 export function validateStart(value: string, now: Date): Date {
   const start = parseInstant(value);
-  const difference = start.getTime() - now.getTime();
-  if (
-    start.getUTCMinutes() !== 0 ||
-    start.getUTCSeconds() !== 0 ||
-    start.getUTCMilliseconds() !== 0
-  ) {
-    throw new AppException(
-      400,
-      ErrorCode.VALIDATION_ERROR,
-      "Bookings must start on a full hour",
-    );
+  const week = campusWeek(now);
+  if (start.getUTCMinutes() || start.getUTCSeconds() || start.getUTCMilliseconds()) {
+    throw new AppException(400, ErrorCode.VALIDATION_ERROR, "Bookings must start on a full hour");
   }
-  if (difference <= 0 || difference > BOOKING_WINDOW_MS) {
+  if (start <= now || start < week.from || start >= week.to) {
     throw new AppException(
       400,
-      ErrorCode.VALIDATION_ERROR,
-      "Choose a future slot within the next 14 days",
+      ErrorCode.BOOKING_OUTSIDE_WEEK,
+      "Choose a future time in the current campus week, Monday to Sunday",
     );
   }
   return start;
 }
 
-export function hourlySlots(date: string, now: Date) {
-  const midnightUtc = Date.parse(`${date}T00:00:00Z`);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    !Number.isFinite(midnightUtc) ||
-    new Date(midnightUtc).toISOString().slice(0, 10) !== date
-  ) {
+export function bookingInterval(value: string, type: "meeting" | "study", now: Date) {
+  const startsAt = validateStart(value, now);
+  const endsAt = new Date(startsAt.getTime() + BOOKING_HOURS[type] * HOUR_MS);
+  const date = campusDate(startsAt);
+  if (endsAt > campusMidnight(addDays(date, 1)) || endsAt > campusWeek(now).to) {
     throw new AppException(
       400,
-      ErrorCode.VALIDATION_ERROR,
-      "Use a valid calendar date in YYYY-MM-DD format",
+      ErrorCode.BOOKING_CROSSES_DAY,
+      "The complete booking must finish by midnight on the selected campus day",
     );
   }
+  return { startsAt, endsAt };
+}
+
+export function hourlySlots(date: string, now: Date, type: "meeting" | "study" = "meeting") {
+  const midnight = campusMidnight(date);
+  const endOfDay = campusMidnight(addDays(date, 1));
+  const week = campusWeek(now);
   const slots = [];
-  // Walk real UTC instants. A repeated local hour appears twice with different
-  // offsets; a nonexistent local hour never appears at all.
-  for (
-    let time = midnightUtc - 12 * HOUR_MS;
-    time < midnightUtc + 36 * HOUR_MS;
-    time += HOUR_MS
-  ) {
-    const start = new Date(time);
-    const localStart = localTimestamp(start);
-    if (
-      !localStart.startsWith(date) ||
-      time <= now.getTime() ||
-      time > now.getTime() + BOOKING_WINDOW_MS
-    )
+  for (let time = midnight.getTime(); time < endOfDay.getTime(); time += HOUR_MS) {
+    const end = new Date(time + BOOKING_HOURS[type] * HOUR_MS);
+    if (time <= now.getTime() || time < week.from.getTime() || end > endOfDay || end > week.to)
       continue;
-    const end = new Date(time + HOUR_MS);
+    const start = new Date(time);
     slots.push({
       startsAt: start.toISOString(),
       endsAt: end.toISOString(),
-      localStart,
+      localStart: localTimestamp(start),
       localEnd: localTimestamp(end),
     });
   }

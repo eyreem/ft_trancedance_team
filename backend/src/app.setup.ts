@@ -4,8 +4,8 @@ import { AppException } from "./common/errors/app.exception.js";
 import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter.js";
 import { ErrorCode } from "./common/errors/error-codes.js";
 import { toValidationDetails } from "./common/errors/validation-errors.js";
-import { randomUUID } from "node:crypto";
-import { withAuditRequestId } from "./common/audit-context.js";
+import type { Request } from "express";
+import { observeHttp } from "./monitoring/metrics.js";
 
 export function configureApp(app: INestApplication): void {
   const trustProxyHops = Number.parseInt(
@@ -18,13 +18,13 @@ export function configureApp(app: INestApplication): void {
 
   const express = app.getHttpAdapter().getInstance();
   express.disable("x-powered-by");
+  express.use(observeHttp);
   express.use(
     (
       request: import("express").Request,
       response: import("express").Response,
       next: () => void,
     ) => {
-      const requestId = randomUUID();
       if (
         ["/auth", "/admin/api-keys", "/notifications"].some(
           (path) =>
@@ -33,7 +33,6 @@ export function configureApp(app: INestApplication): void {
       ) {
         response.setHeader("Cache-Control", "no-store");
       }
-      response.setHeader("X-Request-Id", requestId);
       response.setHeader("X-Content-Type-Options", "nosniff");
       response.setHeader("X-Frame-Options", "DENY");
       response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -65,7 +64,7 @@ export function configureApp(app: INestApplication): void {
         request.path === "/auth/login" || request.path === "/auth/register";
       if (unsafe && (hasSession || browserAuth)) {
         const configuredOrigin =
-          process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
+          process.env.FRONTEND_ORIGIN ?? "https://localhost:4430";
         const source = request.get("origin") ?? request.get("referer");
         try {
           if (
@@ -91,12 +90,12 @@ export function configureApp(app: INestApplication): void {
           return;
         }
       }
-      withAuditRequestId(next, requestId);
+      next();
     },
   );
 
   app.enableCors({
-    origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5174",
+    origin: process.env.FRONTEND_ORIGIN ?? "https://localhost:4430",
     credentials: true,
   });
 
@@ -118,7 +117,13 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalFilters(new AllExceptionsFilter());
 
   const document = SwaggerModule.createDocument(app, createSwaggerConfig());
-  SwaggerModule.setup("api/docs", app, document);
+  SwaggerModule.setup("api/docs", app, document, {
+    patchDocumentOnRequest: (request, _response, document) => {
+      const behindProxy = (request as Request).headers["x-forwarded-host"];
+      const url = process.env.SWAGGER_SERVER_URL ?? (behindProxy ? "/campus-api" : "/");
+      return { ...document, servers: [{ url }] };
+    },
+  });
 }
 
 export function createSwaggerConfig() {

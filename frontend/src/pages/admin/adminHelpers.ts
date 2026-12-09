@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
-import type { AdminRoom, RoomInput } from './adminData';
+import type { RoomInput } from '../../api/admin/rooms';
 import { locales, type Language } from '../../i18n/languages';
 
-export const campusTimezone = 'Africa/Casablanca';
+import { campusTimezone } from '../../campusTime';
+export { campusDate as dateKey, campusTimezone, campusMidnight } from '../../campusTime';
 
-export function campusMidnight(day: string, daysLater = 0) {
-  const utc = Date.parse(`${day}T00:00:00Z`) + daysLater * 86400000;
-  const targetDay = new Date(utc).toISOString().slice(0, 10);
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: campusTimezone, timeZoneName: 'longOffset',
-  }).formatToParts(utc);
-  const offset = parts.find((part) => part.type === 'timeZoneName')!.value;
-  const zone = offset === 'GMT' ? 'Z' : offset.replace('GMT', '');
-  return new Date(`${targetDay}T00:00:00${zone}`).toISOString();
+/** The message of a failed request, or the fallback text when the error has no message. */
+export function errorMessage(error: unknown, fallback: string)
+{
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function useNow()
@@ -50,22 +46,18 @@ export function formatDate(value: string, language: Language)
   return new Intl.DateTimeFormat(locales[language], options).format(date);
 }
 
-export function dateKey(value: string)
+export function formatDay(value: string, language: Language)
 {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: campusTimezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(value));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  return new Intl.DateTimeFormat(locales[language], {
+    timeZone: campusTimezone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(value));
 }
 
-export function withinDates(value: string, start: string, end: string)
+export function formatTime(value: string, language: Language)
 {
-  const date = dateKey(value);
-  return (!start || date >= start) && (!end || date <= end);
+  return new Intl.DateTimeFormat(locales[language], {
+    timeZone: campusTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(value));
 }
 
 type Cell = string | number | boolean;
@@ -76,7 +68,7 @@ function csvCell(value: Cell)
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export function toCsv(headers: string[], rows: Cell[][])
+function toCsv(headers: string[], rows: Cell[][])
 {
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
@@ -103,7 +95,7 @@ export function downloadJson(name: string, data: unknown)
   downloadFile(name, JSON.stringify(data, null, 2), 'application/json');
 }
 
-export function parseCsv(input: string): string[][]
+function parseCsv(input: string): string[][]
 {
   const text = input.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
@@ -152,7 +144,7 @@ export function parseCsv(input: string): string[][]
   return rows;
 }
 
-export type CsvIssue =
+type CsvIssue =
   'required' | 'invalidCapacity' | 'invalidType' | 'duplicateRoom' | 'invalidCsv';
 export type CheckedRoom = {
   row: number;
@@ -161,67 +153,52 @@ export type CheckedRoom = {
   type: string;
   location: string;
   issues: CsvIssue[];
-  value?: RoomInput;
+  value?: RoomInput & { id?: string };
 };
 
-export function validateRoomsCsv(input: string, existing: AdminRoom[]): CheckedRoom[]
-{
+/** The CSV columns of a room, used by the export, the template and the import check. */
+export const roomCsvColumns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment', 'availableHours'];
+
+export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
-  const columns = ['name', 'capacity', 'type', 'location'];
-  if (!header || header.length !== 4 || !columns.every((column) => header.includes(column))) {
-    throw new Error('invalidCsv');
-  }
-  if (rows.length === 0) {
-    throw new Error('invalidCsv');
-  }
-  if (rows.length > 500) {
-    throw new Error('csvLimit');
-  }
-  const names = new Set(existing.map((room) => room.name.trim().toLowerCase()));
-  return rows.map((cells, index) =>
-  {
-    const read = (key: string) =>
-    {
-      const columnIndex = header.indexOf(key);
-      const cell = cells[columnIndex];
-      if (cell === undefined) return '';
-      return cell.trim();
-    };
-    const name = read('name');
-    const capacity = read('capacity');
-    const type = read('type');
-    const location = read('location');
+  const required = roomCsvColumns.filter((column) => column !== 'availableHours');
+  if (!header || new Set(header).size !== header.length || !required.every((column) => header.includes(column)) ||
+    header.some((column) => !roomCsvColumns.includes(column))) throw new Error('invalidCsv');
+  if (!rows.length) throw new Error('invalidCsv');
+  if (rows.length > 500) throw new Error('csvLimit');
+  const ids = new Set<string>();
+  return rows.map((cells, index) => {
+    const read = (key: string) => (cells[header.indexOf(key)] ?? '').trim();
+    const id = read('id'), name = read('name'), capacity = read('capacity');
+    const type = read('type'), location = read('location'), active = read('active');
     const issues: CsvIssue[] = [];
-    if (cells.length !== header.length) issues.push('invalidCsv');
+    if (cells.length !== header.length || !['true', 'false'].includes(active)) issues.push('invalidCsv');
     if (!name || !location || !capacity || !type) issues.push('required');
-    if (
-      !/^\d+$/.test(capacity) ||
-      !Number.isSafeInteger(Number(capacity)) ||
-      Number(capacity) < 1
-    ) {
-      issues.push('invalidCapacity');
-    }
+    if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > 1000) issues.push('invalidCapacity');
     if (type !== 'study' && type !== 'meeting') issues.push('invalidType');
-    if (names.has(name.toLowerCase())) issues.push('duplicateRoom');
-    names.add(name.toLowerCase());
-    const result: CheckedRoom = {
-      row: index + 2,
-      name,
-      capacity,
-      type,
-      location,
-      issues,
-    };
-    if (!issues.length) {
-      result.value = {
-        name,
-        location,
-        capacity: Number(capacity),
-        type: type as RoomInput['type'],
-        active: true,
-        equipment: [],
-      };
+    if (id && ids.has(id)) issues.push('duplicateRoom');
+    if (id) ids.add(id);
+    let equipment: string[] = [];
+    try {
+      const value: unknown = JSON.parse(read('equipment'));
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) issues.push('invalidCsv');
+      else equipment = value;
+    } catch { issues.push('invalidCsv'); }
+    let availableHours: number[] | undefined;
+    if (header.includes('availableHours')) {
+      try {
+        const value: unknown = JSON.parse(read('availableHours'));
+        if (!Array.isArray(value) || value.some((hour) => !Number.isInteger(hour) || hour < 0 || hour > 23) ||
+          new Set(value).size !== value.length) issues.push('invalidCsv');
+        else availableHours = value;
+      } catch { issues.push('invalidCsv'); }
     }
+    const result: CheckedRoom = { row: index + 2, name, capacity, type, location, issues: [...new Set(issues)] };
+    if (!issues.length) result.value = {
+      ...(id ? { id } : {}), name, location, capacity: Number(capacity),
+      type: type as RoomInput['type'], active: active === 'true', equipment,
+      ...(availableHours !== undefined ? { availableHours } : {}),
+    };
     return result;
   });
 }

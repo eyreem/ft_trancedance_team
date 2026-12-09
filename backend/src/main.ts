@@ -5,6 +5,7 @@ import {
 } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.setup.js";
+import { startMetricsListener } from "./monitoring/metrics.js";
 import { AdminBootstrapService } from "./auth/admin-bootstrap.service.js";
 
 async function bootstrap() {
@@ -22,6 +23,14 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 3000);
+  if (process.env.METRICS_PORT) {
+    try {
+      await startMetricsListener(app, process.env.METRICS_PORT);
+    } catch (error) {
+      await app.close();
+      throw error;
+    }
+  }
 }
 
 await bootstrap();
