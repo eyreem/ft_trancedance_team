@@ -27,4 +27,10 @@ export class RoomResponseDto {
 
   @ApiPropertyOptional({ type: String, nullable: true, description: "Latest room photo path, or null" })
   imageUrl?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: "Room instructions PDF path, or null" })
+  pdfUrl?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  pdfName?: string | null;
 }

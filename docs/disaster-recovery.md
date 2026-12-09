@@ -6,9 +6,13 @@ The worker takes a PostgreSQL custom-format snapshot after the first healthy sta
 
 The worker connects using the BookIt database owner over the private Compose network. It serializes scheduled and manual runs with a lock. Each archive is decoded with `pg_restore`, hashed with SHA-256 and published by renaming its staging directory. Successful archives contain `database.dump`, `SHA256SUMS` and the completion timestamp. A failed run leaves the previous good archives in place and updates the backup metrics. Only published archives enter retention. After an unclean termination, hidden `.partial.*` directories may remain. Remove an orphan only while the backup service is stopped.
 
-BookIt stores room images and uploaded files in PostgreSQL. The dump captures those bytes along with users, sessions, rooms, reservations, audit records and the migration history. The worker writes to a dedicated directory with mode 0700 and private files. The default directory is `.bookit-backups`. Set `BOOKIT_BACKUP_DIR` to a private, persistent path for each deployment. Files may be owned by the Docker container's root user. Use `make backups` to list archives even when the main stack is stopped. Compose and Make volume cleanup leave the dedicated backup directory intact.
+BookIt stores room images and PDFs in PostgreSQL. The dump captures those bytes along with users, sessions, rooms, reservations, notifications and the migration history. The worker writes to a dedicated directory with mode 0700 and private files. The default directory is `.bookit-backups`. Set `BOOKIT_BACKUP_DIR` to a private, persistent path for each deployment. Files may be owned by the Docker container's root user. Use `make backups` to list archives even when the main stack is stopped. Compose and Make volume cleanup leave the dedicated backup directory intact.
 
 Keep an encrypted copy of validated archives on separate storage if recovery from host loss is required. The local directory, database and proxy are on the same host by default. Preserve deployment secrets and any trusted Caddy CA separately. The dump covers a single BookIt database. Grafana preferences, Caddy state, Prometheus time series and PostgreSQL cluster-wide settings are outside the archive. Dashboard JSON and the monitoring account are recreated from the repository.
+
+## Initial migration
+
+The migration history now starts with `20261207020000_init`, which creates the current schema directly. Existing development databases with the previous history must be reset before running this version; that reset deletes their test data. Startup recreates three default rooms and the administrator configured in `.env`. Use the matching code version when restoring a backup with the previous migration history.
 
 ## Restore a selected archive
 
@@ -17,7 +21,7 @@ make backups
 make restore BACKUP=<archive-name>
 ```
 
-The restore job uses PostgreSQL 16 with networking disabled, mounts backups read-only and writes to a separate, empty `recovery_data` volume. It checks the selected archive's SHA-256 and decodes it before initialization. It refuses a populated recovery volume. The script initializes the configured application owner and database, restores into one transaction as that owner, and prints counts for four application tables. The usual monitoring role setup can recreate `bookit_metrics` after cutover. Where a database has extra manually created cluster roles or grants, recreate them intentionally from separate records.
+The restore job uses PostgreSQL 16 with networking disabled, mounts backups read-only and writes to a separate, empty `recovery_data` volume. It checks the selected archive's SHA-256 and decodes it before initialization. It refuses a populated recovery volume. The script initializes the configured application owner and database, restores into one transaction as that owner, and prints counts for three application tables. The usual monitoring role setup can recreate `bookit_metrics` after cutover. Where a database has extra manually created cluster roles or grants, recreate them intentionally from separate records.
 
 To inspect the recovered data, start the restored volume on a network-disabled PostgreSQL 16 container. Replace `bookit_recovery_data` if the Compose project has a different name.
 
@@ -35,7 +39,7 @@ Use the owner, database name and password from the deployment being recovered. I
 SELECT count(*) FROM "User";
 SELECT count(*) FROM "Room";
 SELECT count(*) FROM "Booking";
-SELECT id, octet_length(content) FROM "RoomFile";
+SELECT id, octet_length(image), octet_length(pdf) FROM "Room";
 ```
 
 Stop and remove the inspection container before reusing the recovered cluster.

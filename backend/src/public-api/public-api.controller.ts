@@ -39,8 +39,8 @@ import {
   BookingPolicyDto,
   BookingUsageDto,
   RoomAvailabilityDto,
-} from "../bookings/booking-response.dto.js";
-import { AvailabilityQueryDto } from "../bookings/booking.dto.js";
+} from "../bookings/dto/booking-response.dto.js";
+import { AvailabilityQueryDto } from "../bookings/dto/booking.dto.js";
 import { BookingQueryDto } from "../bookings/dto/booking-query.dto.js";
 import {
   CreateRoomDto,
@@ -167,11 +167,8 @@ export class PublicApiController {
   @ApiOperation({ summary: "Create a room" })
   @ApiCreatedResponse({ type: RoomResponseDto })
   @ApiBadRequestResponse({ type: ApiErrorDto })
-  createRoom(
-    @Body() dto: CreateRoomDto,
-    @Req() request: ApiKeyRequest,
-  ): ReturnType<RoomsService["create"]> {
-    return this.roomsService.create(dto, `api-key:${request.apiKey!}`);
+  createRoom(@Body() dto: CreateRoomDto): ReturnType<RoomsService["create"]> {
+    return this.roomsService.create(dto);
   }
 
   @Patch("rooms/:id")
@@ -233,7 +230,7 @@ export class PublicApiController {
             startTime: "2026-11-20T10:00:00.000Z",
             endTime: "2026-11-20T11:00:00.000Z",
             createdAt: "2026-11-13T10:00:00.000Z",
-            status: "pending",
+            status: "confirmed",
           },
         ],
       },
@@ -249,8 +246,8 @@ export class PublicApiController {
   @Post("bookings")
   @HttpCode(201)
   @ApiKeyScopes("bookings:write")
-  @ApiOperation({ summary: "Submit a booking request for administrator approval",
-    description: "Use startTime from a current availability slot’s startsAt. A 201 response is pending, not confirmed." })
+  @ApiOperation({ summary: "Book an available room immediately",
+    description: "Use startTime from a current availability slot’s startsAt. A 201 response confirms the booking and reserves its capacity immediately." })
   @ApiCreatedResponse({
     schema: {
       example: {
@@ -259,7 +256,7 @@ export class PublicApiController {
         startTime: "2026-11-20T10:00:00.000Z",
         endTime: "2026-11-20T11:00:00.000Z",
         createdAt: "2026-11-13T10:00:00.000Z",
-        status: "pending",
+        status: "confirmed",
       },
     },
   })
@@ -294,7 +291,7 @@ export class PublicApiController {
         startTime: "2026-11-20T10:00:00.000Z",
         endTime: "2026-11-20T11:00:00.000Z",
         createdAt: "2026-11-13T10:00:00.000Z",
-        status: "pending",
+        status: "confirmed",
       },
     },
   })

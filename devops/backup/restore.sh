@@ -46,7 +46,6 @@ pg_restore --no-owner --no-privileges --single-transaction --exit-on-error \
 psql -X -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 <<'SQL'
 SELECT (SELECT count(*) FROM "User") AS users,
        (SELECT count(*) FROM "Room") AS rooms,
-       (SELECT count(*) FROM "Booking") AS reservations,
-       (SELECT count(*) FROM "RoomFile") AS uploaded_files;
+       (SELECT count(*) FROM "Booking") AS reservations;
 SQL
 echo 'Restore finished. The recovered PostgreSQL cluster is in recovery_data at /pgdata.'

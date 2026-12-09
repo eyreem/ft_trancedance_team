@@ -8,8 +8,6 @@ type Interval = Pick<StudentReservation, 'startsAt' | 'endsAt'> & { localStart?:
 export function reservationGroups(reservations: StudentReservation[], clock: string) {
   const now = Date.parse(clock);
   return {
-    pending: reservations.filter((item) => item.status === 'pending'),
-    rejected: reservations.filter((item) => item.status === 'rejected'),
     upcoming: reservations.filter((item) => item.status === 'confirmed' && Date.parse(item.startsAt) > now),
     past: reservations.filter((item) =>
       item.status === 'completed' || (item.status === 'confirmed' && Date.parse(item.endsAt) <= now))
@@ -21,7 +19,7 @@ export function reservationGroups(reservations: StudentReservation[], clock: str
 }
 
 export function canCancelReservation(reservation: StudentReservation, clock: string) {
-  return (reservation.status === 'confirmed' || reservation.status === 'pending')
+  return reservation.status === 'confirmed'
     && Date.parse(reservation.startsAt) > Date.parse(clock);
 }
 

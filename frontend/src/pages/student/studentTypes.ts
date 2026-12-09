@@ -1,3 +1,4 @@
+import type { ApiNotification } from '../../api/student';
 import type { StudentLanguage } from '../../i18n/student';
 
 export type StudentSection = 'rooms' | 'bookings' | 'notifications' | 'activity';
@@ -20,12 +21,6 @@ export type RoomEquipment =
 
 type LocalizedText = Record<StudentLanguage, string>;
 
-type StudentRoomFile = {
-  id: string;
-  name: LocalizedText;
-  url?: string;
-};
-
 export type StudentRoom = {
   id: string;
   name: LocalizedText;
@@ -35,7 +30,8 @@ export type StudentRoom = {
   active: boolean;
   equipment: string[];
   image?: string;
-  files?: StudentRoomFile[];
+  pdfUrl?: string | null;
+  pdfName?: string | null;
 };
 
 export type BookingAvailabilityReason =
@@ -85,7 +81,7 @@ export type ReservationSelection = {
   quota: BookingQuota;
 };
 
-type StudentReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'rejected';
+type StudentReservationStatus = 'confirmed' | 'completed' | 'cancelled';
 
 export type StudentReservation = {
   id: string;
@@ -96,40 +92,11 @@ export type StudentReservation = {
   cancellationReason?: string | null;
 };
 
-type StudentNotificationKind =
-  | 'generic'
-  | 'bookingConfirmed'
-  | 'bookingRequested'
-  | 'bookingRejected'
-  | 'bookingExpired'
-  | 'bookingUnavailable'
-  | 'bookingCancelledByStudent'
-  | 'bookingCancelledLate'
-  | 'bookingCancelledByAdmin'
-  | 'bookingCancelledByRoomClosure'
-  | 'accountApproved'
-  | 'accountAccessChanged';
-
-export type StudentNotificationDestination =
-  | { type: 'room'; roomId: string }
-  | { type: 'booking'; bookingId: string };
-
-export type StudentNotification = {
-  id: string;
-  kind: StudentNotificationKind;
-  title?: string;
-  message?: string;
-  createdAt: string;
-  read: boolean;
-  room?: Pick<StudentRoom, 'name'>;
-  startsAt?: string;
-  endsAt?: string;
-  destination?: StudentNotificationDestination;
-};
+export type StudentNotification = ApiNotification;
 
 export type StudentActivityEvent = {
   id: string;
-  kind: 'booked' | 'completed' | 'cancelled' | 'requested' | 'rejected';
+  kind: 'booked' | 'completed' | 'cancelled';
   occurredAt: string;
   room: StudentRoom;
 };

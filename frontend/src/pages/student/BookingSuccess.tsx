@@ -30,11 +30,9 @@ export default function BookingSuccess({ reservation, clock, onViewBookings, ...
         ) : (
           <Card className="student-success-card">
             <h1>{reservation.room.name[language]}</h1>
-            <p><span className={`badge text-bg-${reservation.status === 'pending' ? 'warning' : reservation.status === 'rejected' ? 'danger' : reservation.status === 'cancelled' ? 'secondary' : 'success'}`}>
+            <p><span className={`badge text-bg-${reservation.status === 'cancelled' ? 'secondary' : 'success'}`}>
               {text[reservation.status]}
             </span></p>
-            {reservation.status === 'pending' && <Alert variant="info">{text.pendingHint}</Alert>}
-            {reservation.status === 'rejected' && <Alert variant="warning">{text.rejectedHint}</Alert>}
             <p>{reservation.room.location[language]} · {reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom}</p>
             <p><bdi>{formatInterval(reservation, language, true)}</bdi> · {bookingDuration(reservation, language)}</p>
             <p>{text.timezoneSession}</p>

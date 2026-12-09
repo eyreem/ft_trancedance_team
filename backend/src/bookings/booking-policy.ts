@@ -6,14 +6,13 @@ import {
   CAMPUS_TIMEZONE,
   DAILY_BOOKING_LIMIT,
   WEEKLY_BOOKING_LIMIT,
-  STUDY_START_HOURS,
   LATE_CANCELLATION_MS,
   campusDate,
   campusWeek,
 } from "./booking-time.js";
 
 export type BookingPeriod = { startsAt: Date; endsAt: Date };
-export type WeekBooking = BookingPeriod & {
+type WeekBooking = BookingPeriod & {
   roomType: "study" | "meeting";
   cancellationReason: string | null;
 };
@@ -38,10 +37,8 @@ export function bookingPolicy(now: Date) {
     cancellationRestoresQuota: true,
     lateCancellationMinutes: LATE_CANCELLATION_MS / 60_000,
     lateCancellationBlocksDay: true,
-    studyStartHours: STUDY_START_HOURS,
     studyBookingReserves: "one-seat",
-    requiresAdminApproval: true,
-    pendingReservesRoom: false,
+    requiresAdminApproval: false,
   };
 }
 

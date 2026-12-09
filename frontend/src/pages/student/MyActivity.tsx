@@ -113,7 +113,7 @@ export default function MyActivity(properties: MyActivityProps) {
                   {data.recentActivity.map((item) => (
                     <li key={item.id}>
                       <span>
-                        {text[item.kind === 'booked' ? 'activityBooked' : item.kind === 'completed' ? 'activityCompleted' : item.kind === 'requested' ? 'activityRequested' : item.kind === 'rejected' ? 'activityRejected' : 'activityCancelled']
+                        {text[item.kind === 'booked' ? 'activityBooked' : item.kind === 'completed' ? 'activityCompleted' : 'activityCancelled']
                           .replace('{room}', item.room.name[language])}
                       </span>
                       <time dateTime={item.occurredAt}>

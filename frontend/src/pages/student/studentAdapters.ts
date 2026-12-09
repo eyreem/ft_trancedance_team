@@ -1,10 +1,10 @@
-import { fileUrl, type Availability, type ApiNotification, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics, type RoomFile } from '../../api/student';
+import { type Availability, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics } from '../../api/student';
 import { locales } from '../../i18n/languages';
 import { campusDate, campusTimezone, campusMonday, addDays } from './studentAvailability';
 import { apiUrl } from '../../api/http';
 import studyImage from '../../assets/rooms/study-room.jpg';
 import meetingImage from '../../assets/rooms/meeting-room.jpg';
-import type { StudentActivityData, StudentActivityEvent, StudentNotification, StudentReservation, StudentRoom, WeeklyAvailability, BookingAvailabilityReason } from './studentTypes';
+import type { StudentActivityData, StudentActivityEvent, StudentReservation, StudentRoom, WeeklyAvailability, BookingAvailabilityReason } from './studentTypes';
 
 function sameText(value: string) {
   return { en: value, fr: value, ar: value };
@@ -24,45 +24,19 @@ function equipmentKey(value: string) {
   return ['wifi', 'whiteboard', 'display', 'quiet', 'power', 'projector', 'tables', 'chairs'].includes(key) ? key : value;
 }
 
-export function toStudentRoom(room: ApiRoom, files?: RoomFile[]): StudentRoom {
+export function toStudentRoom(room: ApiRoom): StudentRoom {
   return {
     ...room,
     name: sameText(room.name),
     location: sameText(room.location),
     equipment: Array.from(new Set(room.equipment.map(equipmentKey))),
     image: room.imageUrl ? apiUrl(room.imageUrl) : room.type === 'study' ? studyImage : meetingImage,
-    files: files?.map((file) => ({ id: file.id, name: sameText(file.name), url: fileUrl(file) })),
+    pdfUrl: room.pdfUrl ? apiUrl(room.pdfUrl) : null,
   };
 }
 
 export function toStudentReservation(booking: Booking, room: StudentRoom): StudentReservation {
   return { ...booking, room };
-}
-
-export function toStudentNotification(item: ApiNotification): StudentNotification {
-  const notification: StudentNotification = {
-    id: item.id, createdAt: item.createdAt, read: item.isRead,
-    kind: 'generic', title: item.title, message: item.message,
-  };
-  if (item.type === 'booking.created' || item.type === 'booking.confirmed') notification.kind = 'bookingConfirmed';
-  if (item.type === 'booking.requested') notification.kind = 'bookingRequested';
-  if (item.type === 'booking.rejected') notification.kind = item.data?.reason === 'request.expired'
-    ? 'bookingExpired' : item.data?.reason === 'slot.approved' ? 'bookingUnavailable' : 'bookingRejected';
-  if (item.type === 'booking.cancelled') {
-    notification.kind = item.data?.reason === 'room.disabled' || item.data?.reason === 'room.deleted' ? 'bookingCancelledByRoomClosure'
-      : item.data?.reason === 'student.cancelled_late' ? 'bookingCancelledLate'
-      : item.data?.reason === 'student.cancelled' ? 'bookingCancelledByStudent' : 'bookingCancelledByAdmin';
-  }
-  if (item.type === 'account.approved' || item.type === 'user.approved') notification.kind = 'accountApproved';
-  if (item.type?.startsWith('account.') || item.type?.startsWith('user.')) {
-    if (notification.kind !== 'accountApproved') notification.kind = 'accountAccessChanged';
-  }
-  if (item.data?.roomName) notification.room = { name: sameText(item.data.roomName) };
-  notification.startsAt = item.data?.startsAt;
-  notification.endsAt = item.data?.endsAt;
-  if (item.targetType === 'booking' && item.targetId) notification.destination = { type: 'booking', bookingId: item.targetId };
-  if (item.targetType === 'room' && item.targetId) notification.destination = { type: 'room', roomId: item.targetId };
-  return notification;
 }
 
 export function toStudentActivity(
@@ -86,11 +60,8 @@ export function toStudentActivity(
   const recentActivity = bookings.flatMap((booking) => {
     const room = toStudentRoom(booking.room);
     const events: StudentActivityEvent[] = [
-      { id: booking.id + ':created', kind: booking.policyVersion >= 3 || booking.status === 'pending' || booking.status === 'rejected' || booking.reviewedAt ? 'requested' : 'booked', occurredAt: booking.createdAt, room },
+      { id: booking.id + ':created', kind: 'booked', occurredAt: booking.createdAt, room },
     ];
-    if (booking.reviewedAt) {
-      events.push({ id: booking.id + ':reviewed', kind: booking.status === 'rejected' ? 'rejected' : 'booked', occurredAt: booking.reviewedAt, room });
-    }
     if (booking.status === 'cancelled' && booking.cancelledAt) {
       events.push({ id: booking.id + ':cancelled', kind: 'cancelled', occurredAt: booking.cancelledAt, room });
     } else if (booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now) {

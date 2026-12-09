@@ -1,3 +1,5 @@
+import type { ApiUser } from '../../api/auth';
+import { canOpenManagementPage } from '../../permissions';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
 
@@ -17,7 +19,7 @@ export type AdminNavItem = {
   group: 'workspace' | 'tools';
 };
 
-export function adminNavigation(language: Language): AdminNavItem[] {
+export function adminNavigation(language: Language, role: ApiUser['role'] = 'ADMIN'): AdminNavItem[] {
   const text = adminLayoutText[language];
   const item = (id: AdminSection, label: string, icon: string, group: AdminNavItem['group']) =>
     ({ id, href: `/admin/${id}`, label, icon, group });
@@ -29,5 +31,5 @@ export function adminNavigation(language: Language): AdminNavItem[] {
     item('reservations', text.reservations, 'calendar-event', 'workspace'),
     item('importExport', text.imports, 'upload', 'tools'),
     item('apiAccess', text.apiAccess, 'key', 'tools'),
-  ];
+  ].filter((item) => canOpenManagementPage(role, item.href));
 }

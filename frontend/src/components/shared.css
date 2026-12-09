@@ -187,6 +187,90 @@ body:has(dialog[open]) {
   background: var(--color-primary);
 }
 
+.theme-switcher {
+  flex-shrink: 0;
+}
+
+.theme-switcher summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.theme-switcher summary:hover {
+  background: var(--color-primary-soft);
+}
+
+.theme-switcher summary:focus-visible,
+.theme-option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.theme-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 16px;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 16px var(--color-shadow);
+}
+
+.theme-option {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 6px solid var(--color-surface);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.theme-option[aria-pressed='true'] {
+  outline: 2px solid var(--color-text);
+  outline-offset: -3px;
+}
+
+.theme-option-blue { background: var(--theme-blue); }
+.theme-option-brown { background: var(--theme-brown); }
+.theme-option-green { background: var(--theme-green); }
+.theme-option-coral { background: var(--theme-coral); }
+.theme-option-dark { background: var(--theme-dark); }
+
+.admin-nav-link,
+.student-desktop-nav a,
+.site-nav-link {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.admin-tab,
+.student-mobile-nav a {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+@media (max-width: 359.98px) {
+  .admin-tab,
+  .student-mobile-nav a {
+    font-size: 11px;
+  }
+}
+
 .language-switch {
   display: flex;
   align-items: center;
@@ -249,6 +333,11 @@ body:has(dialog[open]) {
   --bs-btn-disabled-opacity: 1;
 }
 
+.btn:focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.btn-outline-primary,
 .btn-outline-secondary,
 .site-btn-secondary {
   --bs-btn-color: var(--color-text);
@@ -265,6 +354,14 @@ body:has(dialog[open]) {
   --bs-btn-disabled-border-color: var(--color-border);
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--color-primary);
+  --bs-btn-border-color: var(--color-primary);
+  --bs-btn-hover-color: var(--color-primary);
+  --bs-btn-active-color: var(--color-primary);
+  --bs-btn-disabled-color: var(--color-primary);
+}
+
 .btn-outline-danger {
   --bs-btn-color: var(--color-danger);
   --bs-btn-hover-color: var(--color-danger);
@@ -273,6 +370,10 @@ body:has(dialog[open]) {
   --bs-btn-active-color: var(--color-danger);
   --bs-btn-active-bg: var(--color-danger-soft);
   --bs-btn-active-border-color: var(--color-danger);
+  --bs-btn-bg: var(--color-surface);
+  --bs-btn-border-color: var(--color-border-strong);
+  --bs-btn-disabled-color: var(--color-danger);
+  --bs-btn-disabled-bg: var(--color-surface);
 }
 
 .form-label,
@@ -395,7 +496,17 @@ legend {
   padding: 20px 24px 12px;
 }
 
-.bookit-card-header h2,
+.admin-head-text p,
+.student-page-header > p:last-child,
+.student-detail-heading p:last-child,
+.auth-heading p,
+.status-message p {
+  color: var(--color-text-muted);
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.card h2,
 .admin-failure h2,
 .bookit-chart figcaption {
   margin: 0;
@@ -582,6 +693,7 @@ legend {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  margin-bottom: 0;
 }
 
 .stat-card-value {
@@ -596,6 +708,7 @@ legend {
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 20px;
+  margin-bottom: 0;
 }
 
 .bookit-chart {
@@ -604,6 +717,10 @@ legend {
 
 .bookit-chart figcaption {
   margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .bookit-chart-scroll {
@@ -790,13 +907,6 @@ button.bookit-chart-column:hover .bookit-chart-bar {
   flex: 1;
 }
 
-.btn-outline-danger {
-  --bs-btn-bg: var(--color-surface);
-  --bs-btn-border-color: var(--color-border-strong);
-  --bs-btn-disabled-color: var(--color-danger);
-  --bs-btn-disabled-bg: var(--color-surface);
-}
-
 .bookit-status {
   display: inline-flex;
   align-items: center;
@@ -820,21 +930,6 @@ button.bookit-chart-column:hover .bookit-chart-bar {
   border-radius: 50%;
   background: currentColor;
   content: '';
-}
-
-.bookit-chart figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.stat-card-label {
-  margin-bottom: 0;
-}
-
-.stat-card-hint {
-  margin-bottom: 0;
 }
 
 .btn.site-btn {
@@ -1114,11 +1209,6 @@ button.bookit-chart-column:hover .bookit-chart-bar {
   height: 44px;
   flex-shrink: 0;
   padding: 0;
-  display: inline-grid;
-  place-items: center;
-}
-
-.bookit-icon-button {
   display: inline-grid;
   place-items: center;
   border: 0;

@@ -55,11 +55,9 @@ Do not put keys in URLs, screenshots, frontend source code or Git.
 | `rooms:read` | List/search active rooms, read a room and booking policy |
 | `rooms:write` | Create, update, replace and deactivate rooms |
 | `bookings:read` | Read this key's bookings, the linked student's usage and room availability |
-| `bookings:write` | Submit booking requests and cancel this key's bookings |
+| `bookings:write` | Confirm bookings immediately and cancel this key's bookings |
 
-These are the four scopes accepted when creating a key. Old key metadata may
-contain legacy scopes; `analytics:read`, `users:read` and `notifications:read`
-do not expose public endpoints and cannot be selected for new keys.
+These are the four supported scopes. The administrator selects them when creating a key.
 
 ### Key management endpoints
 
@@ -117,7 +115,7 @@ All require a Bearer key with the listed scope.
 | GET | `/bookings` | `bookings:read` | List bookings created with this key |
 | GET | `/bookings/usage` | `bookings:read` | Read the linked student's daily/weekly usage |
 | GET | `/bookings/:id` | `bookings:read` | Read a booking owned by this key |
-| POST | `/bookings` | `bookings:write` | Submit a request for admin approval |
+| POST | `/bookings` | `bookings:write` | Confirm a booking immediately if rules and capacity allow |
 | DELETE | `/bookings/:id` | `bookings:write` | Cancel an upcoming booking owned by this key |
 
 ### Rooms: requests and responses
@@ -154,8 +152,12 @@ Send JSON for room writes, with `Content-Type: application/json`:
 - `type` is `study` or `meeting`; `capacity` is an integer from 1 to 1000.
 - `availableHours` contains unique integers 0–23; `8` opens 08:00–09:00 every
   day. An empty array closes every slot. A study session needs all four of its
-  hours enabled. Editing hours cannot invalidate existing pending/confirmed
-  bookings; the API rejects a conflicting edit with 409.
+  hours enabled. A study room without any four consecutive enabled hours is
+  saved as inactive. It stays inactive after hours are repaired until an admin
+  enables it. Enabling without valid hours returns 409 STUDY_HOURS_REQUIRED.
+  Automatic deactivation preserves ongoing bookings and cancels future requests
+  and bookings with notifications. Other edits cannot invalidate existing
+  confirmed bookings; a conflicting edit returns 409.
 - Equipment is optional. Canonical Wi-Fi/power names are `wifi` and `power`;
   other equipment labels are accepted (up to 20 unique labels).
 
@@ -195,13 +197,13 @@ end derived by the server. Use current availability instead of copying old
 example dates.
 
 5. A **201** response contains the new booking, including `id`, `roomId`,
-   `startTime`, `endTime`, `createdAt` and **`status: "pending"`**. This is a
-   request, not confirmation. The admin approves/rejects it in Reservations.
+   `startTime`, `endTime`, `createdAt` and **`status: "confirmed"`**.
+   The booking reserves capacity immediately; no admin approval is needed.
 6. GET `/bookings/:id` to read its current status. GET `/bookings` returns
    `{ "bookings": [...] }`, accepting `page` (default 1) and `pageSize`
    (default 20, maximum 100). It lists only bookings **created with this key**,
    not every booking made by the student through the app or other keys.
-7. DELETE `/bookings/:id` cancels an owned future request/booking and returns
+7. DELETE `/bookings/:id` cancels an owned future booking and returns
    **200** with `status: "cancelled"`. A different key receives 404 even if it
    represents the same student.
 
@@ -210,19 +212,21 @@ example dates.
 - The booking window is the **current Monday–Sunday week** in
   `Africa/Casablanca`, not seven days from today.
 - Meetings last **one hour** and reserve the whole room. Study sessions last
-  **four hours**, at **08–12**, **12–16** or **16–20**, with one seat per student.
+  **four consecutive hours**, starting on any available full hour (for example,
+  **09–13** or **10–14**), with one seat per student.
 - Room hours must allow the whole interval; starts must be future full hours.
   Intervals end within the same campus day (midnight can be the exclusive end).
 - Each student has **one confirmed booking per type per day** and **three per
   type per week**, with no personal overlap. All app bookings and keys share
   these limits. Completed confirmed bookings still count in that week.
-- Pending requests do not reserve capacity or consume quota. Approval checks
-  capacity, hours, overlap and quotas again; competing requests may be rejected.
+- Confirmation is immediate and consumes capacity and quota in the same
+  transaction. A row lock serializes reservations for the same room: the first
+  successful transaction reserves the room/seat, and later requests get 409
+  when no capacity remains. No booking approval/rejection endpoints exist.
 - Cancelling a confirmed booking **more than 30 minutes before its start**
   restores quota. With **30 minutes or less** remaining, the room/seat is freed,
   but the cancellation still counts and the student cannot book again that day.
-  Cancelling a pending request does not cause that penalty. Admin cancellations
-  do not penalize the student. Cancellation after the start is refused.
+  Admin cancellations do not penalize the student. Cancellation after the start is refused.
 
 ## Errors and rate limiting
 
@@ -258,15 +262,13 @@ before this per-key counter is consumed.
 
 ## Verification
 
-Backend tests require dependencies and a **separate test PostgreSQL database**
-configured with `TEST_DATABASE_URL`. Do not point the test suite at app data.
+The remaining unit tests run without a separate PostgreSQL database.
 
 ```bash
 cd backend
 npm test -- src/api-keys/ src/public-api/
-npm run test:e2e -- test/m3.e2e-spec.ts test/bookings.e2e-spec.ts
 npm run lint
 ```
 
-These cover key permissions/expiry/revocation, ownership, numeric pagination,
-Swagger routing, complete PUT versus partial PATCH, and shared booking rules.
+These unit tests cover API-key validation, numeric pagination and Swagger routing.
+They do not test the complete booking workflow against a real database.

@@ -5,7 +5,7 @@ export type ApiUser = {
   id: string;
   name: string;
   email: string;
-  role: 'ADMIN' | 'STUDENT';
+  role: 'ADMIN' | 'MODERATOR' | 'STUDENT';
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
   createdAt: string;
   isPrimaryAdmin?: boolean;

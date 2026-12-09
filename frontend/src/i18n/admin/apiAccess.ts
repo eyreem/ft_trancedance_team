@@ -6,9 +6,6 @@ const en = {
   noStudents: 'There are no approved students to link to this key.',
 
   noExpiry: 'No expiration',
-  notificationsRead: 'Read notifications',
-  usersRead: 'Read users',
-  analyticsRead: 'Read analytics',
   actionError: 'The action failed. Please try again.',
   actions: 'Actions',
   active: 'Active',
@@ -49,7 +46,7 @@ const en = {
   roomExample: "POST /rooms · PUT /rooms/:id",
   roomHint: "Send JSON with Content-Type: application/json. PUT requires every field below; PATCH accepts only the fields you change. availableHours lists the start of each open hour: 8 means 08:00–09:00. DELETE deactivates the room and cancels future bookings.",
   bookingExample: "POST /bookings",
-  bookingHint: "A bookings key must represent an approved student. Read /rooms/:id/availability?date=YYYY-MM-DD, then replace ROOM_ID and SLOT_START_TIME with the chosen room ID and a bookable slot’s startsAt. The response is 201 with status pending; an administrator must approve it. Limits are shared with the student’s app bookings.",
+  bookingHint: "A bookings key must represent an approved student. Read /rooms/:id/availability?date=YYYY-MM-DD, then replace ROOM_ID and SLOT_START_TIME with the chosen room ID and a bookable slot’s startsAt. The response is 201 with status confirmed; the booking reserves capacity immediately. Limits are shared with the student’s app bookings.",
   errorsHint: "200: request succeeded · 201: created · 400: invalid input · 401: invalid/expired/revoked key · 403: missing permission · 404: not found or not owned by this key · 409: booking or room rule conflict · 429: rate limit; wait for Retry-After seconds.",
 };
 
@@ -63,9 +60,6 @@ const fr: ApiAccessText = {
   noStudents: 'Aucun étudiant approuvé ne peut être associé à cette clé.',
 
   noExpiry: 'Sans expiration',
-  notificationsRead: 'Lire les notifications',
-  usersRead: 'Lire les utilisateurs',
-  analyticsRead: 'Lire les statistiques',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   actions: 'Actions',
   active: 'Active',
@@ -106,7 +100,7 @@ const fr: ApiAccessText = {
   roomExample: "POST /rooms · PUT /rooms/:id",
   roomHint: "Envoyez du JSON avec Content-Type: application/json. PUT exige tous les champs ci-dessous ; PATCH accepte les seuls champs modifiés. availableHours contient le début de chaque heure ouverte : 8 signifie 08:00–09:00. DELETE désactive la salle et annule les réservations futures.",
   bookingExample: "POST /bookings",
-  bookingHint: "Une clé de réservation doit représenter un étudiant approuvé. Consultez /rooms/:id/availability?date=YYYY-MM-DD, puis remplacez ROOM_ID et SLOT_START_TIME par l’identifiant de salle et startsAt d’un créneau réservable. La réponse est 201 avec le statut pending ; un administrateur doit approuver la demande. Les limites sont partagées avec les réservations de l’étudiant dans l’application.",
+  bookingHint: "Une clé de réservation doit représenter un étudiant approuvé. Consultez /rooms/:id/availability?date=YYYY-MM-DD, puis remplacez ROOM_ID et SLOT_START_TIME par l’identifiant de salle et startsAt d’un créneau réservable. La réponse est 201 avec le statut confirmed ; la réservation occupe immédiatement sa place. Les limites sont partagées avec les réservations de l’étudiant dans l’application.",
   errorsHint: "200 : succès · 201 : création · 400 : données invalides · 401 : clé invalide/expirée/révoquée · 403 : permission manquante · 404 : introuvable ou appartenant à une autre clé · 409 : conflit avec une règle · 429 : limite atteinte ; attendre le nombre de secondes de Retry-After.",
 };
 
@@ -117,9 +111,6 @@ const ar: ApiAccessText = {
   noStudents: 'لا يوجد طالب مقبول لربطه بهذا المفتاح.',
 
   noExpiry: 'دون انتهاء',
-  notificationsRead: 'قراءة الإشعارات',
-  usersRead: 'قراءة المستخدمين',
-  analyticsRead: 'قراءة الإحصائيات',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   actions: 'الإجراءات',
   active: 'مفعلة',
@@ -159,7 +150,7 @@ const ar: ApiAccessText = {
   roomExample: "POST /rooms · PUT /rooms/:id",
   roomHint: "أرسل JSON مع Content-Type: application/json. يتطلب PUT جميع الحقول أدناه، بينما يقبل PATCH الحقول المتغيرة فقط. تحدد availableHours بداية كل ساعة متاحة: 8 تعني 08:00–09:00. يعطّل DELETE الغرفة ويلغي الحجوزات المستقبلية.",
   bookingExample: "POST /bookings",
-  bookingHint: "يجب ربط مفتاح الحجوزات بطالب مقبول. اقرأ /rooms/:id/availability?date=YYYY-MM-DD، ثم عوّض ROOM_ID وSLOT_START_TIME بمعرّف الغرفة وقيمة startsAt لفترة قابلة للحجز. يرجع الجواب 201 بحالة pending في انتظار موافقة المسؤول. تُحتسب الحدود مع حجوزات الطالب في التطبيق.",
+  bookingHint: "يجب ربط مفتاح الحجوزات بطالب مقبول. اقرأ /rooms/:id/availability?date=YYYY-MM-DD، ثم عوّض ROOM_ID وSLOT_START_TIME بمعرّف الغرفة وقيمة startsAt لفترة قابلة للحجز. يرجع الجواب 201 بحالة confirmed مع تأكيد الحجز مباشرة. تُحتسب الحدود مع حجوزات الطالب في التطبيق.",
   errorsHint: "200: نجاح الطلب · 201: تم الإنشاء · 400: بيانات غير صالحة · 401: مفتاح غير صالح أو منتهٍ أو ملغى · 403: صلاحية ناقصة · 404: غير موجود أو تابع لمفتاح آخر · 409: تعارض مع قواعد الحجز أو الغرفة · 429: تجاوز الحد؛ انتظر عدد ثواني Retry-After.",
 };
 

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { SessionContext } from '../../Session';
+import { canOpenManagementPage } from '../../permissions';
 import { Link } from 'react-router';
 import { Alert, Button, Card, Input, Select, Table } from '../../components';
 import { apiUrl } from '../../api/http';
@@ -15,6 +17,8 @@ import EmptyState from '../../components/EmptyState';
 
 export default function Rooms({ language }: PageProps) {
   const text = roomsText[language];
+  const role = useContext(SessionContext)!.user!.role;
+  const canTransfer = canOpenManagementPage(role, '/admin/importExport');
   const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -142,7 +146,7 @@ export default function Rooms({ language }: PageProps) {
             ))}
           </Table>
         )}
-        <div className="admin-card-footer">
+        {canTransfer && <div className="admin-card-footer">
           <Link className="btn btn-outline-secondary" to="/admin/importExport">
             <i className="bi bi-upload" aria-hidden="true" />
             {text.importRooms}
@@ -173,7 +177,7 @@ export default function Rooms({ language }: PageProps) {
             <i className="bi bi-download" aria-hidden="true" />
             {text.exportJson}
           </Button>
-        </div>
+        </div>}
       </Card>
       <Alert variant="info">{text.disableHint}</Alert>
     </AdminLayout>

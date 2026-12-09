@@ -41,7 +41,7 @@ describe("PublicApiController", () => {
       id: "room-a",
     });
     await expect(
-      controller.createRoom({ name: "Room" } as never, request),
+      controller.createRoom({ name: "Room" } as never),
     ).resolves.toMatchObject({ id: "new-room" });
     await expect(
       controller.updateRoom("room-a", { name: "Updated room" }, request),

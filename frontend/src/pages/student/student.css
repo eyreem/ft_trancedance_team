@@ -58,9 +58,6 @@
   align-items: center;
   border-bottom: 3px solid var(--color-transparent);
   color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
   white-space: nowrap;
 }
 
@@ -131,14 +128,11 @@
 
 .student-page-header h1 {
   margin-bottom: 8px;
-  font-size: clamp(32px, 4vw, 48px);
 }
 
 .student-page-header > p:last-child {
   max-width: 690px;
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: 16px;
 }
 
 .student-filter-card {
@@ -227,13 +221,6 @@
   object-fit: cover;
 }
 
-.student-room-image-fallback {
-  display: grid;
-  place-items: center;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
 .student-room-card-content {
   display: flex;
   flex: 1;
@@ -247,7 +234,6 @@
 
 .student-room-card h2 {
   margin: 12px 0 2px;
-  font-size: 20px;
 }
 
 .student-room-location,
@@ -333,12 +319,10 @@
 
 .student-detail-heading h1 {
   margin-bottom: 6px;
-  font-size: clamp(32px, 4vw, 48px);
 }
 
 .student-detail-heading p:last-child {
   margin: 0;
-  color: var(--color-text-muted);
 }
 
 .student-detail-grid {
@@ -365,6 +349,7 @@
   object-fit: cover;
 }
 
+.student-room-image-fallback,
 .student-detail-image-fallback {
   display: grid;
   place-items: center;
@@ -392,7 +377,6 @@
 .student-description-card h2,
 .student-availability-card h2 {
   margin-bottom: 8px;
-  font-size: 24px;
 }
 
 .student-description-card p {
@@ -465,6 +449,7 @@
 
 .student-slot strong {
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .student-slot:not(:disabled):hover {
@@ -585,14 +570,6 @@
     margin-bottom: 22px;
   }
 
-  .student-page-header h1 {
-    font-size: 30px;
-  }
-
-  .student-page-header > p:last-child {
-    font-size: 13px;
-  }
-
   .student-filter-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -622,10 +599,6 @@
     padding: 16px;
   }
 
-  .student-room-card h2 {
-    font-size: 18px;
-  }
-
   .student-back-link {
     margin-bottom: 18px;
   }
@@ -638,14 +611,6 @@
   .student-detail-heading .eyebrow,
   .student-detail-heading > .badge {
     display: none;
-  }
-
-  .student-detail-heading h1 {
-    font-size: 30px;
-  }
-
-  .student-detail-heading p:last-child {
-    font-size: 12px;
   }
 
   .student-detail-grid {
@@ -687,11 +652,6 @@
     padding: 18px;
   }
 
-  .student-description-card h2,
-  .student-availability-card h2 {
-    font-size: 22px;
-  }
-
   .student-slot-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
@@ -730,7 +690,6 @@
     gap: 3px;
     padding: 4px 1px;
     color: var(--color-text-muted);
-    font-size: 9px;
     text-align: center;
     text-decoration: none;
   }
@@ -769,8 +728,4 @@
 .student-week-days > button {
   flex: 1 0 auto;
   min-height: 2.75rem;
-}
-
-.student-slot strong {
-  overflow-wrap: anywhere;
 }

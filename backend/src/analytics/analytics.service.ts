@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma.service.js";
 import { roomBookingCounts } from "../bookings/room-booking-counts.js";
-import { Clock } from "../bookings/clock.service.js";
+import { Clock } from "../common/clock.service.js";
 import {
   reportRange,
   type CampusQuery,

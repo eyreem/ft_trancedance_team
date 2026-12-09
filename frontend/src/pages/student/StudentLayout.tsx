@@ -7,6 +7,7 @@ import { authText } from '../../i18n/auth';
 import { languageLabels } from '../../i18n/languages';
 import { studentText, type StudentLanguage } from '../../i18n/student';
 import type { StudentSection } from './studentTypes';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 type StudentLayoutProps = {
   activePage: StudentSection;
@@ -99,6 +100,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             ))}
           </nav>
           <div className="student-header-actions">
+            <ThemeSwitcher language={language} />
             <div className="language-switch" role="group" aria-label={languageLabels[language]}>
               {(['en', 'fr', 'ar'] as const).map((value) => (
                 <Button

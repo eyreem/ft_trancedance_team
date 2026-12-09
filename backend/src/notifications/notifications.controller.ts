@@ -43,11 +43,7 @@ export class NotificationsController {
         notifications: [
           {
             id: "notification-uuid",
-            title: "Booking cancelled",
-            message: "Your booking was cancelled.",
             type: "booking.cancelled",
-            targetType: "booking",
-            targetId: "booking-uuid",
             data: { roomName: "Meeting Room A", reason: "admin.cancelled" },
             isRead: false,
             createdAt: "2026-11-27T09:00:00.000Z",

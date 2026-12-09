@@ -1,25 +1,20 @@
+import { notificationRoles } from "../auth/permissions.js";
 import { Injectable } from "@nestjs/common";
 import type { Notification, Prisma } from "@prisma/client";
 import type { PageQueryDto } from "../rooms/room-query.dto.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
 import { PrismaService } from "../prisma.service.js";
-import { CampusChanges } from "../bookings/campus-changes.js";
+import { CampusChanges } from "../common/campus-changes.js";
 
 export type NotificationDetails = {
-  type?: string;
-  targetType?: "user" | "booking" | "room" | "api-key";
-  targetId?: string;
+  type: string;
   data?: Prisma.InputJsonObject;
 };
 
 export type NotificationResponse = {
   id: string;
-  title: string;
-  message: string;
-  type: string | null;
-  targetType: string | null;
-  targetId: string | null;
+  type: string;
   data: Prisma.JsonValue;
   isRead: boolean;
   createdAt: string;
@@ -32,54 +27,39 @@ export class NotificationsService {
     private readonly changes: CampusChanges,
   ) {}
 
-  async create(
-    userId: string,
-    title: string,
-    message: string,
-    details: NotificationDetails = {},
-  ) {
-    const notification = await this.prisma.notification.create({
-      data: { userId, title, message, ...details },
-    });
-    this.publishFor([userId]);
-    return this.toResponse(notification);
-  }
-
   async createInTransaction(
     transaction: Prisma.TransactionClient,
     userId: string,
-    title: string,
-    message: string,
-    details: NotificationDetails = {},
+    details: NotificationDetails,
   ) {
     const notification = await transaction.notification.create({
-      data: { userId, title, message, ...details },
+      data: { userId, ...details },
     });
     return this.toResponse(notification);
   }
 
-  async notifyAdmins(
+  async notifyStaff(
     transaction: Prisma.TransactionClient,
-    title: string,
-    message: string,
     details: NotificationDetails,
-    excludeUserId?: string,
+    alreadyNotifiedUserId?: string,
   ): Promise<string[]> {
-    const admins = await transaction.user.findMany({
-      where: { role: "ADMIN", status: "APPROVED", id: { not: excludeUserId } },
+    const recipients = await transaction.user.findMany({
+      where: {
+        role: { in: notificationRoles(details.type) },
+        status: "APPROVED",
+        id: { not: alreadyNotifiedUserId },
+      },
       select: { id: true },
     });
-    if (admins.length) {
+    if (recipients.length) {
       await transaction.notification.createMany({
-        data: admins.map(({ id }) => ({
+        data: recipients.map(({ id }) => ({
           userId: id,
-          title,
-          message,
           ...details,
         })),
       });
     }
-    return admins.map(({ id }) => id);
+    return recipients.map(({ id }) => id);
   }
 
   publishFor(userIds: string[]): void {
@@ -166,11 +146,7 @@ export class NotificationsService {
   private toResponse(notification: Notification): NotificationResponse {
     return {
       id: notification.id,
-      title: notification.title,
-      message: notification.message,
       type: notification.type,
-      targetType: notification.targetType,
-      targetId: notification.targetId,
       data: notification.data,
       isRead: notification.isRead,
       createdAt: notification.createdAt.toISOString(),

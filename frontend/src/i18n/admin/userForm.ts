@@ -1,5 +1,5 @@
 const en = {
-  approvedRoleHint: 'Only approved accounts can become administrators.',
+  approvedRoleHint: 'Only approved accounts can become moderators.',
   reactivateAccount: 'Reactivate account',
   deleteHint:
     'A running booking must finish first. Future bookings will be cancelled and booking history will be kept.',
@@ -11,6 +11,7 @@ const en = {
     'Accounts created here are approved immediately. Self-registration still requires approval.',
   actionError: 'The action failed. Please try again.',
   admin: 'Administrator',
+  moderator: 'Moderator',
   approved: 'Approved',
   cancel: 'Go back',
   close: 'Close dialog',
@@ -37,7 +38,7 @@ const en = {
 type UserFormText = typeof en;
 
 const fr: UserFormText = {
-  approvedRoleHint: 'Seuls les comptes approuvés peuvent devenir administrateurs.',
+  approvedRoleHint: 'Seuls les comptes approuvés peuvent devenir modérateurs.',
   reactivateAccount: 'Réactiver le compte',
   deleteHint:
     'Une réservation en cours doit se terminer. Les réservations futures seront annulées et l’historique sera conservé.',
@@ -50,6 +51,7 @@ const fr: UserFormText = {
     'Les comptes créés ici sont approuvés immédiatement. Les inscriptions publiques restent à valider.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   admin: 'Administrateur',
+  moderator: 'Modérateur',
   approved: 'Approuvé',
   cancel: 'Retour',
   close: 'Fermer la fenêtre',
@@ -74,7 +76,7 @@ const fr: UserFormText = {
 };
 
 const ar: UserFormText = {
-  approvedRoleHint: 'يمكن ترقية الحسابات المقبولة فقط إلى مسؤول.',
+  approvedRoleHint: 'يمكن ترقية الحسابات المقبولة فقط إلى مشرف.',
   reactivateAccount: 'إعادة تفعيل الحساب',
   deleteHint:
     'يجب انتظار نهاية الحجز الجاري. ستلغى الحجوزات المستقبلية مع الاحتفاظ بتاريخ الحجوزات.',
@@ -85,6 +87,7 @@ const ar: UserFormText = {
   accountHint: 'الحسابات التي تنشئها هنا مقبولة مباشرة. التسجيل العام يبقى في انتظار المراجعة.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   admin: 'مسؤول',
+  moderator: 'مشرف',
   approved: 'مقبول',
   cancel: 'رجوع',
   close: 'إغلاق النافذة',

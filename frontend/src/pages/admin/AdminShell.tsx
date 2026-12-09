@@ -1,3 +1,4 @@
+import { managementHome } from '../../permissions';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { Alert, Avatar, Brand, Button } from '../../components';
@@ -8,6 +9,7 @@ import { LanguageSwitcher } from '../public/SiteChrome';
 import { apiRequest } from './adminApi';
 import Notifications from './Notifications';
 import { adminNavigation, type AdminNavItem, type AdminSection } from './adminNavigation';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 const tabSections: AdminSection[] = ['dashboard', 'users', 'rooms', 'reservations'];
 
@@ -28,7 +30,9 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
-  const items = adminNavigation(language);
+  const role = session!.user!.role;
+  const home = managementHome(role);
+  const items = adminNavigation(language, role);
   const current = items.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
   const name = session?.user?.name || session?.user?.email || text.administrator;
 
@@ -65,7 +69,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
       <Avatar name={name} size={40} />
       <span className="admin-account-text">
         <strong><bdi>{name}</bdi></strong>
-        <small>{text.administrator}</small>
+        <small>{role === 'MODERATOR' ? text.moderator : text.administrator}</small>
       </span>
     </div>
   );
@@ -85,7 +89,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
 
       <aside className="admin-sidebar">
         <div className="admin-sidebar-brand">
-          <Brand href="/admin/dashboard" />
+          <Brand href={home} />
         </div>
         <AdminNav items={items} labels={text} />
       </aside>
@@ -94,10 +98,10 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
         <header className={scrolled ? 'admin-topbar is-scrolled' : 'admin-topbar'}>
           <div className="admin-topbar-inner">
             <div className="admin-topbar-brand">
-              <Brand href="/admin/dashboard" />
+              <Brand href={home} />
             </div>
             <p className="admin-crumbs">
-              <Link to="/admin/dashboard">{text.campusWorkspace}</Link>
+              <Link to={home}>{text.campusWorkspace}</Link>
               {current && (
                 <>
                   <i className="bi bi-chevron-right" aria-hidden="true" />
@@ -107,6 +111,7 @@ export default function AdminShell({ language, onLanguageChange, children }: Adm
             </p>
             <div className="admin-topbar-actions">
               <Notifications language={language} />
+              <ThemeSwitcher language={language} />
               <LanguageSwitcher language={language} onChange={onLanguageChange} />
               {account}
               <Button
@@ -218,7 +223,7 @@ type AdminNavProps = {
 function AdminNav({ items, labels }: AdminNavProps) {
   return (
     <nav className="admin-nav" aria-label={labels.workspace}>
-      {(['workspace', 'tools'] as const).map((group) => (
+      {(['workspace', 'tools'] as const).filter((group) => items.some((item) => item.group === group)).map((group) => (
         <div key={group} className="admin-nav-group">
           <p className="admin-nav-caption">{labels[group]}</p>
           <ul role="list">

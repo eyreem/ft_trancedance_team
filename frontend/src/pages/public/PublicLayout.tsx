@@ -1,3 +1,4 @@
+import { managementHome, roomAndBookingManagers } from '../../permissions';
 import { Link } from 'react-router';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button } from '../../components';
@@ -7,6 +8,7 @@ import { publicText, type PublicLanguage } from '../../i18n/public';
 import { studentText } from '../../i18n/student';
 import { accountError, accountStatus, SessionContext } from '../../Session';
 import { LanguageSwitcher, SiteFooter, SiteHeader } from './SiteChrome';
+import ThemeSwitcher from '../../components/ThemeSwitcher';
 
 type PublicLayoutProps = {
   language: PublicLanguage;
@@ -89,8 +91,8 @@ export default function PublicLayout(properties: PublicLayoutProps) {
           {student.retrySession}
         </Button>
       );
-    } else if (user?.role === 'ADMIN') {
-      actions = <Link className={primary} to="/admin/dashboard">{text.adminDashboard}</Link>;
+    } else if (user && roomAndBookingManagers.includes(user.role)) {
+      actions = <Link className={primary} to={managementHome(user.role)}>{user.role === 'ADMIN' ? text.adminDashboard : text.manageRooms}</Link>;
     } else if (user?.status === 'APPROVED') {
       actions = (
         <>
@@ -135,6 +137,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
         nav={<nav className="site-nav" aria-label={text.homeNavigation}>{sectionLinks('site-nav-link')}</nav>}
         actions={
           <>
+            <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={onLanguageChange} />
             <div className="site-header-account">{accountActions('site-btn-header')}</div>
           </>

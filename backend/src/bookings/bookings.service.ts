@@ -1,18 +1,18 @@
+import { roomAndBookingManagers } from "../auth/permissions.js";
 import { reservations } from "../monitoring/metrics.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Booking, type Room, type User } from "@prisma/client";
-import { CampusChanges } from "./campus-changes.js";
+import { CampusChanges } from "../common/campus-changes.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { PrismaService } from "../prisma.service.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
-import { recordAudit } from "../common/audit-log.js";
-import { RoomsService, roomPhoto } from "../rooms/rooms.service.js";
+import { RoomsService } from "../rooms/rooms.service.js";
 import {
   NotificationsService,
   type NotificationDetails,
 } from "../notifications/notifications.service.js";
-import { Clock } from "./clock.service.js";
+import { Clock } from "../common/clock.service.js";
 import {
   CAMPUS_TIMEZONE,
   bookingInterval,
@@ -32,10 +32,10 @@ import {
   remainingPlaces,
   type BookingPeriod,
 } from "./booking-policy.js";
-import type { BookingQueryDto, CreateBookingDto } from "./booking.dto.js";
+import type { BookingQueryDto, CreateBookingDto } from "./dto/booking.dto.js";
 import type { CreateBookingDto as PublicCreateBookingDto } from "./dto/create-booking.dto.js";
 
-export type PublicBooking = {
+type PublicBooking = {
   id: string;
   roomId: string;
   startTime: string;
@@ -69,33 +69,41 @@ export class BookingsService {
           const room = await this.lockBookingRoom(tx, dto.roomId);
 
           const now = this.clock.now();
-          const { startsAt, endsAt } = bookingInterval(dto.startsAt, room.type, now);
+          const { startsAt, endsAt } = bookingInterval(
+            dto.startsAt,
+            room.type,
+            now,
+          );
           const weekly = await quotaWeekBookings(tx, actor.id, now);
           assertQuota(weekly, room.type, startsAt);
-          if (expectedEnd && parseInstant(expectedEnd).getTime() !== endsAt.getTime()) {
+          if (
+            expectedEnd &&
+            parseInstant(expectedEnd).getTime() !== endsAt.getTime()
+          ) {
             throw new AppException(
               400,
               ErrorCode.VALIDATION_ERROR,
               "The end time must match the booking duration calculated by the server",
             );
           }
-          await this.checkRequestAvailability(tx, actor.id, room, { startsAt, endsAt });
+          await this.checkAvailability(tx, actor.id, room, {
+            startsAt,
+            endsAt,
+          });
 
           const booking = await tx.booking.create({
             data: {
               userId: actor.id,
               roomId: dto.roomId,
               roomType: room.type,
-              policyVersion: 3,
               createdAt: now,
               apiKeyId,
               startsAt,
               endsAt,
-              status: "pending",
-              ...(apiKeyId ? { startTime: startsAt, endTime: endsAt } : {}),
+              status: "confirmed",
             },
           });
-          const recipients = await this.recordRequest(tx, booking, user, room);
+          const recipients = await this.recordBooking(tx, booking, user, room);
           return { booking, recipients };
         },
         { maxWait: 10_000, timeout: 10_000 },
@@ -115,7 +123,7 @@ export class BookingsService {
         throw new AppException(
           409,
           ErrorCode.SLOT_UNAVAILABLE,
-          "The room is already booked for this hour",
+          "No places remain for this period",
         );
       }
       throw error;
@@ -131,7 +139,7 @@ export class BookingsService {
         apiKeyId,
       );
 
-      if (booking.status === "cancelled" || booking.status === "rejected")
+      if (booking.status === "cancelled")
         return { booking, changed: false, recipients: [] };
       const now = this.clock.now();
       if (booking.startsAt <= now)
@@ -142,10 +150,10 @@ export class BookingsService {
         );
       const late =
         currentActor.role === "STUDENT" &&
-        booking.status === "confirmed" &&
         booking.startsAt.getTime() - now.getTime() <= LATE_CANCELLATION_MS;
       let reason = "student.cancelled";
-      if (currentActor.role === "ADMIN") reason = "admin.cancelled";
+      if (roomAndBookingManagers.includes(currentActor.role))
+        reason = "admin.cancelled";
       else if (late) reason = "student.cancelled_late";
       const updated = await tx.booking.update({
         where: { id },
@@ -156,7 +164,7 @@ export class BookingsService {
           cancelledBy: actor.id,
         },
       });
-      const recipients = await this.recordCancellation(tx, booking, currentActor, reason);
+      const recipients = await this.recordCancellation(tx, booking, reason);
       return { booking: updated, changed: true, recipients };
     });
     if (result.changed) {
@@ -175,35 +183,55 @@ export class BookingsService {
   }
 
   async list(query: BookingQueryDto, actor: AuthenticatedUser) {
-    if (actor.role !== "ADMIN" && query.userId && query.userId !== actor.id) {
-      throw new AppException(403, ErrorCode.FORBIDDEN, "Students can only view their own bookings");
+    if (
+      !roomAndBookingManagers.includes(actor.role) &&
+      query.userId &&
+      query.userId !== actor.id
+    ) {
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        "Students can only view their own bookings",
+      );
     }
     const from = query.from ? parseInstant(query.from) : undefined;
     const to = query.to ? parseInstant(query.to) : undefined;
     if (from && to && from >= to)
-      throw new AppException(400, ErrorCode.VALIDATION_ERROR, "from must be earlier than to");
+      throw new AppException(
+        400,
+        ErrorCode.VALIDATION_ERROR,
+        "from must be earlier than to",
+      );
     const now = this.clock.now();
-    const periods: Record<BookingQueryDto["period"], Prisma.BookingWhereInput> = {
-      all: {},
-      upcoming: { startsAt: { gt: now } },
-      past: { endsAt: { lte: now } },
-      current: { startsAt: { lte: now }, endsAt: { gt: now } },
-      active: { endsAt: { gt: now } },
-      activity: {
-        OR: [
-          { createdAt: { gte: from, lt: to } },
-          { reviewedAt: { gte: from, lt: to } },
-          { cancelledAt: { gte: from, lt: to } },
-          { status: "confirmed", endsAt: { gte: from, lt: to } },
-        ],
-      },
-    };
+    const periods: Record<BookingQueryDto["period"], Prisma.BookingWhereInput> =
+      {
+        all: {},
+        upcoming: { startsAt: { gt: now } },
+        past: { endsAt: { lte: now } },
+        current: { startsAt: { lte: now }, endsAt: { gt: now } },
+        active: { endsAt: { gt: now } },
+        activity: {
+          OR: [
+            { createdAt: { gte: from, lt: to } },
+            { cancelledAt: { gte: from, lt: to } },
+            { status: "confirmed", endsAt: { gte: from, lt: to } },
+          ],
+        },
+      };
     const where: Prisma.BookingWhereInput = {
-      userId: actor.role === "ADMIN" ? query.userId : actor.id,
+      userId: roomAndBookingManagers.includes(actor.role)
+        ? query.userId
+        : actor.id,
       roomId: query.roomId,
       roomType: query.type,
-      status: query.status ?? (query.statuses ? { in: query.statuses } : undefined),
-      AND: [periods[query.period], ...(query.period === "activity" ? [] : [{ startsAt: { gte: from, lt: to } }])],
+      status:
+        query.status ?? (query.statuses ? { in: query.statuses } : undefined),
+      AND: [
+        periods[query.period],
+        ...(query.period === "activity"
+          ? []
+          : [{ startsAt: { gte: from, lt: to } }]),
+      ],
     };
     const [items, total] = await this.prisma.$transaction(
       [
@@ -212,14 +240,20 @@ export class BookingsService {
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
           orderBy: [{ startsAt: query.order }, { id: "asc" }],
-          include: { room: { include: { files: roomPhoto } }, user: { select: { name: true, email: true } } },
+          include: {
+            room: true,
+            user: { select: { name: true, email: true } },
+          },
         }),
         this.prisma.booking.count({ where }),
       ],
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
     return {
-      items: items.map((booking) => ({ ...booking, room: this.rooms.withPhoto(booking.room) })),
+      items: items.map((booking) => ({
+        ...booking,
+        room: this.rooms.withMedia(booking.room),
+      })),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -228,11 +262,17 @@ export class BookingsService {
 
   async get(id: string, actor: AuthenticatedUser) {
     const booking = await this.prisma.booking.findFirst({
-      where: { id, ...(actor.role === "ADMIN" ? {} : { userId: actor.id }) },
-      include: { room: { include: { files: roomPhoto } }, user: { select: { name: true, email: true } } },
+      where: {
+        id,
+        ...(roomAndBookingManagers.includes(actor.role)
+          ? {}
+          : { userId: actor.id }),
+      },
+      include: { room: true, user: { select: { name: true, email: true } } },
     });
-    if (!booking) throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
-    return { ...booking, room: this.rooms.withPhoto(booking.room) };
+    if (!booking)
+      throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
+    return { ...booking, room: this.rooms.withMedia(booking.room) };
   }
 
   policy() {
@@ -241,7 +281,7 @@ export class BookingsService {
 
   async usage(actor: AuthenticatedUser, requestedUserId?: string) {
     const studentId = requestedUserId ?? actor.id;
-    if (studentId !== actor.id && actor.role !== "ADMIN")
+    if (studentId !== actor.id && !roomAndBookingManagers.includes(actor.role))
       throw new AppException(
         403,
         ErrorCode.FORBIDDEN,
@@ -266,9 +306,14 @@ export class BookingsService {
     const room = await this.rooms.findVisibleRoom(roomId, actor.role);
     const now = this.clock.now();
     const candidates = hourlySlots(date, now, room.type).filter((slot) =>
-      withinRoomHours(room, new Date(slot.startsAt), new Date(slot.endsAt)));
+      withinRoomHours(room, new Date(slot.startsAt), new Date(slot.endsAt)),
+    );
     let studentId = actor.role === "STUDENT" ? actor.id : requestedUserId;
-    if (actor.role !== "ADMIN" && requestedUserId && requestedUserId !== actor.id) {
+    if (
+      !roomAndBookingManagers.includes(actor.role) &&
+      requestedUserId &&
+      requestedUserId !== actor.id
+    ) {
       throw new AppException(
         403,
         ErrorCode.FORBIDDEN,
@@ -279,14 +324,23 @@ export class BookingsService {
       const student = await this.prisma.user.findUnique({
         where: { id: studentId },
       });
-      if (!student || student.role !== "STUDENT" || student.status !== "APPROVED") {
-        throw new AppException(404, ErrorCode.NOT_FOUND, "Approved student not found");
+      if (
+        !student ||
+        student.role !== "STUDENT" ||
+        student.status !== "APPROVED"
+      ) {
+        throw new AppException(
+          404,
+          ErrorCode.NOT_FOUND,
+          "Approved student not found",
+        );
       }
     }
-    const { roomBookings, quotaBookings, studentBookings } = await this.prisma.$transaction(
-      (tx) => this.readAvailability(tx, roomId, date, studentId, now),
-      { isolationLevel: "RepeatableRead" },
-    );
+    const { roomBookings, quotaBookings, studentBookings } =
+      await this.prisma.$transaction(
+        (tx) => this.readAvailability(tx, roomId, date, studentId, now),
+        { isolationLevel: "RepeatableRead" },
+      );
     const policy = bookingPolicy(now);
     const limitReason = candidates.length
       ? quotaReason(quotaBookings, room.type, new Date(candidates[0].startsAt))
@@ -298,9 +352,12 @@ export class BookingsService {
       roomActive: room.active,
       durationMinutes: policy.durationMinutes[room.type],
       week: policy.week,
-      withinBookingWeek: date >= policy.week.startsOn && date <= policy.week.endsOn,
+      withinBookingWeek:
+        date >= policy.week.startsOn && date <= policy.week.endsOn,
       userId: studentId ?? null,
-      usage: studentId ? { userId: studentId, ...studentUsage(quotaBookings, now) } : null,
+      usage: studentId
+        ? { userId: studentId, ...studentUsage(quotaBookings, now) }
+        : null,
       slots: candidates.map((slot) => {
         const startsAt = new Date(slot.startsAt),
           endsAt = new Date(slot.endsAt);
@@ -314,7 +371,9 @@ export class BookingsService {
         if (!reason) reason = limitReason;
         if (
           !reason &&
-          studentBookings.some((booking) => booking.startsAt < endsAt && booking.endsAt > startsAt)
+          studentBookings.some(
+            (booking) => booking.startsAt < endsAt && booking.endsAt > startsAt,
+          )
         ) {
           reason = ErrorCode.STUDENT_BOOKING_OVERLAP;
         }
@@ -360,7 +419,10 @@ export class BookingsService {
     return this.toPublic(booking);
   }
 
-  async createForApiKey(apiKeyId: string, dto: PublicCreateBookingDto): Promise<PublicBooking> {
+  async createForApiKey(
+    apiKeyId: string,
+    dto: PublicCreateBookingDto,
+  ): Promise<PublicBooking> {
     const student = await this.studentForKey(apiKeyId);
     const booking = await this.create(
       { roomId: dto.roomId, startsAt: dto.startTime },
@@ -384,7 +446,11 @@ export class BookingsService {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
     const user = await tx.user.findUnique({ where: { id: userId } });
     if (!user || user.role !== "STUDENT" || user.status !== "APPROVED") {
-      throw new AppException(403, ErrorCode.FORBIDDEN, "Only approved students can reserve a room");
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        "Only approved students can reserve a room",
+      );
     }
     if (apiKeyId) await this.assertKeyOwner(tx, apiKeyId, userId);
     return user;
@@ -392,14 +458,21 @@ export class BookingsService {
 
   private async lockBookingRoom(tx: Prisma.TransactionClient, roomId: string) {
     await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${roomId} FOR UPDATE`;
-    const room = await tx.room.findUnique({ where: { id: roomId, deletedAt: null } });
-    if (!room) throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
+    const room = await tx.room.findUnique({
+      where: { id: roomId, deletedAt: null },
+    });
+    if (!room)
+      throw new AppException(404, ErrorCode.NOT_FOUND, "Room not found");
     if (!room.active)
-      throw new AppException(409, ErrorCode.ROOM_INACTIVE, "This room is not accepting bookings");
+      throw new AppException(
+        409,
+        ErrorCode.ROOM_INACTIVE,
+        "This room is not accepting bookings",
+      );
     return room;
   }
 
-  private async checkRequestAvailability(
+  private async checkAvailability(
     tx: Prisma.TransactionClient,
     userId: string,
     room: Room,
@@ -407,7 +480,11 @@ export class BookingsService {
   ) {
     const { startsAt, endsAt } = period;
     if (!withinRoomHours(room, startsAt, endsAt))
-      throw new AppException(409, ErrorCode.ROOM_CLOSED, "This booking is outside the room opening hours");
+      throw new AppException(
+        409,
+        ErrorCode.ROOM_CLOSED,
+        "This booking is outside the room opening hours",
+      );
     const personalOverlap = await tx.booking.findFirst({
       where: {
         userId,
@@ -433,21 +510,15 @@ export class BookingsService {
       select: { startsAt: true, endsAt: true },
     });
     if (remainingPlaces(room, reservations, startsAt, endsAt) === 0) {
-      throw new AppException(409, ErrorCode.SLOT_UNAVAILABLE, "No places remain for this period");
-    }
-    const duplicate = await tx.booking.findFirst({
-      where: { userId, roomId: room.id, startsAt, status: "pending" },
-      select: { id: true },
-    });
-    if (duplicate)
       throw new AppException(
         409,
-        ErrorCode.BOOKING_REQUEST_EXISTS,
-        "You already have a pending request for this room and time",
+        ErrorCode.SLOT_UNAVAILABLE,
+        "No places remain for this period",
       );
+    }
   }
 
-  private async recordRequest(
+  private async recordBooking(
     tx: Prisma.TransactionClient,
     booking: Booking,
     user: User,
@@ -455,37 +526,18 @@ export class BookingsService {
   ) {
     const { startsAt, endsAt } = booking;
     const target: NotificationDetails = {
-      type: "booking.requested",
-      targetType: "booking",
-      targetId: booking.id,
-      data: { roomName: room.name, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
-    };
-    await recordAudit(tx, {
-      actorId: user.id,
-      action: "booking.created",
-      targetType: "booking",
-      targetId: booking.id,
-      after: {
-        roomId: booking.roomId,
-        userId: booking.userId,
-        startsAt: booking.startsAt.toISOString(),
-        endsAt: booking.endsAt.toISOString(),
-        status: booking.status,
+      type: "booking.confirmed",
+      data: {
+        roomName: room.name,
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
       },
+    };
+    await this.notifications.createInTransaction(tx, user.id, target);
+    return this.notifications.notifyStaff(tx, {
+      ...target,
+      data: { ...target.data, userName: user.name },
     });
-    await this.notifications.createInTransaction(
-      tx,
-      user.id,
-      "Booking request sent",
-      `Your request for ${room.name} is waiting for administrator approval.`,
-      target,
-    );
-    return this.notifications.notifyAdmins(
-      tx,
-      "Booking request to review",
-      `${user.name} requested ${room.name}. Approve or reject this request.`,
-      { ...target, data: { ...target.data, userName: user.name } },
-    );
   }
 
   private async lockCancellation(
@@ -495,17 +547,26 @@ export class BookingsService {
     apiKeyId?: string,
   ) {
     const initial = await tx.booking.findUnique({ where: { id } });
-    if (!initial) throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
+    if (!initial)
+      throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
     if (initial.userId)
       await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${initial.userId} FOR NO KEY UPDATE`;
     const currentActor = await tx.user.findUnique({
       where: { id: actorId },
     });
     if (!currentActor || currentActor.status !== "APPROVED") {
-      throw new AppException(403, ErrorCode.FORBIDDEN, "An approved account is required");
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        "An approved account is required",
+      );
     }
     if (apiKeyId && currentActor.role !== "STUDENT") {
-      throw new AppException(403, ErrorCode.FORBIDDEN, "An approved student account is required");
+      throw new AppException(
+        403,
+        ErrorCode.FORBIDDEN,
+        "An approved student account is required",
+      );
     }
     if (apiKeyId) await this.assertKeyOwner(tx, apiKeyId, actorId);
     await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${id} FOR UPDATE`;
@@ -515,7 +576,8 @@ export class BookingsService {
     });
     if (
       !booking ||
-      (currentActor.role !== "ADMIN" && booking.userId !== actorId) ||
+      (!roomAndBookingManagers.includes(currentActor.role) &&
+        booking.userId !== actorId) ||
       (apiKeyId && booking.apiKeyId !== apiKeyId)
     ) {
       throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
@@ -526,45 +588,20 @@ export class BookingsService {
   private async recordCancellation(
     tx: Prisma.TransactionClient,
     booking: BookingWithRoom,
-    actor: User,
     reason: string,
   ) {
-    const id = booking.id;
-    const late = reason === "student.cancelled_late";
     const target: NotificationDetails = {
       type: "booking.cancelled",
-      targetType: "booking",
-      targetId: id,
-      data: { roomName: booking.room.name, reason },
+      data: {
+        roomName: booking.room.name,
+        reason,
+        startsAt: booking.startsAt.toISOString(),
+        endsAt: booking.endsAt.toISOString(),
+      },
     };
-    let message = `Your booking for ${booking.room.name} was cancelled.`;
-    if (late) {
-      message += " You cannot make new bookings on that campus day";
-      message += " because you cancelled within 30 minutes of the start.";
-    }
     if (booking.userId)
-      await this.notifications.createInTransaction(
-        tx,
-        booking.userId,
-        "Booking cancelled",
-        message,
-        target,
-      );
-    const recipients = await this.notifications.notifyAdmins(
-      tx,
-      "Booking cancelled",
-      `A booking for ${booking.room.name} was cancelled.`,
-      target,
-      actor.role === "ADMIN" ? actor.id : undefined,
-    );
-    await recordAudit(tx, {
-      actorId: actor.id,
-      action: "booking.cancelled",
-      targetType: "booking",
-      targetId: id,
-      before: { status: booking.status },
-      after: { status: "cancelled", reason },
-    });
+      await this.notifications.createInTransaction(tx, booking.userId, target);
+    const recipients = await this.notifications.notifyStaff(tx, target);
     return recipients;
   }
 
@@ -582,7 +619,9 @@ export class BookingsService {
       where: { roomId, status: "confirmed", ...period },
       select: { startsAt: true, endsAt: true },
     });
-    const quotaBookings = studentId ? await quotaWeekBookings(tx, studentId, now) : [];
+    const quotaBookings = studentId
+      ? await quotaWeekBookings(tx, studentId, now)
+      : [];
     const studentBookings = studentId
       ? await tx.booking.findMany({
           where: { userId: studentId, status: "confirmed", ...period },
@@ -612,7 +651,11 @@ export class BookingsService {
     return key.user;
   }
 
-  private async assertKeyOwner(tx: Prisma.TransactionClient, apiKeyId: string, userId: string) {
+  private async assertKeyOwner(
+    tx: Prisma.TransactionClient,
+    apiKeyId: string,
+    userId: string,
+  ) {
     await tx.$queryRaw`SELECT "id" FROM "ApiKey" WHERE "id" = ${apiKeyId} FOR UPDATE`;
     const key = await tx.apiKey.findUnique({ where: { id: apiKeyId } });
     if (
@@ -622,7 +665,11 @@ export class BookingsService {
       (key.expiresAt && key.expiresAt <= this.clock.now()) ||
       !key.scopes.includes("bookings:write")
     ) {
-      throw new AppException(401, ErrorCode.API_KEY_INVALID, "Invalid or inactive booking key");
+      throw new AppException(
+        401,
+        ErrorCode.API_KEY_INVALID,
+        "Invalid or inactive booking key",
+      );
     }
   }
 
@@ -635,7 +682,10 @@ export class BookingsService {
         "You already have a booking during this period",
       );
     }
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    )
       return true;
     return (
       error.message.includes("23P01") ||
@@ -646,8 +696,6 @@ export class BookingsService {
   private toPublic(booking: {
     id: string;
     roomId: string;
-    startTime: Date | null;
-    endTime: Date | null;
     startsAt: Date;
     endsAt: Date;
     createdAt: Date;
@@ -656,8 +704,8 @@ export class BookingsService {
     return {
       id: booking.id,
       roomId: booking.roomId,
-      startTime: (booking.startTime ?? booking.startsAt).toISOString(),
-      endTime: (booking.endTime ?? booking.endsAt).toISOString(),
+      startTime: booking.startsAt.toISOString(),
+      endTime: booking.endsAt.toISOString(),
       createdAt: booking.createdAt.toISOString(),
       status: booking.status,
     };

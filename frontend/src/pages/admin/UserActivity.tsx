@@ -17,8 +17,6 @@ type UserActivityProps = PageProps & {
 };
 
 const statusTones = {
-  pending: 'warning',
-  rejected: 'danger',
   confirmed: 'success',
   cancelled: 'secondary',
   completed: 'secondary',

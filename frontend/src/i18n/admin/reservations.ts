@@ -1,11 +1,5 @@
 const en = {
-  approveRequest: "Approve request",
-  rejectRequest: "Reject request",
-  reviewHint: "Approval checks availability and student limits again. Competing requests for this time will be rejected.",
-  pending: "Awaiting approval",
-  rejected: "Rejected",
   unlinkedUser: 'No linked account',
-  actionError: 'The action failed. Please try again.',
   actions: 'Actions',
   all: 'All',
   allStatuses: 'All statuses',
@@ -33,13 +27,7 @@ const en = {
 type ReservationsText = typeof en;
 
 const fr: ReservationsText = {
-  approveRequest: "Approuver la demande",
-  rejectRequest: "Refuser la demande",
-  reviewHint: "La disponibilité et les limites sont revérifiées. Les demandes concurrentes pour ce créneau seront refusées.",
-  pending: "En attente",
-  rejected: "Refusée",
   unlinkedUser: 'Aucun compte associé',
-  actionError: 'Échec de l’action. Veuillez réessayer.',
   actions: 'Actions',
   all: 'Tous',
   allStatuses: 'Tous les statuts',
@@ -65,13 +53,7 @@ const fr: ReservationsText = {
 };
 
 const ar: ReservationsText = {
-  approveRequest: "قبول الطلب",
-  rejectRequest: "رفض الطلب",
-  reviewHint: "تُراجع الإتاحة وحدود الطالب عند القبول. تُرفض الطلبات المنافسة لنفس الموعد.",
-  pending: "بانتظار الموافقة",
-  rejected: "مرفوض",
   unlinkedUser: 'لا يوجد حساب مرتبط',
-  actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   actions: 'الإجراءات',
   all: 'الكل',
   allStatuses: 'جميع الحالات',

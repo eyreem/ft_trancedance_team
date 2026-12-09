@@ -44,7 +44,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const changesSession = options.method === 'POST' && (endpoint === 'auth/login' || endpoint === 'auth/logout');
   if (response.ok && changesSession) signalSessionChange(true);
   if (!response.ok) {
-    if (response.status === 401 && endpoint !== 'auth/me' && endpoint !== 'auth/login' && !options.signal?.aborted) {
+    if (response.status === 401 && endpoint !== 'auth/session' && endpoint !== 'auth/login' && !options.signal?.aborted) {
       signalSessionChange();
     }
     const body = response.headers.get('content-type')?.includes('json')

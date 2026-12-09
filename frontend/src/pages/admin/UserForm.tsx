@@ -68,7 +68,7 @@ function UserFormContent(properties: UserFormProps) {
   const [actionError, setActionError] = useState('');
   const ownAccount = Boolean(user && user.id === session?.user?.id);
   const primaryAdmin = Boolean(user?.isPrimaryAdmin);
-  const accessChanged = user ? values.role !== user.role : values.role === 'admin';
+  const accessChanged = user ? values.role !== user.role : values.role !== 'student';
   const password = values.password ?? '';
   const passwordBytes = new TextEncoder().encode(password).length;
   const validPassword =
@@ -194,8 +194,9 @@ function UserFormContent(properties: UserFormProps) {
                   }
                 >
                   <option value="student">{text.student}</option>
-                  <option value="admin" disabled={Boolean(user && user.status !== 'approved')}>
-                    {text.admin}
+                  {user?.role === 'admin' && <option value="admin">{text.admin}</option>}
+                  <option value="moderator" disabled={Boolean(user && user.status !== 'approved')}>
+                    {text.moderator}
                   </option>
                 </Select>
                 {user && user.status !== 'approved' && <p className="form-text">{text.approvedRoleHint}</p>}

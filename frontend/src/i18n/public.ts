@@ -13,6 +13,7 @@ type PublicText = {
   signIn: string;
   createAccount: string;
   adminDashboard: string;
+  manageRooms: string;
   myRooms: string;
   homeEyebrow: string;
   homeTitleLead: string;
@@ -41,6 +42,7 @@ const en: PublicText = {
   signIn: 'Log in',
   createAccount: 'Join BookIt',
   adminDashboard: 'Admin dashboard',
+  manageRooms: 'Manage rooms',
   myRooms: 'My rooms',
   homeEyebrow: 'Room to think',
   homeTitleLead: 'Find your focus.',
@@ -77,6 +79,7 @@ const fr: PublicText = {
   signIn: 'Se connecter',
   createAccount: 'Rejoindre BookIt',
   adminDashboard: 'Tableau de bord administrateur',
+  manageRooms: 'Gérer les salles',
   myRooms: 'Mes salles',
   homeEyebrow: 'De la place pour réfléchir',
   homeTitleLead: 'Concentrez-vous.',
@@ -113,6 +116,7 @@ const ar: PublicText = {
   signIn: 'تسجيل الدخول',
   createAccount: 'انضم إلى BookIt',
   adminDashboard: 'لوحة تحكم المسؤول',
+  manageRooms: 'إدارة الغرف',
   myRooms: 'قاعاتي',
   homeEyebrow: 'مساحة للتفكير',
   homeTitleLead: 'جِد تركيزك.',

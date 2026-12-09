@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router';
 import { Alert, Button, Card, Input, Select, Table } from '../../components';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import { reservationsText } from '../../i18n/admin/reservations';
-import { apiErrorMessage } from '../../i18n/apiErrors';
 import {
   apiRequest,
   useAdminData,
@@ -19,8 +18,6 @@ import Skeleton from './ui/Skeleton';
 import When from './ui/When';
 
 const statusTones = {
-  pending: 'warning',
-  rejected: 'danger',
   confirmed: 'success',
   cancelled: 'secondary',
   completed: 'secondary',
@@ -63,7 +60,6 @@ export default function Reservations({ language }: PageProps) {
   const loading = selectedId
     ? selectedApi.loading && !selected
     : (bookingsApi.loading && !bookingsApi.data) || (roomsApi.loading && !roomsApi.data);
-  const locked = busy || bookingsApi.loading || selectedApi.loading;
   const loadError = selectedId ? selectedApi.error : bookingsApi.error || roomsApi.error;
   function setSelectedId(id: string) {
     setParams(id ? { bookingId: id } : {});
@@ -71,10 +67,6 @@ export default function Reservations({ language }: PageProps) {
   function reload() {
     bookingsApi.reload();
     selectedApi.reload();
-  }
-
-  function errorMessage(code: string) {
-    return apiErrorMessage(code, language) || text.actionError;
   }
 
   function bookingStatus(booking: Booking): Booking['status'] | 'completed' {
@@ -132,45 +124,6 @@ export default function Reservations({ language }: PageProps) {
     }
   }
 
-  async function review(booking: Booking, action: 'approve' | 'reject') {
-    if (busy || booking.status !== 'pending') return;
-    setBusy(true);
-    setActionError('');
-    try {
-      await apiRequest(`bookings/${booking.id}/${action}`, { method: 'PATCH' });
-
-      setSelectedId('');
-      setPageNumber(1);
-      bookingsApi.reload();
-    } catch (error) {
-      setActionError(errorCode(error));
-      reload();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function reviewActions(booking: Booking) {
-    if (booking.status !== 'pending') return null;
-    return (
-      <>
-        <Button
-          disabled={locked || Date.parse(booking.startsAt) <= now}
-          onClick={() => void review(booking, 'approve')}
-        >
-          {text.approveRequest}
-        </Button>
-        <Button
-          variant="outline-secondary"
-          disabled={locked}
-          onClick={() => void review(booking, 'reject')}
-        >
-          {text.rejectRequest}
-        </Button>
-      </>
-    );
-  }
-
   if (selectedId && !selected) {
     return (
       <AdminLayout
@@ -195,9 +148,9 @@ export default function Reservations({ language }: PageProps) {
         title={`${cancelling ? text.cancelReservation : text.viewDetails} #${selected.id.slice(0, 8)}`}
         description={text.reservationsDescription}
         loading={loading}
-        error={loadError ? errorMessage(loadError) : undefined}
+        error={loadError}
         onRetry={() => reload()}
-        actionError={actionError ? errorMessage(actionError) : undefined}
+        actionError={actionError}
       >
         <Card
           className="admin-narrow"
@@ -226,7 +179,6 @@ export default function Reservations({ language }: PageProps) {
               </div>
             </dl>
 
-            {selected.status === 'pending' && <Alert variant="info">{text.reviewHint}</Alert>}
 
             {cancelling ? (
               <>
@@ -251,7 +203,6 @@ export default function Reservations({ language }: PageProps) {
               </>
             ) : (
               <div className="admin-form-actions">
-                {reviewActions(selected)}
                 {canCancel(selected) && (
                   <Button
                     variant="outline-danger"
@@ -278,9 +229,9 @@ export default function Reservations({ language }: PageProps) {
       activePage="reservations"
       title={text.reservations}
       description={text.reservationsDescription}
-      error={loadError ? errorMessage(loadError) : undefined}
+      error={loadError}
       onRetry={() => reload()}
-      actionError={actionError ? errorMessage(actionError) : undefined}
+      actionError={actionError}
       actions={
         <Button
           variant="outline-secondary"
@@ -343,7 +294,7 @@ export default function Reservations({ language }: PageProps) {
             onChange={(event) => { setStatus(event.target.value); setPageNumber(1); }}
           >
             <option value="">{text.allStatuses}</option>
-            {(['pending', 'confirmed', 'cancelled', 'rejected', 'completed'] as const).map(
+            {(['confirmed', 'cancelled', 'completed'] as const).map(
               (value) => (
                 <option key={value} value={value}>
                   {text[value]}
@@ -394,7 +345,6 @@ export default function Reservations({ language }: PageProps) {
                   <td role="cell" data-label={text.status}><span className={`badge bookit-status text-bg-${statusTones[state]}`}>{text[state]}</span></td>
                   <td role="cell" className="is-actions" data-label={text.actions}>
                     <div className="admin-row-actions">
-                      {reviewActions(booking)}
                       <Button variant="soft" onClick={() => openBooking(booking)}>{text.viewDetails}</Button>
                       {canCancel(booking) && (
                         <Button

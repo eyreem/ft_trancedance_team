@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { Alert, Button, EmptyState, Spinner } from '../../components';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
-import { notificationsText, notificationTitles } from '../../i18n/admin/notifications';
+import { notificationsText } from '../../i18n/admin/notifications';
+import { notificationText } from '../../i18n/notifications';
 import { apiErrorMessage } from '../../i18n/apiErrors';
 import type { Language } from '../../i18n/languages';
 import { apiRequest, useAdminData } from './adminApi';
@@ -10,7 +10,7 @@ import type { AdminNotification } from './adminData';
 import { formatDate } from './adminHelpers';
 
 function icon(item: AdminNotification) {
-  const type = item.type ?? '';
+  const type = item.type;
   if (type === 'application.created') return 'person-plus';
   if (type.startsWith('booking.')) return 'calendar-event';
   if (type.startsWith('room-file.')) return 'paperclip';
@@ -21,7 +21,6 @@ function icon(item: AdminNotification) {
 }
 
 export default function Notifications({ language }: { language: Language }) {
-  const navigate = useNavigate();
   const text = notificationsText[language];
   const common = adminLayoutText[language];
   const api = useAdminData<{ notifications: AdminNotification[] }>('notifications?page=1&pageSize=10');
@@ -88,54 +87,6 @@ export default function Notifications({ language }: { language: Language }) {
     }
   }
 
-  function target(item: AdminNotification) {
-    if (item.type === 'user.deleted') return '/admin/users';
-    if (item.type === 'application.created') return '/admin/users?status=pending';
-    if (item.targetType === 'user' && item.targetId) return `/admin/users/${item.targetId}/edit`;
-    if (item.targetType === 'booking')
-      return item.targetId ? `/admin/reservations?bookingId=${encodeURIComponent(item.targetId)}` : '/admin/reservations';
-    if (item.targetType === 'room') {
-      if (!item.targetId) return '/admin/rooms';
-      return `/admin/rooms/${item.targetId}/${item.type?.startsWith('room-file.') ? 'files' : 'edit'}`;
-    }
-    if (item.targetType === 'api-key') return '/admin/apiAccess';
-    return '';
-  }
-
-  function title(item: AdminNotification) {
-    const type = item.type?.replace(/^user\./, 'account.');
-    return type ? notificationTitles[language][type] || item.title : item.title;
-  }
-
-  function description(item: AdminNotification) {
-    if (!item.type) return item.message;
-    const data = item.data;
-    const details = [data?.userName, data?.roomName, data?.fileName, data?.keyName]
-      .filter(Boolean)
-      .join(' · ');
-    const reason = data?.reason ? notificationTitles[language][data.reason] : '';
-    const total = data?.count ?? data?.cancelledCount ?? data?.rejectedRequests;
-    const count = total === undefined ? '' : text.count.replace('{count}', new Intl.NumberFormat(language).format(total));
-    return [details, reason, count].filter(Boolean).join(' · ') || item.message;
-  }
-
-  async function openNotification(item: AdminNotification) {
-    const path = target(item);
-    if (locked || !path) return;
-    setBusy(true);
-    setActionError('');
-    try {
-      if (!item.isRead) await apiRequest(`notifications/${item.id}/read`, { method: 'PATCH' });
-      close();
-      navigate(path);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : text.actionError);
-    } finally {
-      api.reload();
-      setBusy(false);
-    }
-  }
-
   return (
     <div ref={root} className="admin-notifications">
       <button
@@ -174,11 +125,9 @@ export default function Notifications({ language }: { language: Language }) {
               <div className="admin-note-content">
                 <h3>
                   {!item.isRead && <span className="visually-hidden">{text.unread}: </span>}
-                  {target(item) ? (
-                    <button type="button" className="admin-note-link" disabled={locked} onClick={() => openNotification(item)}>{title(item)}</button>
-                  ) : title(item)}
+                  {notificationText(item, language).title}
                 </h3>
-                <p>{description(item)}</p>
+                <p>{notificationText(item, language).message}</p>
                 <time className="small text-secondary" dateTime={item.createdAt}>{formatDate(item.createdAt, language)}</time>
                 <div className="d-flex justify-content-end gap-1">
                   {!item.isRead && (
