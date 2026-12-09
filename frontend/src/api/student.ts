@@ -29,6 +29,7 @@ export type Slot = {
 
 export type Availability = {
   roomId: string;
+  userId: string | null;
   date: string;
   timezone: string;
   week: { startsAt: string; endsAt: string };

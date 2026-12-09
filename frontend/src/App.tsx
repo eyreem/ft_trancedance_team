@@ -1,33 +1,47 @@
-import { Route, Routes } from 'react-router';
+import { lazy, Suspense } from 'react';
+import { Outlet, Route, Routes } from 'react-router';
+import Spinner from './components/Spinner';
+import { useLanguage } from './i18n/useLanguage';
 import { SessionContext, useSession } from './Session';
-import AdminRoutes from './pages/admin/AdminRoutes';
 import RequireManagement from './pages/admin/RequireManagement';
 import AccountStatus from './pages/auth/AccountStatus';
 import AccountStatusRoute from './pages/auth/AccountStatusRoute';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Home from './pages/public/Home';
-import LegalPage from './pages/public/LegalPage';
 import RequireStudent from './pages/student/RequireStudent';
-import StudentWorkspace from './pages/student/StudentWorkspace';
+
+const AdminRoutes = lazy(() => import('./pages/admin/AdminRoutes'));
+const LegalPage = lazy(() => import('./pages/public/LegalPage'));
+const StudentWorkspace = lazy(() => import('./pages/student/StudentWorkspace'));
+
+const loadingLabel = { en: 'Loading page…', fr: 'Chargement de la page…', ar: 'جارٍ تحميل الصفحة…' };
+
+function RouteLoading() {
+  const { language } = useLanguage();
+  return <Spinner label={loadingLabel[language]} />;
+}
 
 export default function App() {
   const session = useSession();
+  const loading = <RouteLoading />;
 
   return (
     <SessionContext.Provider value={session}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<Home />} />
-        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-        <Route path="/terms" element={<LegalPage kind="terms" />} />
+        <Route element={<Suspense fallback={loading}><Outlet /></Suspense>}>
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="/terms" element={<LegalPage kind="terms" />} />
+        </Route>
         <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/register" element={<Register />} />
         <Route path="/account/pending" element={<AccountStatusRoute kind="pending" />} />
         <Route path="/account/rejected" element={<AccountStatusRoute kind="rejected" />} />
         <Route path="/account/suspended" element={<AccountStatusRoute kind="suspended" />} />
 
-        <Route element={<RequireStudent />}>
+        <Route element={<Suspense fallback={loading}><RequireStudent /></Suspense>}>
           <Route path="/rooms/:roomId?" element={<StudentWorkspace page="rooms" />} />
           <Route path="/bookings" element={<StudentWorkspace page="bookings" />} />
           <Route path="/notifications" element={<StudentWorkspace page="notifications" />} />
@@ -36,7 +50,9 @@ export default function App() {
           <Route path="/booking/success/:bookingId?" element={<StudentWorkspace page="success" />} />
         </Route>
 
-        <Route path="/admin/*" element={<RequireManagement><AdminRoutes /></RequireManagement>} />
+        <Route path="/admin/*" element={
+          <RequireManagement><Suspense fallback={loading}><AdminRoutes /></Suspense></RequireManagement>
+        } />
         <Route path="*" element={<AccountStatus kind="notFound" />} />
       </Routes>
     </SessionContext.Provider>
