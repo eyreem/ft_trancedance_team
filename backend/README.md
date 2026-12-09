@@ -4,7 +4,7 @@ NestJS with Express, Prisma and PostgreSQL. Start the complete project from the 
 
 ## Database and first administrator
 
-The initial migration creates the current schema. Databases with the previous migration history need a reset before using this version; that deletes their test data. See [database recovery](../docs/disaster-recovery.md).
+The initial migration creates the current schema. Use a fresh database for this version if your existing database has the previous migration history. Keep the old database and its backups for the corresponding release. See [database recovery](../docs/disaster-recovery.md).
 
 Startup creates three default rooms if there are no rooms, and one protected administrator from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the root `.env`. The password is stored as a bcrypt hash. Existing accounts and rooms are preserved on subsequent starts.
 
@@ -47,3 +47,9 @@ docker compose exec backend npm run db:status
 ```
 
 See the [API contract](../docs/API_CONTRACT.md) and [recovery instructions](../docs/disaster-recovery.md) for endpoint details and backups.
+
+## Monitoring and recovery
+
+Compose runs the Prometheus metrics listener on the internal network. The readiness check queries PostgreSQL, and the reservations health check verifies that the booking table is readable. Caddy serves the public status page at `/status` and Grafana at `/grafana/`.
+
+Backups include room media stored in PostgreSQL. Use the [DevOps study guide](../docs/DEVOPS_STUDY_GUIDE.md) for monitoring and the [recovery instructions](../docs/disaster-recovery.md) for an isolated restore.

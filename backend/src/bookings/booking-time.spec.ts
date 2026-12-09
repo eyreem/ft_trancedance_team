@@ -146,14 +146,14 @@ describe("Fixed campus week and booking durations", () => {
       ).endsAt.toISOString(),
     ).toBe("2026-11-29T23:00:00.000Z");
     expect(
-      bookingInterval("2026-11-24T16:00:00+00:00", "study", now).endsAt,
-    ).toEqual(new Date("2026-11-24T20:00:00+00:00"));
+      bookingInterval("2026-11-24T16:00:00+01:00", "study", now).endsAt,
+    ).toEqual(new Date("2026-11-24T20:00:00+01:00"));
     expect(bookingInterval("2026-11-24T09:00:00+01:00", "study", now).endsAt)
       .toEqual(new Date("2026-11-24T13:00:00+01:00"));
     expect(bookingInterval("2026-11-24T20:00:00+01:00", "study", now).endsAt)
       .toEqual(new Date("2026-11-25T00:00:00+01:00"));
     expect(() =>
-      bookingInterval("2026-11-24T21:00:00+00:00", "study", now),
+      bookingInterval("2026-11-24T21:00:00+01:00", "study", now),
     ).toThrow();
     expect(localTimestamp(campusMidnight("2026-03-22"))).toBe(
       "2026-03-22T00:00:00+00:00",

@@ -76,7 +76,7 @@ Verify database readiness, sign-in, room and reservation reads, a new backup, an
 
 ## Rehearsal and objectives
 
-For a disposable drill, prepare a private environment file from `.env.example` with unique secrets, bootstrap credentials, a temporary absolute `BOOKIT_BACKUP_DIR` and unused ports such as 18080, 14430, 13000 and 15432 for HTTP, HTTPS, backend and database. Set a demo interval such as 60 seconds.
+For a disposable drill, prepare a private environment file from `.env.example` with unique secrets, bootstrap credentials, a temporary absolute `BOOKIT_BACKUP_DIR` and unused public ports such as 18080 and 14430 for HTTP and HTTPS. Set a demo interval such as 60 seconds.
 
 ```sh
 demo="docker compose --env-file /path/to/private-demo.env -p bookit-drill -f compose.yaml"
