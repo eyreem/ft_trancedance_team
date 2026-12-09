@@ -1,9 +1,9 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 
 import { AppController } from "./app.controller.js";
 import { ReadyController } from "./ready.controller.js";
 import { PrismaModule } from "./prisma.module.js";
-import { PrismaService } from "./prisma.service.js";
 
 import { AuthModule } from "./auth/auth.module.js";
 import { AuthController } from "./auth/auth.controller.js";
@@ -31,6 +31,7 @@ import { ApiKeysController } from "./api-keys/api-keys.controller.js";
 import { ApiKeysService } from "./api-keys/api-keys.service.js";
 import { ApiKeyGuard } from "./api-keys/api-key.guard.js";
 import { ApiKeyRateLimitService } from "./api-keys/rate-limit.service.js";
+import { IpRateLimitGuard } from "./common/ip-rate-limit.guard.js";
 import { PublicApiController } from "./public-api/public-api.controller.js";
 
 @Module({
@@ -54,6 +55,7 @@ import { PublicApiController } from "./public-api/public-api.controller.js";
     PublicApiController,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: IpRateLimitGuard },
     AnalyticsService,
     SessionCleanupService,
     BookingsService,
@@ -63,12 +65,8 @@ import { PublicApiController } from "./public-api/public-api.controller.js";
     AccountStatusGuard,
     ApiKeysService,
     ApiKeyGuard,
+    ApiKeyRateLimitService,
     RoomsService,
-    {
-      provide: ApiKeyRateLimitService,
-      inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => new ApiKeyRateLimitService(prisma),
-    },
   ],
 })
 export class AppModule {}

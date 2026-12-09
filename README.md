@@ -13,7 +13,7 @@ openssl rand -hex 24
 make
 ```
 
-Set the bootstrap admin email and password for a fresh database. Set `GRAFANA_ADMIN_PASSWORD` and `POSTGRES_EXPORTER_PASSWORD` to separate generated values of at least 16 characters. Set a strong `POSTGRES_PASSWORD` for new deployments and match it in `DATABASE_URL`. An existing PostgreSQL volume retains its original credentials. Keep `.env` private.
+Set the initial admin email and password for a fresh database. Set `GRAFANA_ADMIN_PASSWORD` and `POSTGRES_EXPORTER_PASSWORD` to separate generated values of at least 16 characters. Set a strong `POSTGRES_PASSWORD` for new deployments and match it in `DATABASE_URL`. An existing PostgreSQL volume retains its original credentials. Keep `.env` private.
 
 | Entry point | Default URL |
 | --- | --- |
@@ -87,11 +87,11 @@ make backups
 make restore BACKUP=<archive-name-from-make-backups>
 ```
 
-Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. For verification, cutover, rollback, retention and RPO/RTO, see [Disaster recovery](docs/disaster-recovery.md). The [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) explains configuration and queries.
+Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. Verify the restored data before considering any cutover. For verification, cutover, rollback, retention and RPO/RTO, see [Disaster recovery](docs/disaster-recovery.md). The [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) explains configuration and queries.
 
 ## Evaluation checklist
 
-Run outage and restore demonstrations on a disposable Compose project with independent ports, volumes and backup directory. The recovery guide gives the commands.
+Run outage and restore demonstrations on a disposable Compose project with independent ports, volumes and backup directory.
 
 1. Run `make` with the isolated Compose environment. Check `docker compose ps -a` and open the homepage and `/status`.
 2. Open Grafana in a private browser window and confirm sign-in is required. Sign in, open the six dashboards in the **BookIt** folder, then check **Alerting → Alert rules**. Allow two scrapes before inspecting rate panels.

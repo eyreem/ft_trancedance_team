@@ -10,7 +10,7 @@ export class PrismaService
   constructor() {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
-      throw new Error("DATABASE_URL is required. See backend/.env.example.");
+      throw new Error("DATABASE_URL is required. See the project root .env.example.");
     }
     const adapter = new PrismaPg({
       connectionString,

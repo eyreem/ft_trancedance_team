@@ -6,7 +6,7 @@ NestJS with Express, Prisma and PostgreSQL. Start the complete project from the 
 
 The initial migration creates the current schema. Use a fresh database for this version if your existing database has the previous migration history. Keep the old database and its backups for the corresponding release. See [database recovery](../docs/disaster-recovery.md).
 
-Startup creates three default rooms if there are no rooms, and one protected administrator from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in the root `.env`. The password is stored as a bcrypt hash. Existing accounts and rooms are preserved on subsequent starts.
+Startup creates three default rooms if there are no rooms, and one protected administrator from `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` in the root `.env`. The password is stored as a bcrypt hash. Existing accounts and rooms are preserved on subsequent starts.
 
 - ADMIN: all management features; a second ADMIN cannot be created.
 - MODERATOR: rooms, their image/PDF and reservations.
@@ -42,7 +42,6 @@ Authenticated browser requests use the session cookie. The public API exposes fi
 
 ```sh
 docker compose exec backend npm run lint
-docker compose exec backend npm test
 docker compose exec backend npm run db:status
 ```
 

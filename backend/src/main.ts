@@ -6,15 +6,15 @@ import {
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.setup.js";
 import { startMetricsListener } from "./monitoring/metrics.js";
-import { AdminBootstrapService } from "./auth/admin-bootstrap.service.js";
+import { InitialAdminService } from "./auth/initial-admin.service.js";
 
-async function bootstrap() {
+async function startApplication() {
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule,
     new ExpressAdapter(),
   );
   try {
-    await app.get(AdminBootstrapService).createFirstAdminFromEnvironment();
+    await app.get(InitialAdminService).createInitialAdminFromEnvironment();
   } catch (error) {
     await app.close();
     throw error;
@@ -33,4 +33,4 @@ async function bootstrap() {
   }
 }
 
-await bootstrap();
+await startApplication();

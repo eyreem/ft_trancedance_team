@@ -3,12 +3,12 @@ import bcrypt from "bcrypt";
 import { PrismaService } from "../prisma.service.js";
 
 @Injectable()
-export class AdminBootstrapService {
+export class InitialAdminService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createFirstAdminFromEnvironment(): Promise<void> {
-    const emailValue = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
-    const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+  async createInitialAdminFromEnvironment(): Promise<void> {
+    const emailValue = process.env.INITIAL_ADMIN_EMAIL?.trim();
+    const password = process.env.INITIAL_ADMIN_PASSWORD;
     const result = await this.prisma.$transaction(async (transaction) => {
       await transaction.$executeRaw`
         SELECT pg_advisory_xact_lock(hashtext('admin-access-change'));
@@ -20,18 +20,18 @@ export class AdminBootstrapService {
 
       if (!emailValue || !password) {
         throw new Error(
-          "No approved administrator exists. Set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD in the root .env file before starting the backend.",
+          "No approved administrator exists. Set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD in the root .env file before starting the backend.",
         );
       }
 
       const email = emailValue.toLowerCase();
       if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) {
-        throw new Error("BOOTSTRAP_ADMIN_EMAIL must be a valid email address.");
+        throw new Error("INITIAL_ADMIN_EMAIL must be a valid email address.");
       }
       const passwordBytes = Buffer.byteLength(password, "utf8");
       if (passwordBytes < 8 || passwordBytes > 72) {
         throw new Error(
-          "BOOTSTRAP_ADMIN_PASSWORD must be 8 to 72 UTF-8 bytes.",
+          "INITIAL_ADMIN_PASSWORD must be 8 to 72 UTF-8 bytes.",
         );
       }
 
@@ -41,7 +41,7 @@ export class AdminBootstrapService {
       });
       if (existingAccount) {
         throw new Error(
-          "The bootstrap email is already used by another account.",
+          "The initial admin email is already used by another account.",
         );
       }
 
@@ -60,7 +60,7 @@ export class AdminBootstrapService {
     });
 
     if (result === "created") {
-      console.log("Created the first approved administrator.");
+      console.log("Created the initial approved administrator.");
     }
   }
 }

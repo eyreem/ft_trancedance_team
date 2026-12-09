@@ -24,12 +24,12 @@ import { ApiErrorDto } from "../common/errors/api-error.dto.js";
 import { UserResponseDto } from "../common/errors/user-response.dto.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
-import {
-  AuthService,
-  SESSION_COOKIE_NAME,
-  SESSION_TTL_MS,
-} from "./auth.service.js";
+import { AuthService, SESSION_COOKIE_NAME } from "./auth.service.js";
 import { AppException } from "../common/errors/app.exception.js";
+import {
+  clearSessionCookie,
+  setSessionCookie,
+} from "./session-cookie.js";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -67,10 +67,10 @@ export class AuthController {
   ): Promise<UserResponseDto> {
     const result = await this.authService.login(
       dto,
-      request.ip ?? "unknown",
+      request.ip ?? request.socket.remoteAddress ?? "unknown",
       this.readOptionalSessionToken(request),
     );
-    this.setSessionCookie(response, result.token);
+    setSessionCookie(response, result.token);
     return result.user;
   }
 
@@ -81,11 +81,16 @@ export class AuthController {
     required: ["user"],
     properties: { user: { nullable: true, allOf: [{ $ref: getSchemaPath(UserResponseDto) }] } },
   } })
-  async session(@Req() request: Request): Promise<{ user: UserResponseDto | null }> {
+  async session(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ user: UserResponseDto | null }> {
     const token = this.readOptionalSessionToken(request);
     if (!token) return { user: null };
     try {
-      return { user: await this.authService.findUserBySessionToken(token) };
+      const user = await this.authService.findUserBySessionToken(token);
+      setSessionCookie(response, token);
+      return { user };
     } catch (error) {
       if (error instanceof AppException && error.getStatus() === 401) return { user: null };
       throw error;
@@ -102,29 +107,9 @@ export class AuthController {
   ): Promise<{ success: true }> {
     const token = this.readOptionalSessionToken(request);
     return this.authService.logout(token).then(() => {
-      response.clearCookie(SESSION_COOKIE_NAME, this.cookieOptions());
+      clearSessionCookie(response);
       return { success: true };
     });
-  }
-
-  private setSessionCookie(response: Response, token: string): void {
-    response.cookie(SESSION_COOKIE_NAME, token, {
-      ...this.cookieOptions(),
-      maxAge: SESSION_TTL_MS,
-    });
-  }
-
-  private cookieOptions() {
-    return {
-      httpOnly: true,
-      secure:
-        process.env.NODE_ENV === "production" ||
-        process.env.SESSION_COOKIE_SECURE === "true" ||
-        (process.env.SESSION_COOKIE_SECURE !== "false" &&
-          process.env.FRONTEND_ORIGIN?.startsWith("https://") === true),
-      sameSite: "lax" as const,
-      path: "/",
-    };
   }
 
   private readOptionalSessionToken(request: Request): string | undefined {

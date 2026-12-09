@@ -8,6 +8,7 @@ export class AppException extends HttpException {
     public readonly code: ErrorCode,
     message: string,
     public readonly details: ErrorDetail[] = [],
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message, status);
   }

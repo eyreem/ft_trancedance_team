@@ -3,11 +3,12 @@ import {
   ExecutionContext,
   Injectable,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { AppException } from '../common/errors/app.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { AuthService, SESSION_COOKIE_NAME } from './auth.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
+import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 
 export type AuthenticatedRequest = Request & { user?: AuthenticatedUser };
 
@@ -27,7 +28,16 @@ export class SessionGuard implements CanActivate {
       );
     }
 
-    request.user = await this.authService.getUserBySessionToken(token);
+    const response = context.switchToHttp().getResponse<Response>();
+    try {
+      request.user = await this.authService.getUserBySessionToken(token);
+      setSessionCookie(response, token);
+    } catch (error) {
+      if (error instanceof AppException && error.getStatus() === 401) {
+        clearSessionCookie(response);
+      }
+      throw error;
+    }
     return true;
   }
 }

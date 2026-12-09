@@ -120,7 +120,7 @@ export class RealtimeGateway
   private async session(socket: Socket) {
     const token = readSessionToken(socket.request);
     if (!token) throw new Error("Missing session");
-    const user = await this.auth.getUserBySessionToken(token);
+    const user = await this.auth.getUserBySessionToken(token, false);
     if (user.status !== "APPROVED") throw new Error("Inactive account");
     return user;
   }

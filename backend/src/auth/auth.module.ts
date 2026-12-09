@@ -4,21 +4,16 @@ import { PrismaModule } from "../prisma.module.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { AuthService } from "./auth.service.js";
 import { LoginRateLimitService } from "./login-rate-limit.service.js";
-import { AdminBootstrapService } from "./admin-bootstrap.service.js";
-import { PrismaService } from "../prisma.service.js";
+import { InitialAdminService } from "./initial-admin.service.js";
 
 @Module({
   imports: [PrismaModule, CampusChangesModule],
   providers: [
     AuthService,
-    {
-      provide: LoginRateLimitService,
-      inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => new LoginRateLimitService(prisma),
-    },
+    LoginRateLimitService,
     NotificationsService,
-    AdminBootstrapService,
+    InitialAdminService,
   ],
-  exports: [AuthService, NotificationsService, AdminBootstrapService],
+  exports: [AuthService, NotificationsService, InitialAdminService],
 })
 export class AuthModule {}

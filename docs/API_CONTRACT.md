@@ -102,7 +102,10 @@ Invalidates the current database session when present, clears the `sid` cookie,
 and returns `{ "success": true }`. Logout is safe to repeat.
 
 The session lifetime is configured with `SESSION_TTL_DAYS` and defaults to
-seven days. `Secure` is enabled automatically when `NODE_ENV=production`.
+one day. Each valid authenticated HTTP request extends the server-side session
+and refreshes the `sid` cookie to expire 24 hours after the latest activity.
+Expired sessions are rejected. `Secure` is enabled automatically when
+`NODE_ENV=production`.
 
 ### 2.3 Frontend Requirements
 
@@ -353,9 +356,13 @@ Response body:
 - A successful login creates a new server-side session.
 - The session identifier is delivered through an HttpOnly cookie.
 - The backend must not reveal whether an email exists when credentials are invalid.
-- Failed credentials are limited per email and client IP: five failures are
-  allowed in a 15-minute window; subsequent attempts return `429
-RATE_LIMIT_EXCEEDED` until the window expires. Runtime counters are stored in PostgreSQL.
+- Failed credentials are limited per normalized email/IP pair: after five
+  failed attempts, further attempts are locked for 60 seconds. A successful
+  login resets that account/IP counter. The pair-based key prevents one source
+  IP from locking the account out for users on other IPs.
+- Login attempts are also limited to 20 per IP in 60 seconds. Both limits
+  return `429 RATE_LIMIT_EXCEEDED` with a one-minute wait message and
+  `Retry-After`; counters expire automatically.
 
 **Possible errors:**
 
@@ -433,7 +440,7 @@ Unauthenticated requests return `401 UNAUTHENTICATED`.
 `MODERATOR` is a third user role stored in the existing User table. An approved
 admin creates or assigns it through the existing user endpoints. Pending,
 rejected and suspended accounts cannot be promoted to MODERATOR.
-The platform has one ADMIN: the protected account created from the bootstrap
+The platform has one ADMIN: the protected account created from the initial admin
 environment settings. Creating or promoting another ADMIN returns
 `409 SINGLE_ADMIN_ONLY`. The UI offers Student and Moderator for other accounts.
 A partial unique database index also prevents concurrent ADMIN creation.
@@ -479,11 +486,18 @@ the same booking and notification rules as the admin form. Public booking
 operations are removed; student bookings still use the session API.
 Browser sessions are required to manage keys; public keys cannot manage keys.
 
-The default limit is 100 requests per 60-second fixed window per key, configured
-with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Runtime counters
-use atomic PostgreSQL `RateLimitBucket` updates, shared across backend instances.
-Authorized responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
-`Retry-After`; exhausted quotas return `429 RATE_LIMIT_EXCEEDED`.
+All backend HTTP routes are limited to 200 requests per IP in a 60-second
+fixed window by `IP_RATE_LIMIT` and `IP_RATE_WINDOW_MS`. Compose trusts one
+proxy hop from Caddy; Express `request.ip` therefore uses the forwarded client
+address rather than Caddy's address. Runtime counters use atomic PostgreSQL
+`RateLimitBucket` updates shared across backend instances. Exhausted quotas
+return `429 RATE_LIMIT_EXCEEDED` with `Retry-After` and reset automatically
+when the window expires.
+
+The public API also retains a per-key limit of 200 requests per 60-second
+window, configured with `PUBLIC_API_RATE_LIMIT` and
+`PUBLIC_API_RATE_WINDOW_MS`. Authorized responses include
+`X-RateLimit-Limit`, `X-RateLimit-Remaining` and `Retry-After`.
 
 Swagger is served at `/api/docs` directly and `/campus-api/api/docs` through Caddy;
 it selects the matching server prefix unless `SWAGGER_SERVER_URL` overrides it.
@@ -826,11 +840,10 @@ The following points must be confirmed before considering this contract final:
 1. **Password rules:** Are minimum 8 and maximum 72 UTF-8 bytes sufficient? Is additional complexity required?
 2. **Registration fields:** Is email and password sufficient, or do we also need first name, last name, or other information?
 3. **Account status:** Do we need a `REJECTED` status in addition to `PENDING`, `APPROVED`, and `SUSPENDED`?
-4. **Session expiration:** What should be the session lifetime and expiration policy?
-5. **CORS and cookie configuration:** Confirm frontend origin and deployment setup.
-6. **Additional endpoints:** What other endpoints does the frontend require?
-7. **Error format:** Confirm that the proposed error structure works for frontend error handling.
-8. **API base path:** Confirm whether the API should use `/` or a prefix such as `/api`.
+4. **CORS and cookie configuration:** Confirm frontend origin and deployment setup.
+5. **Additional endpoints:** What other endpoints does the frontend require?
+6. **Error format:** Confirm that the proposed error structure works for frontend error handling.
+7. **API base path:** Confirm whether the API should use `/` or a prefix such as `/api`.
 
 ---
 

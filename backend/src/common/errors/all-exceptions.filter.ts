@@ -19,6 +19,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     const body = this.toResponse(exception);
 
+    if (
+      exception instanceof AppException &&
+      exception.retryAfterSeconds !== undefined
+    ) {
+      res.setHeader("Retry-After", exception.retryAfterSeconds);
+    }
+
     if (body.statusCode >= 500) {
       this.logger.error(
         exception instanceof Error ? exception.stack : String(exception),
