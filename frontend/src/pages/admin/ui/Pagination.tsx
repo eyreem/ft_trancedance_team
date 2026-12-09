@@ -1,4 +1,4 @@
-import { usersText } from '../../../i18n/admin/users';
+import { adminLayoutText } from '../../../i18n/admin/adminLayout';
 import { locales } from '../../../i18n/languages';
 import type { Language } from '../../../i18n/languages';
 
@@ -12,7 +12,7 @@ type PaginationProps = {
 };
 
 export default function Pagination({ language, page, pageSize, total, disabled = false, onChange }: PaginationProps) {
-  const text = usersText[language];
+  const text = adminLayoutText[language];
   const number = new Intl.NumberFormat(locales[language]);
   const pages = Math.max(1, Math.ceil(total / pageSize), page);
   const showing = text.showing

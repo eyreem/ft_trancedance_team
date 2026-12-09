@@ -24,9 +24,11 @@ Set the bootstrap admin email and password for a fresh database. Set `GRAFANA_AD
 | Backend liveness | <https://localhost:4430/campus-api/health/live> |
 | Backend readiness | <https://localhost:4430/campus-api/health/ready> |
 
-Open the HTTPS URL printed by `make` after the deployment is healthy. The Vite development URL on port 5174 needs a separately running local backend on port 3000. The Compose backend and database are reachable through the Compose networks.
+Open the HTTPS URL printed by `make` after the deployment is healthy. The Compose backend and database are reachable through the Compose networks.
 
 These URLs use the existing Caddy local CA. Trust the CA on the evaluation machine to use HTTPS without browser warnings. The public certificate is available at `/data/caddy/pki/authorities/local/root.crt` in the frontend container. Use `docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt ./bookit-local-ca.crt` to extract it and `curl --cacert ./bookit-local-ca.crt` for CLI requests.
+
+The frontend uses Vite only to build `dist` inside Docker. Caddy serves those files and forwards API and Socket.IO requests. After frontend changes, run `make` to rebuild. When dependencies are installed locally, `npm run build` from `frontend/` also checks TypeScript and builds the frontend.
 
 ## Monitoring and alerts
 

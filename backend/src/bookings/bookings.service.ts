@@ -33,16 +33,6 @@ import {
   type BookingPeriod,
 } from "./booking-policy.js";
 import type { BookingQueryDto, CreateBookingDto } from "./dto/booking.dto.js";
-import type { CreateBookingDto as PublicCreateBookingDto } from "./dto/create-booking.dto.js";
-
-type PublicBooking = {
-  id: string;
-  roomId: string;
-  startTime: string;
-  endTime: string;
-  createdAt: string;
-  status: string;
-};
 
 type BookingWithRoom = Booking & { room: Room };
 
@@ -59,13 +49,11 @@ export class BookingsService {
   async create(
     dto: CreateBookingDto,
     actor: AuthenticatedUser,
-    apiKeyId?: string,
-    expectedEnd?: string,
   ) {
     try {
       const result = await this.prisma.$transaction(
         async (tx) => {
-          const user = await this.lockBookingStudent(tx, actor.id, apiKeyId);
+          const user = await this.lockBookingStudent(tx, actor.id);
           const room = await this.lockBookingRoom(tx, dto.roomId);
 
           const now = this.clock.now();
@@ -76,16 +64,6 @@ export class BookingsService {
           );
           const weekly = await quotaWeekBookings(tx, actor.id, now);
           assertQuota(weekly, room.type, startsAt);
-          if (
-            expectedEnd &&
-            parseInstant(expectedEnd).getTime() !== endsAt.getTime()
-          ) {
-            throw new AppException(
-              400,
-              ErrorCode.VALIDATION_ERROR,
-              "The end time must match the booking duration calculated by the server",
-            );
-          }
           await this.checkAvailability(tx, actor.id, room, {
             startsAt,
             endsAt,
@@ -97,7 +75,6 @@ export class BookingsService {
               roomId: dto.roomId,
               roomType: room.type,
               createdAt: now,
-              apiKeyId,
               startsAt,
               endsAt,
               status: "confirmed",
@@ -130,13 +107,12 @@ export class BookingsService {
     }
   }
 
-  async cancel(id: string, actor: AuthenticatedUser, apiKeyId?: string) {
+  async cancel(id: string, actor: AuthenticatedUser) {
     const result = await this.prisma.$transaction(async (tx) => {
       const { booking, actor: currentActor } = await this.lockCancellation(
         tx,
         id,
         actor.id,
-        apiKeyId,
       );
 
       if (booking.status === "cancelled")
@@ -388,60 +364,9 @@ export class BookingsService {
     };
   }
 
-  async availabilityForApiKey(apiKeyId: string, roomId: string, date: string) {
-    return this.availability(roomId, date, await this.studentForKey(apiKeyId));
-  }
-
-  async usageForApiKey(apiKeyId: string) {
-    return this.usage(await this.studentForKey(apiKeyId));
-  }
-
-  async listForApiKey(
-    apiKeyId: string,
-    query: { page: number; pageSize: number } = { page: 1, pageSize: 20 },
-  ): Promise<{ bookings: PublicBooking[] }> {
-    const bookings = await this.prisma.booking.findMany({
-      where: { apiKeyId },
-      orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-      skip: (query.page - 1) * query.pageSize,
-      take: query.pageSize,
-    });
-    return { bookings: bookings.map((booking) => this.toPublic(booking)) };
-  }
-
-  async getForApiKey(id: string, apiKeyId: string): Promise<PublicBooking> {
-    const booking = await this.prisma.booking.findFirst({
-      where: { id, apiKeyId },
-    });
-    if (!booking) {
-      throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
-    }
-    return this.toPublic(booking);
-  }
-
-  async createForApiKey(
-    apiKeyId: string,
-    dto: PublicCreateBookingDto,
-  ): Promise<PublicBooking> {
-    const student = await this.studentForKey(apiKeyId);
-    const booking = await this.create(
-      { roomId: dto.roomId, startsAt: dto.startTime },
-      student,
-      apiKeyId,
-      dto.endTime,
-    );
-    return this.toPublic(booking);
-  }
-
-  async cancelForApiKey(id: string, apiKeyId: string): Promise<PublicBooking> {
-    const student = await this.studentForKey(apiKeyId);
-    return this.toPublic(await this.cancel(id, student, apiKeyId));
-  }
-
   private async lockBookingStudent(
     tx: Prisma.TransactionClient,
     userId: string,
-    apiKeyId?: string,
   ) {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
     const user = await tx.user.findUnique({ where: { id: userId } });
@@ -452,7 +377,6 @@ export class BookingsService {
         "Only approved students can reserve a room",
       );
     }
-    if (apiKeyId) await this.assertKeyOwner(tx, apiKeyId, userId);
     return user;
   }
 
@@ -544,7 +468,6 @@ export class BookingsService {
     tx: Prisma.TransactionClient,
     id: string,
     actorId: string,
-    apiKeyId?: string,
   ) {
     const initial = await tx.booking.findUnique({ where: { id } });
     if (!initial)
@@ -561,14 +484,6 @@ export class BookingsService {
         "An approved account is required",
       );
     }
-    if (apiKeyId && currentActor.role !== "STUDENT") {
-      throw new AppException(
-        403,
-        ErrorCode.FORBIDDEN,
-        "An approved student account is required",
-      );
-    }
-    if (apiKeyId) await this.assertKeyOwner(tx, apiKeyId, actorId);
     await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${id} FOR UPDATE`;
     const booking = await tx.booking.findUnique({
       where: { id },
@@ -577,8 +492,7 @@ export class BookingsService {
     if (
       !booking ||
       (!roomAndBookingManagers.includes(currentActor.role) &&
-        booking.userId !== actorId) ||
-      (apiKeyId && booking.apiKeyId !== apiKeyId)
+        booking.userId !== actorId)
     ) {
       throw new AppException(404, ErrorCode.NOT_FOUND, "Booking not found");
     }
@@ -631,48 +545,6 @@ export class BookingsService {
     return { roomBookings, quotaBookings, studentBookings };
   }
 
-  private async studentForKey(apiKeyId: string) {
-    const key = await this.prisma.apiKey.findUnique({
-      where: { id: apiKeyId },
-      include: { user: true },
-    });
-    if (
-      !key ||
-      !key.user ||
-      key.revokedAt ||
-      (key.expiresAt && key.expiresAt <= this.clock.now())
-    ) {
-      throw new AppException(
-        403,
-        ErrorCode.STUDENT_IDENTITY_REQUIRED,
-        "An active key linked to an approved student is required",
-      );
-    }
-    return key.user;
-  }
-
-  private async assertKeyOwner(
-    tx: Prisma.TransactionClient,
-    apiKeyId: string,
-    userId: string,
-  ) {
-    await tx.$queryRaw`SELECT "id" FROM "ApiKey" WHERE "id" = ${apiKeyId} FOR UPDATE`;
-    const key = await tx.apiKey.findUnique({ where: { id: apiKeyId } });
-    if (
-      !key ||
-      key.userId !== userId ||
-      key.revokedAt ||
-      (key.expiresAt && key.expiresAt <= this.clock.now()) ||
-      !key.scopes.includes("bookings:write")
-    ) {
-      throw new AppException(
-        401,
-        ErrorCode.API_KEY_INVALID,
-        "Invalid or inactive booking key",
-      );
-    }
-  }
-
   private isBookingConflict(error: unknown): boolean {
     if (!(error instanceof Error)) return false;
     if (error.message.includes("Booking_confirmed_student_period_excl")) {
@@ -693,21 +565,4 @@ export class BookingsService {
     );
   }
 
-  private toPublic(booking: {
-    id: string;
-    roomId: string;
-    startsAt: Date;
-    endsAt: Date;
-    createdAt: Date;
-    status: string;
-  }): PublicBooking {
-    return {
-      id: booking.id,
-      roomId: booking.roomId,
-      startTime: booking.startsAt.toISOString(),
-      endTime: booking.endsAt.toISOString(),
-      createdAt: booking.createdAt.toISOString(),
-      status: booking.status,
-    };
-  }
 }

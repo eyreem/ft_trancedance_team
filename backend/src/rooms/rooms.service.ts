@@ -37,29 +37,6 @@ export class RoomsService {
     return this.publicRoom(await this.findVisibleRoom(id, "STUDENT"));
   }
 
-  async searchPublic(query: RoomQueryDto) {
-    const result = await this.search(
-      {
-        q: query.search ?? query.q,
-        page: query.page,
-        pageSize: query.pageSize,
-        type: query.type,
-        minCapacity: query.minCapacity,
-        location: query.location,
-        equipment: query.equipment,
-        sort: query.sort,
-        order: query.order,
-        active: true,
-      },
-      "STUDENT",
-    );
-    return {
-      rooms: result.items.map((room) => this.publicRoom(room)),
-      total: result.total,
-      page: result.page,
-      pageSize: result.pageSize,
-    };
-  }
 
   async list(role: UserRole) {
     const rooms = await this.prisma.room.findMany({

@@ -1089,68 +1089,6 @@ html:has(.admin-app) {
   flex: 1;
 }
 
-.admin-details summary {
-  display: flex;
-  min-height: 60px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 24px;
-  font-weight: 700;
-  list-style: none;
-  cursor: pointer;
-}
-
-.admin-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.admin-details summary:hover {
-  color: var(--color-primary);
-}
-
-.admin-details summary:focus-visible {
-  border-radius: 18px;
-  outline-offset: -4px;
-}
-
-.admin-details[open] summary .bi {
-  rotate: 180deg;
-}
-
-.admin-endpoints {
-  padding: 0 24px 20px !important;
-}
-
-.admin-endpoints > li {
-  padding-block: 10px;
-  border-top: 1px solid var(--color-border);
-  overflow-wrap: anywhere;
-}
-
-.admin-endpoints code {
-  color: var(--color-text);
-  font-size: 14px;
-}
-
-.admin-method {
-  display: inline-block;
-  min-width: 72px;
-  margin-inline-end: 8px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.admin-method.is-danger {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
 /* Header notifications */
 
 .admin-notifications {
@@ -1379,11 +1317,6 @@ html:has(.admin-app) {
     flex-basis: 100%;
   }
 
-  .admin-endpoints code {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-  }
 
   .admin-photo {
     grid-template-columns: minmax(0, 1fr);

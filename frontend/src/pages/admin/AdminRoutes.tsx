@@ -1,20 +1,20 @@
 import { useContext } from 'react';
-import { SessionContext } from '../../Session';
-import { managementHome } from '../../permissions';
 import { Navigate, Route, Routes } from 'react-router';
-import AdminShell from './AdminShell';
+import { SessionContext } from '../../Session';
 import { useLanguage } from '../../i18n/useLanguage';
-import Dashboard from './Dashboard';
-import ApiAccess from './ApiAccess';
-import DisableRoom from './DisableRoom';
-import ImportExport from './ImportExport';
-import Reservations from './Reservations';
-import RoomForm from './RoomForm';
-import Rooms from './Rooms';
-import UserActivity from './UserActivity';
-import UserForm from './UserForm';
-import Users from './Users';
+import { managementHome } from '../../permissions';
+import AdminShell from './AdminShell';
 import './admin.css';
+import ApiAccess from './apiAccess/ApiAccess';
+import Dashboard from './dashboard/Dashboard';
+import ImportExport from './importExport/ImportExport';
+import Reservations from './reservations/Reservations';
+import DisableRoom from './rooms/DisableRoom';
+import RoomForm from './rooms/RoomForm';
+import Rooms from './rooms/Rooms';
+import UserActivity from './users/UserActivity';
+import UserForm from './users/UserForm';
+import Users from './users/Users';
 
 export default function AdminRoutes() {
   const { language, setLanguage } = useLanguage();

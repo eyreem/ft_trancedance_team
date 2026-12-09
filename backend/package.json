@@ -2,7 +2,6 @@
   "name": "backend",
   "version": "0.0.1",
   "description": "BookIt Campus API built with NestJS, Express, PostgreSQL and Prisma.",
-  "author": "",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -61,18 +60,13 @@
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
     "prisma": "^7.10.1",
-    "socket.io-client": "^4.8.4",
-    "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "typescript": "^6.0.2",
-    "vite": "^8.0.0",
     "vitest": "^4.1.2"
   },
-  "main": "index.js",
   "overrides": {
     "effect": "3.22.1"
   },
-  "keywords": [],
   "engines": {
     "node": ">=22.22.0"
   },

@@ -11,7 +11,6 @@ const messages: Record<string, Record<Language, string>> = {
   SINGLE_ADMIN_ONLY: { en: 'Only one administrator is allowed. Choose Student or Moderator.', fr: 'Un seul administrateur est autorisé. Choisissez Étudiant ou Modérateur.', ar: 'يسمح بمسؤول واحد فقط. اختر طالباً أو مشرفاً.' },
   MODERATOR_APPROVAL_REQUIRED: { en: 'Approve or reactivate this account before making it a moderator.', fr: 'Approuvez ou réactivez ce compte avant de le nommer modérateur.', ar: 'اقبل هذا الحساب أو أعد تفعيله قبل ترقيته إلى مشرف.' },
   ACTIVE_BOOKING_EXISTS: { en: 'Wait until the current booking finishes before deleting this account.', fr: 'Attendez la fin de la réservation en cours avant de supprimer ce compte.', ar: 'انتظر انتهاء الحجز الجاري قبل حذف هذا الحساب.' },
-  STUDENT_IDENTITY_REQUIRED: { en: 'Choose an approved student for this booking API key.', fr: 'Choisissez un étudiant approuvé pour cette clé de réservation.', ar: 'اختر طالباً معتمداً لمفتاح API الخاص بالحجز.' },
   API_KEY_INVALID: { en: 'This API key is invalid or inactive.', fr: 'Cette clé API est invalide ou inactive.', ar: 'مفتاح API غير صالح أو غير نشط.' },
   CONFLICT: { en: 'The data changed. Refresh and try again.', fr: 'Les données ont changé. Actualisez puis réessayez.', ar: 'تغيرت البيانات. حدّث الصفحة وحاول مجدداً.' },
   generic: { en: 'The request failed. Please try again.', fr: 'La demande a échoué. Réessayez.', ar: 'تعذر إتمام الطلب. حاول مجددًا.' },

@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 
 import { AppController } from "./app.controller.js";
-import { AppService } from "./app.service.js";
 import { ReadyController } from "./ready.controller.js";
 import { PrismaModule } from "./prisma.module.js";
 import { PrismaService } from "./prisma.service.js";
@@ -59,7 +58,6 @@ import { PublicApiController } from "./public-api/public-api.controller.js";
     SessionCleanupService,
     BookingsService,
     RoomTransferService,
-    AppService,
     SessionGuard,
     RolesGuard,
     AccountStatusGuard,

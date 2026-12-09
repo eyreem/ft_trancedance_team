@@ -38,7 +38,7 @@ With the default Compose ports:
 
 Caddy forwards `/campus-api` requests to the backend. `HTTP_PORT` and `HTTPS_PORT` in the root `.env` set public ports; `make` prints the website address. Host Node/npm installations are not needed when using Docker.
 
-Authenticated browser requests use the session cookie. The [public API](../docs/PUBLIC_API.md) uses scoped Bearer keys; booking keys are linked to an approved student and share that student's booking limits. Notifications are stored in PostgreSQL; Socket.IO reports relevant changes to connected accounts.
+Authenticated browser requests use the session cookie. The public API exposes five room endpoints protected by scoped Bearer keys and documented in Swagger. Student bookings use session endpoints. Notifications are stored in PostgreSQL; Socket.IO reports relevant changes to connected accounts.
 
 ```sh
 docker compose exec backend npm run lint

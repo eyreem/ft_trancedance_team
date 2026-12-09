@@ -6,7 +6,6 @@ import {
   IsIn,
   IsOptional,
   IsString,
-  IsUUID,
   Length,
 } from "class-validator";
 import { API_KEY_SCOPES, type ApiKeyScope } from "../api-key-scopes.js";
@@ -31,15 +30,6 @@ export class CreateApiKeyDto {
   @ArrayNotEmpty()
   @IsIn(API_KEY_SCOPES, { each: true })
   scopes!: ApiKeyScope[];
-
-  @ApiPropertyOptional({
-    description:
-      "Required for booking scopes: ID of the approved student represented by this key.",
-    format: "uuid",
-  })
-  @IsOptional()
-  @IsUUID()
-  userId?: string;
 
   @ApiPropertyOptional({
     description: "Optional ISO 8601 expiration time; must be in the future.",

@@ -1,6 +1,6 @@
+import { Alert, Button } from '../../components';
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Alert, Button } from '../../components';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import { apiErrorMessage } from '../../i18n/apiErrors';
 import type { Language } from '../../i18n/languages';

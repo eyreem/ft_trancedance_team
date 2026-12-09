@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { RoomInput } from './adminData';
+import type { RoomInput } from '../../api/admin/rooms';
 import { locales, type Language } from '../../i18n/languages';
 
 import { campusTimezone } from '../../campusTime';
 export { campusDate as dateKey, campusTimezone, campusMidnight } from '../../campusTime';
+
+/** The message of a failed request, or the fallback text when the error has no message. */
+export function errorMessage(error: unknown, fallback: string)
+{
+  return error instanceof Error ? error.message : fallback;
+}
 
 export function useNow()
 {
@@ -150,12 +156,14 @@ export type CheckedRoom = {
   value?: RoomInput & { id?: string };
 };
 
+/** The CSV columns of a room, used by the export, the template and the import check. */
+export const roomCsvColumns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment', 'availableHours'];
+
 export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
-  const columns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment'];
-  const optional = ['availableHours'];
-  if (!header || new Set(header).size !== header.length || !columns.every((column) => header.includes(column)) ||
-    header.some((column) => !columns.includes(column) && !optional.includes(column))) throw new Error('invalidCsv');
+  const required = roomCsvColumns.filter((column) => column !== 'availableHours');
+  if (!header || new Set(header).size !== header.length || !required.every((column) => header.includes(column)) ||
+    header.some((column) => !roomCsvColumns.includes(column))) throw new Error('invalidCsv');
   if (!rows.length) throw new Error('invalidCsv');
   if (rows.length > 500) throw new Error('csvLimit');
   const ids = new Set<string>();

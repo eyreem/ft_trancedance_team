@@ -64,7 +64,7 @@ export function configureApp(app: INestApplication): void {
         request.path === "/auth/login" || request.path === "/auth/register";
       if (unsafe && (hasSession || browserAuth)) {
         const configuredOrigin =
-          process.env.FRONTEND_ORIGIN ?? "http://localhost:5174";
+          process.env.FRONTEND_ORIGIN ?? "https://localhost:4430";
         const source = request.get("origin") ?? request.get("referer");
         try {
           if (
@@ -95,7 +95,7 @@ export function configureApp(app: INestApplication): void {
   );
 
   app.enableCors({
-    origin: process.env.FRONTEND_ORIGIN ?? "http://localhost:5174",
+    origin: process.env.FRONTEND_ORIGIN ?? "https://localhost:4430",
     credentials: true,
   });
 
