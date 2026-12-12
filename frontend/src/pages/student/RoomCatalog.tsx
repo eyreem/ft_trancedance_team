@@ -121,12 +121,6 @@ export default function RoomCatalog(properties: StudentPageProps) {
                 </option>
               ))}
             </Select>
-          </div>
-        </Card>
-
-        <div className="student-catalog-toolbar">
-          {!loading && !error && <strong>{text.catalogueCount.replace('{count}', number.format(source.length))}</strong>}
-          <div className="student-sort-control">
             <Select
               id="student-room-sort"
               label={text.sort}
@@ -140,7 +134,9 @@ export default function RoomCatalog(properties: StudentPageProps) {
               <option value="capacity">{text.sortCapacity}</option>
             </Select>
           </div>
-        </div>
+        </Card>
+
+        {!loading && !error && <p className="mb-3 fw-bold">{text.catalogueCount.replace('{count}', number.format(source.length))}</p>}
 
         {loading ? (
           <Card>
