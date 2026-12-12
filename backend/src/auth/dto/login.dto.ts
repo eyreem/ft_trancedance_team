@@ -1,12 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsByteLength, IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { transformEmail } from './register.dto.js';
 
 export class LoginDto {
   @ApiProperty({ example: 'student@example.com' })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @Transform(transformEmail)
   @IsEmail()
   @MaxLength(254)
   email: string;

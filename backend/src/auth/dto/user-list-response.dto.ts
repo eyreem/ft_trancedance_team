@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { UserResponseDto } from '../../common/errors/user-response.dto.js';
+import { UserResponseDto } from '../../shared/errors/user-response.dto.js';
 
 export class UserListResponseDto {
   @ApiProperty({ type: [UserResponseDto] })

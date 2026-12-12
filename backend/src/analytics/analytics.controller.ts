@@ -7,13 +7,13 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { stringify } from "csv-stringify/sync";
-import { CurrentUser, Roles } from "../auth/decorators.js";
+import { CurrentUser, Roles } from "../auth/auth.decorators.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { AnalyticsService } from "./analytics.service.js";
-import { CampusQuery, ReportRange } from "./report-query.js";
+import { CampusQuery, ReportRange } from "./analytics-report-query.js";
 
 @Controller("analytics")
 @UseGuards(SessionGuard, AccountStatusGuard, RolesGuard)

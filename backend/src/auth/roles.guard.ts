@@ -1,12 +1,8 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
-import { ROLES_KEY } from './decorators.js';
+import { AppException } from '../shared/errors/app.exception.js';
+import { ErrorCode } from '../shared/errors/error-codes.js';
+import { ROLES_KEY } from './auth.decorators.js';
 import type { AuthenticatedRequest } from './session.guard.js';
 import type { UserRole } from '@prisma/client';
 

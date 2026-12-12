@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { RateLimitBucketService, type RateLimitResult,
-} from '../common/rate-limit-bucket.service.js';
+import {
+  RateLimitBucketService,
+  readPositiveInteger,
+  type RateLimitResult,
+} from '../shared/rate-limiting/rate-limit-bucket.service.js';
 
 export const DEFAULT_API_KEY_RATE_LIMIT = 200;
 export const DEFAULT_API_KEY_RATE_WINDOW_MS = 60_000;
@@ -11,11 +14,11 @@ export class ApiKeyRateLimitService {
   private readonly windowMs: number;
 
   constructor(private readonly rateLimits: RateLimitBucketService) {
-    this.limit = this.readPositiveInteger(
+    this.limit = readPositiveInteger(
       process.env.PUBLIC_API_RATE_LIMIT,
       DEFAULT_API_KEY_RATE_LIMIT,
     );
-    this.windowMs = this.readPositiveInteger(
+    this.windowMs = readPositiveInteger(
       process.env.PUBLIC_API_RATE_WINDOW_MS,
       DEFAULT_API_KEY_RATE_WINDOW_MS,
     );
@@ -28,13 +31,5 @@ export class ApiKeyRateLimitService {
       this.windowMs,
       now,
     );
-  }
-
-  private readPositiveInteger(
-    value: string | undefined,
-    fallback: number,
-  ): number {
-    const parsed = Number(value);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
   }
 }

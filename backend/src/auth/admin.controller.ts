@@ -4,11 +4,11 @@ import { ApiBadRequestResponse, ApiCookieAuth, ApiConflictResponse,
   ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse,
   ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
-import { UserResponseDto } from "../common/errors/user-response.dto.js";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
+import { UserResponseDto } from "../shared/errors/user-response.dto.js";
 import { AccountStatusGuard } from "./account-status.guard.js";
 import { AuthService } from "./auth.service.js";
-import { CurrentUser, Roles } from "./decorators.js";
+import { CurrentUser, Roles } from "./auth.decorators.js";
 import { UpdateAccountStatusDto } from "./dto/update-account-status.dto.js";
 import { AccountStatusActionResponseDto } from "./dto/account-status-action-response.dto.js";
 import { CreateAdminUserDto } from "./dto/create-admin-user.dto.js";

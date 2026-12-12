@@ -1,5 +1,5 @@
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 
 export const CAMPUS_TIMEZONE = "Africa/Casablanca";
 export const HOUR_MS = 3_600_000;

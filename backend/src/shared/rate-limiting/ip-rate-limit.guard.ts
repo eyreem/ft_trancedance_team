@@ -1,20 +1,24 @@
 import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
-import { AppException } from "./errors/app.exception.js";
-import { ErrorCode } from "./errors/error-codes.js";
-import { RateLimitBucketService } from "./rate-limit-bucket.service.js";
+import { AppException } from "../errors/app.exception.js";
+import { ErrorCode } from "../errors/error-codes.js";
+import {
+  normalizeIpAddress,
+  RateLimitBucketService,
+  readPositiveInteger,
+} from "./rate-limit-bucket.service.js";
 
 const DEFAULT_IP_RATE_LIMIT = 200;
 const DEFAULT_IP_RATE_WINDOW_MS = 60_000;
 
 @Injectable()
 export class IpRateLimitGuard implements CanActivate {
-  private readonly limit = this.readPositiveInteger(
+  private readonly limit = readPositiveInteger(
     process.env.IP_RATE_LIMIT,
     DEFAULT_IP_RATE_LIMIT,
   );
-  private readonly windowMs = this.readPositiveInteger(
+  private readonly windowMs = readPositiveInteger(
     process.env.IP_RATE_WINDOW_MS,
     DEFAULT_IP_RATE_WINDOW_MS,
   );
@@ -26,13 +30,9 @@ export class IpRateLimitGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
-    const address = (
-      request.ip ??
-      request.socket.remoteAddress ??
-      "unknown"
-    )
-      .toLowerCase()
-      .replace(/^::ffff:/, "");
+    const address = normalizeIpAddress(
+      request.ip ?? request.socket.remoteAddress ?? "unknown",
+    );
     const ipHash = createHash("sha256").update(address).digest("hex");
     const rateLimit = await this.rateLimits.consume(
       `ip:${ipHash}`,
@@ -53,13 +53,5 @@ export class IpRateLimitGuard implements CanActivate {
       );
     }
     return true;
-  }
-
-  private readPositiveInteger(
-    value: string | undefined,
-    fallback: number,
-  ): number {
-    const parsed = Number(value);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
   }
 }

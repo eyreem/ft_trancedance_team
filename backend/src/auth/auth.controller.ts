@@ -13,14 +13,15 @@ import {
   ApiTags,
   getSchemaPath,
 } from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
-import { UserResponseDto } from "../common/errors/user-response.dto.js";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
+import { UserResponseDto } from "../shared/errors/user-response.dto.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
-import { AuthService, SESSION_COOKIE_NAME } from "./auth.service.js";
-import { AppException } from "../common/errors/app.exception.js";
+import { AuthService } from "./auth.service.js";
+import { AppException } from "../shared/errors/app.exception.js";
 import {
   clearSessionCookie,
+  readSessionToken,
   setSessionCookie,
 } from "./session-cookie.js";
 
@@ -61,7 +62,7 @@ export class AuthController {
     const result = await this.authService.login(
       dto,
       request.ip ?? request.socket.remoteAddress ?? "unknown",
-      this.readOptionalSessionToken(request),
+      readSessionToken(request),
     );
     setSessionCookie(response, result.token);
     return result.user;
@@ -78,7 +79,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ user: UserResponseDto | null }> {
-    const token = this.readOptionalSessionToken(request);
+    const token = readSessionToken(request);
     if (!token) return { user: null };
     try {
       const user = await this.authService.findUserBySessionToken(token);
@@ -98,23 +99,10 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ success: true }> {
-    const token = this.readOptionalSessionToken(request);
+    const token = readSessionToken(request);
     return this.authService.logout(token).then(() => {
       clearSessionCookie(response);
       return { success: true };
     });
-  }
-
-  private readOptionalSessionToken(request: Request): string | undefined {
-    const cookieHeader = request.headers.cookie;
-    if (!cookieHeader) {
-      return undefined;
-    }
-
-    const cookie = cookieHeader
-      .split(";")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith(`${SESSION_COOKIE_NAME}=`));
-    return cookie?.slice(SESSION_COOKIE_NAME.length + 1);
   }
 }

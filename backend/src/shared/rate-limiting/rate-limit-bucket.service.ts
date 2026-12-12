@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma.service.js";
+import { PrismaService } from "../../prisma.service.js";
 
 export type RateLimitResult = {
   limit: number;
@@ -7,6 +7,18 @@ export type RateLimitResult = {
   retryAfterSeconds: number;
   exceeded: boolean;
 };
+
+export function readPositiveInteger(
+  value: string | undefined,
+  fallback: number,
+): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export function normalizeIpAddress(address: string): string {
+  return address.toLowerCase().replace(/^::ffff:/, "");
+}
 
 @Injectable()
 export class RateLimitBucketService {

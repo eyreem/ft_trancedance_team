@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsISO8601, IsOptional, IsUUID, Matches } from "class-validator";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import { addDays, campusDate, campusMidnight, campusWeek } from "../bookings/booking-time.js";
 
 export class ReportRange {

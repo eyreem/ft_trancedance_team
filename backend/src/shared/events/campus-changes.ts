@@ -1,5 +1,5 @@
 import { Injectable, Module } from "@nestjs/common";
-import { Clock } from "./clock.service.js";
+import { Clock } from "../time/clock.service.js";
 import { Subject } from "rxjs";
 
 export type CampusChange =

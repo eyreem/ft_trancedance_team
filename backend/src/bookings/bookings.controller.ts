@@ -20,11 +20,11 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
-import { CurrentUser, Roles } from "../auth/decorators.js";
+import { CurrentUser, Roles } from "../auth/auth.decorators.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "./bookings.service.js";
 import {

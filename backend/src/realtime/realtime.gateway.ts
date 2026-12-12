@@ -1,5 +1,5 @@
-import { roomAndBookingManagers } from "../auth/permissions.js";
-import { webSockets } from "../monitoring/metrics.js";
+import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
+import { webSockets } from "../monitoring/prometheus-metrics.js";
 import { OnModuleDestroy } from "@nestjs/common";
 import {
   SubscribeMessage,
@@ -12,8 +12,8 @@ import type { Server, Socket } from "socket.io";
 import type { Subscription } from "rxjs";
 import { PrismaService } from "../prisma.service.js";
 import { AuthService } from "../auth/auth.service.js";
-import { readSessionToken } from "../auth/session.guard.js";
-import { CampusChanges, type CampusChange } from "../common/campus-changes.js";
+import { readSessionToken } from "../auth/session-cookie.js";
+import { CampusChanges, type CampusChange } from "../shared/events/campus-changes.js";
 
 const origin = process.env.FRONTEND_ORIGIN ?? "https://localhost:4430";
 

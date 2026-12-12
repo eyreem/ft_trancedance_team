@@ -12,13 +12,12 @@ import {
   ValidateIf,
 } from "class-validator";
 import { UserRole } from "@prisma/client";
+import { transformEmail, transformName } from "./register.dto.js";
 
 export class UpdateAdminUserDto {
   @ApiPropertyOptional({ example: "Amina Example", maxLength: 120 })
   @ValidateIf((_object, value) => value !== undefined)
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value,
-  )
+  @Transform(transformName)
   @IsString()
   @MinLength(1)
   @MaxLength(120)
@@ -26,9 +25,7 @@ export class UpdateAdminUserDto {
 
   @ApiPropertyOptional({ example: "new-email@example.com" })
   @ValidateIf((_object, value) => value !== undefined)
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().toLowerCase() : value,
-  )
+  @Transform(transformEmail)
   @IsEmail()
   email?: string;
 

@@ -1,11 +1,11 @@
-import { notificationRoles } from "../auth/permissions.js";
+import { notificationRoles } from "../auth/authorization-permissions.js";
 import { Injectable } from "@nestjs/common";
 import type { Notification, Prisma } from "@prisma/client";
 import type { PageQueryDto } from "../rooms/room-query.dto.js";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import { PrismaService } from "../prisma.service.js";
-import { CampusChanges } from "../common/campus-changes.js";
+import { CampusChanges } from "../shared/events/campus-changes.js";
 
 export type NotificationDetails = {
   type: string;

@@ -1,4 +1,4 @@
-import { roomAndBookingManagers } from "../auth/permissions.js";
+import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
 import { Controller, Delete, Get, Header, Param, Post, Req, Res, StreamableFile,
   UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ApiBody, ApiConsumes, ApiCookieAuth, ApiOperation, ApiParam, ApiTags,
@@ -8,16 +8,16 @@ import type { Response } from "express";
 import { basename, extname } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
-import { Roles } from "../auth/decorators.js";
+import { Roles } from "../auth/auth.decorators.js";
 import type { AuthenticatedRequest } from "../auth/session.guard.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import { PrismaService } from "../prisma.service.js";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
-import { CampusChanges } from "../common/campus-changes.js";
+import { CampusChanges } from "../shared/events/campus-changes.js";
 
 const maxSize = 10 * 1024 * 1024;
 const mime: Record<string, string> = {

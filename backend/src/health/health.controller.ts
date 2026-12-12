@@ -1,8 +1,8 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { PrismaService } from './prisma.service.js';
+import { PrismaService } from '../prisma.service.js';
 
 @Controller()
-export class ReadyController {
+export class HealthController {
   private databaseCheck?: Promise<unknown>;
   private reservationCheck?: Promise<unknown>;
 

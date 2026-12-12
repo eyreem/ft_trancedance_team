@@ -5,7 +5,7 @@ import {
 } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./app.setup.js";
-import { startMetricsListener } from "./monitoring/metrics.js";
+import { startMetricsListener } from "./monitoring/prometheus-metrics.js";
 import { InitialAdminService } from "./auth/initial-admin.service.js";
 
 async function startApplication() {

@@ -1,5 +1,20 @@
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { SESSION_COOKIE_NAME, SESSION_TTL_MS } from "./auth.service.js";
+
+export function readSessionToken(
+  request: Pick<Request, "headers">,
+): string | undefined {
+  const cookieHeader = request.headers.cookie;
+  if (!cookieHeader) {
+    return undefined;
+  }
+
+  const cookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${SESSION_COOKIE_NAME}=`));
+  return cookie?.slice(SESSION_COOKIE_NAME.length + 1);
+}
 
 export function setSessionCookie(response: Response, token: string): void {
   response.cookie(SESSION_COOKIE_NAME, token, {

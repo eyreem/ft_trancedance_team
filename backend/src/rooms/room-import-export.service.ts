@@ -9,10 +9,10 @@ import { stringify } from "csv-stringify/sync";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import { PrismaService } from "../prisma.service.js";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
-import type { ErrorDetail } from "../common/errors/error-response.js";
-import { ImportRoomDto } from "./room-input.dto.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
+import type { ErrorDetail } from "../shared/errors/error-response.js";
+import { ImportRoomDto } from "./room-mutation.dto.js";
 
 const COLUMNS = [
   "id",
@@ -26,7 +26,7 @@ const COLUMNS = [
 export const MAX_IMPORT_BYTES = 1024 * 1024;
 
 @Injectable()
-export class RoomTransferService {
+export class RoomImportExportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,

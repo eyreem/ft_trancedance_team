@@ -1,18 +1,18 @@
-import { roomAndBookingManagers } from "../auth/permissions.js";
-import { reservations } from "../monitoring/metrics.js";
+import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
+import { reservations } from "../monitoring/prometheus-metrics.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Booking, type Room, type User } from "@prisma/client";
-import { CampusChanges } from "../common/campus-changes.js";
+import { CampusChanges } from "../shared/events/campus-changes.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { PrismaService } from "../prisma.service.js";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import {
   NotificationsService,
   type NotificationDetails,
 } from "../notifications/notifications.service.js";
-import { Clock } from "../common/clock.service.js";
+import { Clock } from "../shared/time/clock.service.js";
 import {
   CAMPUS_TIMEZONE,
   bookingInterval,

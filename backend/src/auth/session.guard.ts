@@ -1,10 +1,14 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
-import { AuthService, SESSION_COOKIE_NAME } from './auth.service.js';
+import { AppException } from '../shared/errors/app.exception.js';
+import { ErrorCode } from '../shared/errors/error-codes.js';
+import { AuthService } from './auth.service.js';
 import type { AuthenticatedUser } from './authorization.types.js';
-import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
+import {
+  clearSessionCookie,
+  readSessionToken,
+  setSessionCookie,
+} from './session-cookie.js';
 
 export type AuthenticatedRequest = Request & { user?: AuthenticatedUser };
 
@@ -36,17 +40,4 @@ export class SessionGuard implements CanActivate {
     }
     return true;
   }
-}
-
-export function readSessionToken(request: Pick<Request, "headers">): string | undefined {
-  const cookieHeader = request.headers.cookie;
-  if (!cookieHeader) {
-    return undefined;
-  }
-
-  const cookie = cookieHeader
-    .split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${SESSION_COOKIE_NAME}=`));
-  return cookie?.slice(SESSION_COOKIE_NAME.length + 1);
 }

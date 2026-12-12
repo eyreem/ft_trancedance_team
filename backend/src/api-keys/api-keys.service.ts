@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import { PrismaService } from "../prisma.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import type { CreateApiKeyDto } from "./dto/create-api-key.dto.js";

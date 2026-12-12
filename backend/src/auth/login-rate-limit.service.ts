@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
-import { RateLimitBucketService } from '../common/rate-limit-bucket.service.js';
+import { AppException } from '../shared/errors/app.exception.js';
+import { ErrorCode } from '../shared/errors/error-codes.js';
+import {
+  normalizeIpAddress,
+  RateLimitBucketService,
+  readPositiveInteger,
+} from '../shared/rate-limiting/rate-limit-bucket.service.js';
+import { normalizeEmail } from './dto/register.dto.js';
 
 const DEFAULT_LOGIN_FAILURE_LIMIT = 5;
 const DEFAULT_LOGIN_FAILURE_WINDOW_MS = 60 * 1000;
@@ -12,19 +17,19 @@ const DEFAULT_LOGIN_IP_RATE_WINDOW_MS = 60 * 1000;
 @Injectable()
 export class LoginRateLimitService {
   constructor(private readonly rateLimits: RateLimitBucketService) {}
-  private readonly accountLimit = this.readPositiveInteger(
+  private readonly accountLimit = readPositiveInteger(
     process.env.LOGIN_FAILED_ATTEMPT_LIMIT,
     DEFAULT_LOGIN_FAILURE_LIMIT,
   );
-  private readonly accountWindowMs = this.readPositiveInteger(
+  private readonly accountWindowMs = readPositiveInteger(
     process.env.LOGIN_FAILED_ATTEMPT_WINDOW_MS,
     DEFAULT_LOGIN_FAILURE_WINDOW_MS,
   );
-  private readonly ipLimit = this.readPositiveInteger(
+  private readonly ipLimit = readPositiveInteger(
     process.env.LOGIN_IP_RATE_LIMIT,
     DEFAULT_LOGIN_IP_RATE_LIMIT,
   );
-  private readonly ipWindowMs = this.readPositiveInteger(
+  private readonly ipWindowMs = readPositiveInteger(
     process.env.LOGIN_IP_RATE_WINDOW_MS,
     DEFAULT_LOGIN_IP_RATE_WINDOW_MS,
   );
@@ -84,7 +89,7 @@ export class LoginRateLimitService {
   private accountKey(email: string, clientAddress: string): string {
     const hash = createHash('sha256')
       .update(
-        `${this.normalizeAddress(clientAddress)}\0${email.trim().toLowerCase()}`,
+        `${normalizeIpAddress(clientAddress)}\0${normalizeEmail(email)}`,
       )
       .digest('hex');
     return `login:account:${hash}`;
@@ -92,20 +97,8 @@ export class LoginRateLimitService {
 
   private ipKey(clientAddress: string): string {
     const address = createHash('sha256')
-      .update(this.normalizeAddress(clientAddress))
+      .update(normalizeIpAddress(clientAddress))
       .digest('hex');
     return `login:ip:${address}`;
-  }
-
-  private normalizeAddress(clientAddress: string): string {
-    return clientAddress.toLowerCase().replace(/^::ffff:/, '');
-  }
-
-  private readPositiveInteger(
-    value: string | undefined,
-    fallback: number,
-  ): number {
-    const parsed = Number(value);
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
   }
 }

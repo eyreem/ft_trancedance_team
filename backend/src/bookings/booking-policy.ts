@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import {
   BOOKING_HOURS,
   CAMPUS_TIMEZONE,
