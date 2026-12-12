@@ -109,7 +109,7 @@ export default function ReservationReview({ clock, onConfirm, ...props }: Reserv
                 <p>{room.location[language]} · {room.type === 'study' ? student.studyRoom : student.meetingRoom}</p>
                 <p><bdi>{formatInterval(slot, language, true)}</bdi> · {bookingDuration(slot, language)}</p>
                 <p>{text.timezoneSession}</p>
-                {!failure && <QuotaSummary quota={policy.quota} language={language} />}
+                {!failure && <QuotaSummary quota={policy.quota} roomType={room.type} language={language} />}
               </Card>
               <Card className="student-review-actions">
                 <h2>{text.readyToConfirm}</h2>

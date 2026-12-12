@@ -8,7 +8,7 @@ import { formatBookingDate, formatDuration, formatInterval } from './bookingHelp
 import StudentLayout from './StudentLayout';
 import { addDays, campusDate, campusMonday, campusTimezone, canSelectInterval, roomDuration } from './studentAvailability';
 import type {
-  BookingInterval, BookingQuota, StudentPageProps, StudentRoom, WeeklyAvailability,
+  BookingInterval, BookingQuota, RoomType, StudentPageProps, StudentRoom, WeeklyAvailability,
 } from './studentTypes';
 
 type RoomDetailsProps = StudentPageProps & {
@@ -25,19 +25,22 @@ type RoomDetailsProps = StudentPageProps & {
   onReview: (roomId: string, startsAt: string) => void;
 };
 
-export function QuotaSummary({ quota, language }: { quota: BookingQuota; language: StudentLanguage }) {
+export function QuotaSummary({ quota, roomType, language }: {
+  quota: BookingQuota;
+  roomType: RoomType;
+  language: StudentLanguage;
+}) {
   const text = studentText[language];
   const number = new Intl.NumberFormat(locales[language]);
+  const { weeklyUsed, weeklyLimit, dailyRemaining } = quota[roomType];
   return (
     <ul className="list-unstyled mb-2">
-      {(['meeting', 'study'] as const).map((type) => (
-        <li key={type} className="mb-1">
-          <strong>{type === 'meeting' ? text.meetingRoom : text.studyRoom}</strong>
-          <div>{text.weeklyUsage.replace('{used}', number.format(quota[type].weeklyUsed))
-            .replace('{limit}', number.format(quota[type].weeklyLimit))}</div>
-          <div>{text.dailyRemaining.replace('{remaining}', number.format(quota[type].dailyRemaining))}</div>
-        </li>
-      ))}
+      <li className="mb-1">
+        <strong>{roomType === 'meeting' ? text.meetingRoom : text.studyRoom}</strong>
+        <div>{text.weeklyUsage.replace('{used}', number.format(weeklyUsed))
+          .replace('{limit}', number.format(weeklyLimit))}</div>
+        <div>{text.dailyRemaining.replace('{remaining}', number.format(dailyRemaining))}</div>
+      </li>
     </ul>
   );
 }
