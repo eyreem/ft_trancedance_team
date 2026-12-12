@@ -606,8 +606,8 @@ and list campus bookings.
 
 - `GET /rooms` returns a JSON array of room objects.
 - `GET /rooms/search` returns `{ "items": [...], "total": 0, "page": 1,
-"pageSize": 20 }`. `page` and `pageSize` are numbers; `pageSize` is at most 100. Search filters include `q`, `type`, `minCapacity`, `location`, and
-  comma-separated `equipment`. Admins may additionally filter `active`.
+"pageSize": 20 }`. `page` and `pageSize` are numbers; `pageSize` is at most 100. Search filters include `q`, `type`, `minCapacity`, and
+  `location`. Admins may additionally filter `active`.
 - `GET /rooms/:id` returns one room. Students receive `404` for inactive rooms.
 - `GET /rooms/:id/availability?date=YYYY-MM-DD` returns `{ roomId, date,
 timezone, slots, week, durationMinutes, usage }`; each slot includes ISO `startsAt`/`endsAt`, campus timestamps with offsets, `available` (physical room availability), `bookable` (student eligibility), and `reason` (an error code or null). Admins see physical availability and may supply `userId` to inspect an approved student; they cannot book as students. Dates outside the current campus week return no slots.
@@ -753,6 +753,11 @@ HTTP `400 Bad Request`
 }
 ```
 
+The web app sends `X-BookIt-Client: web`. For those requests only, a `4xx` error is
+answered with HTTP `200`, the real status is in the `X-BookIt-Status` header (and in
+`statusCode`), and the body is unchanged. This keeps the browser console free of
+errors. Clients that do not send the header get the normal HTTP status.
+
 ### 6.1 Error Fields
 
 | Field        | Type   | Description                              |
@@ -865,7 +870,10 @@ The following points must be confirmed before considering this contract final:
 - Starts must be future full hours. Meetings last one elapsed hour; study sessions last four elapsed hours.
   The interval must end by midnight on the selected campus day. Midnight is an exclusive end,
   so a Sunday booking can finish exactly at the following Monday's midnight.
-- Each student may reserve each type once per campus day and three times per campus week.
+- Each student has a daily and a weekly limit per room type (default: 1 per campus day,
+  3 per campus week). The administrator changes them with `PUT /bookings/limits`
+  `{ "daily": 2, "weekly": 5 }` (ADMIN only; `weekly` cannot be lower than `daily`).
+  Existing bookings are kept when a limit is lowered.
   Completed, running and future confirmed bookings count. Late student cancellations
   of confirmed bookings (30 minutes or less before start) also count and block that day.
   The two types may be booked on the same day if their intervals do not overlap.
@@ -878,9 +886,6 @@ The following points must be confirmed before considering this contract final:
 
 Room rules:
 
-- Equipment is optional. Canonical inventory values for Wi-Fi and power sockets are `wifi` and `power`.
-  Known display labels such as `Wi-Fi` and `Power sockets` are normalized; other equipment labels are accepted.
-- Missing equipment never blocks saving or booking a room. Migration never invents equipment.
 - Deleting a room permanently while a confirmed booking is running returns `409 ROOM_HAS_ACTIVE_BOOKING`
   with no changes. A deleted room returns `404` everywhere and cannot be restored; importing its ID returns `400`.
 - Disabling a room keeps running bookings and cancels future confirmed bookings in the same transaction and notifies affected students.
@@ -888,9 +893,9 @@ Room rules:
 - Room type changes are refused while running/future confirmed bookings exist (`ROOM_TYPE_CONFLICT`).
   Historical bookings keep a type snapshot, so later room edits cannot reclassify old report counts.
 - Room imports identify existing rooms by `id`; names are not unique identifiers.
-  CSV columns: `id,name,type,capacity,location,active,equipment,availableHours`.
+  CSV columns: `id,name,type,capacity,location,active,availableHours`.
   Older CSV files without the schedule column remain accepted.
-  `equipment` and `availableHours` are JSON arrays inside their CSV cells. Import is atomic.
+  `availableHours` is a JSON array inside its CSV cell. Import is atomic.
 - Daily `availableHours` contains selected hour starts (integers 0–23); [] closes all slots.
   Study bookings may start on any full hour (for example, 09–13 or 10–14).
   Every hour of the four-hour interval must be enabled; the booking must end by midnight.

@@ -9,10 +9,6 @@
   letter-spacing: 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Sign in and create account                                          */
-/* ------------------------------------------------------------------ */
-
 .auth-stage {
   display: flex;
   flex: 1;
@@ -27,7 +23,7 @@
   display: flex;
   width: min(100%, 640px);
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
   padding: 48px;
   border: 1px solid var(--color-border);
   border-radius: 24px;
@@ -47,14 +43,14 @@
 }
 
 .auth-heading p {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
 }
 
 .auth-form fieldset {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
   margin: 0;
   padding: 0;
   border: 0;
@@ -63,7 +59,7 @@
 .auth-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 /* Password field: the visibility toggle sits inside the input. */
@@ -95,12 +91,12 @@
 .auth-form .auth-password .form-control,
 .auth-form .auth-password .form-control.is-invalid {
   padding-right: 52px;
-  padding-left: 16px;
+  padding-left: var(--space-4);
 }
 
 [dir='rtl'] .auth-form .auth-password .form-control,
 [dir='rtl'] .auth-form .auth-password .form-control.is-invalid {
-  padding-right: 16px;
+  padding-right: var(--space-4);
   padding-left: 52px;
 }
 
@@ -112,7 +108,7 @@
   align-self: center;
   justify-self: end;
   place-items: center;
-  margin-inline-end: 4px;
+  margin-inline-end: var(--space-1);
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -121,7 +117,7 @@
 }
 
 .auth-password-toggle .bi {
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .auth-password-toggle:hover:not(:disabled) {
@@ -132,11 +128,11 @@
 
 .auth-rules {
   display: grid;
-  gap: 4px;
-  margin: -12px 0 0;
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-3)) 0 0;
   padding: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
   list-style: none;
 }
@@ -144,11 +140,11 @@
 .auth-rules li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .auth-rules .bi {
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 .auth-rules li.is-met {
@@ -160,9 +156,9 @@
 .auth-consent .form-check {
   min-height: 44px;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
 }
 
@@ -196,14 +192,10 @@
 .auth-switch {
   margin: 0;
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-md);
   line-height: 26px;
   text-align: center;
 }
-
-/* ------------------------------------------------------------------ */
-/* Account status                                                      */
-/* ------------------------------------------------------------------ */
 
 .status-stage {
   display: flex;
@@ -211,8 +203,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 64px var(--site-gutter);
+  gap: var(--space-6);
+  padding: var(--space-9) var(--site-gutter);
 }
 
 .status-card {
@@ -235,7 +227,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 24px;
+  gap: var(--space-6);
   padding: 48px;
   background: var(--color-primary-soft);
 }
@@ -249,14 +241,14 @@
 }
 
 .status-icon .bi {
-  font-size: 32px;
+  font-size: var(--text-2xl);
 }
 
 .status-badge {
   display: inline-flex;
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 18px;
   letter-spacing: 0.08em;
@@ -278,7 +270,7 @@
 }
 
 .status-message h1 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
 }
 
 .status-message p {
@@ -289,8 +281,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 32px;
-  padding: 64px 48px;
+  gap: var(--space-7);
+  padding: var(--space-9) 48px;
 }
 
 .status-steps {
@@ -303,8 +295,8 @@
   position: relative;
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
-  column-gap: 16px;
-  padding-bottom: 28px;
+  column-gap: var(--space-4);
+  padding-bottom: var(--space-7);
 }
 
 .status-steps li:last-child {
@@ -323,7 +315,7 @@
 
 .status-steps .bi {
   margin-top: 1px;
-  font-size: 24px;
+  font-size: var(--text-xl);
 }
 
 .status-steps .is-done .bi {
@@ -344,21 +336,17 @@
 }
 
 .status-step-title {
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 700;
   line-height: 26px;
 }
 
 .status-step-hint {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
 }
-
-/* ------------------------------------------------------------------ */
-/* Responsive                                                          */
-/* ------------------------------------------------------------------ */
 
 @media (min-width: 768px) {
   .auth-card-wide .auth-fields {
@@ -367,7 +355,7 @@
       'name email'
       'password confirm'
       'rules rules';
-    column-gap: 24px;
+    column-gap: var(--space-6);
   }
 
   .auth-card-wide .auth-field-name {
@@ -389,7 +377,7 @@
   .auth-card-wide .auth-rules {
     grid-area: rules;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
+    gap: var(--space-2) var(--space-3);
     margin-top: 0;
   }
 }
@@ -404,15 +392,15 @@
 
   .status-overview,
   .status-aside {
-    padding: 40px;
+    padding: var(--space-8);
   }
 }
 
 @media (max-width: 767.98px) {
   .auth-stage {
     justify-content: flex-start;
-    gap: 20px;
-    padding: 24px var(--site-gutter);
+    gap: var(--space-5);
+    padding: var(--space-6) var(--site-gutter);
   }
 
   .auth-back-link {
@@ -421,18 +409,18 @@
 
   .auth-card,
   .auth-card-wide {
-    padding: 24px;
+    padding: var(--space-6);
     border-radius: 20px;
   }
 
   .status-stage {
     justify-content: flex-start;
-    padding: 32px var(--site-gutter);
+    padding: var(--space-7) var(--site-gutter);
   }
 
   .status-overview {
-    gap: 20px;
-    padding: 32px 24px;
+    gap: var(--space-5);
+    padding: var(--space-7) var(--space-6);
   }
 
   .status-icon {
@@ -442,6 +430,6 @@
   }
 
   .status-aside {
-    padding: 32px 24px;
+    padding: var(--space-7) var(--space-6);
   }
 }

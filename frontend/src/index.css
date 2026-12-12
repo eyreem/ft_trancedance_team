@@ -1,4 +1,23 @@
 :root {
+  /* One scale for text and spacing. Use these instead of writing px values. */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --leading: 1.4;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.5rem;
+  --space-9: 4rem;
+
   --theme-blue: #315ed3;
   --theme-brown: #7e543c;
   --theme-green: #2d6a4f;
@@ -41,12 +60,12 @@
   --bs-body-color: var(--color-text);
   --bs-body-bg: var(--color-background);
   --bs-body-font-family: 'Cairo', system-ui, sans-serif;
-  --bs-body-font-size: 15px;
+  --bs-body-font-size: var(--text-md);
   --bs-body-line-height: 1.6;
   --bs-heading-color: var(--color-text);
   --bs-emphasis-color: var(--color-text);
   --bs-secondary-color: var(--color-text-muted);
-  --bs-secondary-bg: var(--color-border);
+  --bs-secondary-bg: var(--color-background);
   --bs-tertiary-bg: var(--color-background);
   --bs-border-color: var(--color-border);
   --bs-link-color: var(--color-primary);
@@ -140,15 +159,15 @@ h4 {
 }
 
 h1 {
-  font-size: 32px;
+  font-size: var(--text-2xl);
   font-weight: 800;
-  line-height: 42px;
+  line-height: var(--leading);
 }
 
 @media (max-width: 767px) {
   h1 {
-    font-size: 24px;
-    line-height: 34px;
+    font-size: var(--text-xl);
+    line-height: var(--leading);
   }
 }
 

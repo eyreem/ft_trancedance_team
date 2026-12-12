@@ -123,7 +123,7 @@ export default function Login() {
               }}
             />
           </div>
-          <Button className="site-btn site-btn-lg site-btn-block" type="submit" loading={busy}>
+          <Button className="w-100" type="submit" loading={busy}>
             {busy ? text.loginLoading : text.loginSubmit}
           </Button>
         </fieldset>

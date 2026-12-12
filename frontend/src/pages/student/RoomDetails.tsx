@@ -1,15 +1,15 @@
 import type { Slot } from '../../api/student';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
+import { Alert, Button, Card, EmptyState, Spinner, StatusBadge } from '../../components';
 import { locales } from '../../i18n/languages';
-import { equipmentText, studentText, type StudentLanguage } from '../../i18n/student';
+import { studentText, type StudentLanguage } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import { formatBookingDate, formatDuration, formatInterval } from './bookingHelpers';
 import StudentLayout from './StudentLayout';
 import { addDays, campusDate, campusMonday, campusTimezone, canSelectInterval, roomDuration } from './studentAvailability';
 import type {
-  BookingInterval, BookingQuota, RoomEquipment, StudentPageProps, StudentRoom, WeeklyAvailability,
+  BookingInterval, BookingQuota, StudentPageProps, StudentRoom, WeeklyAvailability,
 } from './studentTypes';
 
 type RoomDetailsProps = StudentPageProps & {
@@ -50,7 +50,6 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   } = properties;
   const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
   const text = studentText[language];
-  const equipmentLabels = equipmentText[language];
   const [selected, setSelected] = useState<string>();
   const now = Date.parse(clock);
   const activePolicy = weekly && Date.parse(weekly.weekStartsAt) <= now && now < Date.parse(weekly.weekEndsAt)
@@ -103,9 +102,9 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                 <h1>{room.name[language]}</h1>
                 <p>{room.location[language]}</p>
               </div>
-              <span className={`badge bookit-status text-bg-${room.active ? 'success' : 'secondary'}`}>
+              <StatusBadge tone={room.active ? 'success' : 'secondary'}>
                 {room.active ? text.active : text.unavailable}
-              </span>
+              </StatusBadge>
             </header>
 
             {!room.active && (
@@ -129,13 +128,8 @@ export default function RoomDetails(properties: RoomDetailsProps) {
                   </div>
                 )}
 
-                <ul className="student-detail-features" aria-label={text.equipment}>
+                <ul className="student-detail-features">
                   <li>{text.people.replace('{count}', String(room.capacity))}</li>
-                  {room.equipment.map((item) => (
-                    <li key={item}>
-                      <i className="bi bi-check-lg" style={{ fontSize: 16 }} aria-hidden="true" /> {Object.hasOwn(equipmentLabels, item) ? equipmentLabels[item as RoomEquipment] : item}
-                    </li>
-                  ))}
                 </ul>
 
                 <Card className="student-description-card">

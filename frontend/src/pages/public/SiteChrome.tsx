@@ -44,6 +44,7 @@ export function LanguageSwitcher({ language, onChange }: LanguageSwitcherProps) 
         <i className="bi bi-globe" aria-hidden="true" />
         <span aria-hidden="true">{current.code}</span>
         <select
+          name="language"
           value={language}
           aria-label={label}
           disabled={!onChange}

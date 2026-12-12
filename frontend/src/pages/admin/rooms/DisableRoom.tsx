@@ -1,74 +1,100 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { bookingsPath, getAllBookings, type ApiBooking } from '../../../api/admin/reservations';
+import { disableRoom, enableRoom, roomPath, type AdminRoom } from '../../../api/admin/rooms';
 import { Alert, Button, Card, EmptyState } from '../../../components';
 import { disableRoomText } from '../../../i18n/admin/disableRoom';
-import AdminLayout, { type PageProps } from '../AdminLayout';
+import { errorCode, useNow } from '../adminHelpers';
+import ContentPage, { type PageProps } from '../ContentPage';
 import When from '../ui/When';
-import { useDisableRoom, type DisableRoomProps } from './useDisableRoom';
-import { useRoomRecord } from './useRooms';
+import { useAdminData } from '../useAdminData';
 
 export default function DisableRoom({ language }: PageProps) {
-  const { roomId, api, record } = useRoomRecord();
-  if (api.error || !record) {
+  const text = disableRoomText[language];
+  const navigate = useNavigate();
+  const { roomId } = useParams();
+  const now = useNow();
+
+  const roomRequest = useAdminData<AdminRoom>(roomId ? roomPath(roomId) : '');
+  const room = roomRequest.data;
+  const bookingsRequest = useAdminData<ApiBooking[]>(
+    room ? bookingsPath(new URLSearchParams({ roomId: room.id, period: 'upcoming', status: 'confirmed' })) : '',
+    getAllBookings,
+  );
+
+  const [isBusy, setIsBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  if (!room) {
     return (
-      <AdminLayout
+      <ContentPage
         language={language}
         back
         activePage="rooms"
-        title={disableRoomText[language].disableRoom}
-        loading={api.loading && !api.data}
-        error={api.loading && !api.data ? undefined : api.error || '404'}
-        onRetry={api.reload}
+        title={text.disableRoom}
+        loading={roomRequest.isFirstLoad}
+        error={roomRequest.error || '404'}
+        onRetry={roomRequest.reload}
       />
     );
   }
-  return <DisableRoomContent key={roomId ?? 'new'} room={record} language={language} />;
-}
 
-function DisableRoomContent({ room, language }: DisableRoomProps) {
-  const page = useDisableRoom({
-    room,
-    language,
-  });
-  const { text } = page;
+  const affectedBookings = (bookingsRequest.data ?? []).filter(
+    (booking) => booking.status === 'confirmed' && Date.parse(booking.startsAt) > now,
+  );
+  const actionName = room.active ? text.disableRoom : text.enableRoom;
+
+  async function confirm() {
+    if (isBusy || !room) return;
+    setIsBusy(true);
+    setActionError('');
+    try {
+      if (room.active) await disableRoom(room.id);
+      else await enableRoom(room.id);
+      navigate('/admin/rooms');
+    } catch (error) {
+      setActionError(errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
+  }
 
   return (
-    <AdminLayout
+    <ContentPage
       language={language}
       back
       activePage="rooms"
-      title={`${page.title}: ${room.name}`}
-      description={text.roomsDescription}
-      loading={page.api.loading && !page.api.data}
-      error={page.api.error}
-      onRetry={page.api.reload}
-      actionError={page.actionError}
+      title={`${actionName}: ${room.name}`}
+      loading={bookingsRequest.isFirstLoad}
+      error={bookingsRequest.error}
+      onRetry={bookingsRequest.reload}
+      actionError={actionError}
     >
-      <Card title={text.affectedBookings} className="admin-narrow">
-        <div className="admin-form">
+      <Card title={text.affectedBookings}>
+        <div className="admin-form d-grid gap-4">
           {room.active && <Alert variant="warning">{text.disableHint}</Alert>}
-          {page.affected.length === 0 ? (
+          {affectedBookings.length === 0 ? (
             <EmptyState icon="calendar-check" title={text.noAffectedBookings} />
           ) : (
-            <ul className="admin-lines" role="list">
-              {page.affected.map((booking) => (
-                <li key={booking.id}>
+            <ul className="list-unstyled p-0 m-0" role="list">
+              {affectedBookings.map((booking) => (
+                <li key={booking.id} className="d-flex align-items-center justify-content-between gap-3 py-3 border-top">
                   <When start={booking.startsAt} end={booking.endsAt} language={language} />
-                  <span className="admin-code" title={booking.id}>
-                    {booking.id.slice(0, 8)}
-                  </span>
+                  <bdi>{booking.user?.name || booking.user?.email}</bdi>
                 </li>
               ))}
             </ul>
           )}
-          <div className="admin-form-actions">
-            <Button variant={room.active ? 'danger' : 'primary'} loading={page.busy} onClick={page.confirm}>
-              {text.confirm} · {page.title}
+          <div className="admin-form-actions d-flex flex-wrap gap-3">
+            <Button variant={room.active ? 'danger' : 'primary'} loading={isBusy} onClick={confirm}>
+              {text.confirm} · {actionName}
             </Button>
-            <Button variant="outline-secondary" disabled={page.busy} onClick={page.onBack}>
+            <Button variant="outline-secondary" disabled={isBusy} onClick={() => navigate('/admin/rooms')}>
               {text.cancel}
             </Button>
           </div>
         </div>
       </Card>
-    </AdminLayout>
+    </ContentPage>
   );
 }

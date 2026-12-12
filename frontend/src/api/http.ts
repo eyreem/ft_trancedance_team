@@ -31,8 +31,17 @@ export function apiUrl(path: string) {
   return '/campus-api/' + path.replace(/^\//, '');
 }
 
+// With this header the backend answers errors with 200 and puts the real status
+// in X-BookIt-Status, so the browser console stays clean. Always read statusOf().
+export const webClientHeaders = { 'X-BookIt-Client': 'web' };
+
+export function statusOf(response: Response) {
+  return Number(response.headers.get('X-BookIt-Status')) || response.status;
+}
+
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
+  headers.set('X-BookIt-Client', webClientHeaders['X-BookIt-Client']);
   if (typeof options.body === 'string') headers.set('Content-Type', 'application/json');
   const response = await fetch(apiUrl(path), {
     ...options,
@@ -41,16 +50,18 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     cache: 'no-store',
   });
   const endpoint = path.replace(/^\//, '');
+  const status = statusOf(response);
+  const failed = status >= 400;
   const changesSession = options.method === 'POST' && (endpoint === 'auth/login' || endpoint === 'auth/logout');
-  if (response.ok && changesSession) signalSessionChange(true);
-  if (!response.ok) {
-    if (response.status === 401 && endpoint !== 'auth/session' && endpoint !== 'auth/login' && !options.signal?.aborted) {
+  if (!failed && changesSession) signalSessionChange(true);
+  if (failed) {
+    if (status === 401 && endpoint !== 'auth/session' && endpoint !== 'auth/login' && !options.signal?.aborted) {
       signalSessionChange();
     }
     const body = response.headers.get('content-type')?.includes('json')
       ? await response.json().catch(() => undefined)
       : undefined;
-    throw new ApiError(response.status, body?.message || String(response.status),
+    throw new ApiError(status, body?.message || String(status),
       body?.code, Array.isArray(body?.details) ? body.details : []);
   }
   if (response.status === 204) return undefined as T;

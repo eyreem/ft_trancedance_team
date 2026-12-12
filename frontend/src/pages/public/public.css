@@ -1,7 +1,3 @@
-/* ------------------------------------------------------------------ */
-/* Site chrome shared by the public, sign-in and account status pages */
-/* ------------------------------------------------------------------ */
-
 .site-layout {
   --site-gutter: 40px;
   display: flex;
@@ -25,7 +21,7 @@
 }
 
 .site-main-alert {
-  padding-top: 16px;
+  padding-top: var(--space-4);
 }
 
 /* Header */
@@ -52,7 +48,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  column-gap: 24px;
+  column-gap: var(--space-6);
   min-height: 72px;
 }
 
@@ -60,7 +56,7 @@
   display: flex;
   grid-column: 2;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .site-nav-link {
@@ -69,7 +65,7 @@
   min-height: 44px;
   align-items: center;
   justify-content: center;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border-radius: 999px;
   color: var(--color-text);
   white-space: nowrap;
@@ -88,7 +84,7 @@
 .site-header-account {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .site-header-actions {
@@ -98,7 +94,7 @@
 
 .site-status {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
   white-space: nowrap;
 }
@@ -125,7 +121,7 @@
   border-radius: 999px;
   background: var(--color-transparent);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
 }
 
@@ -145,20 +141,20 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border-radius: 999px;
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 20px;
 }
 
 .site-language-compact .bi {
   color: var(--color-text);
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .site-language-compact select {
@@ -199,11 +195,11 @@
 }
 
 .site-menu-toggle .bi-list {
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .site-menu-toggle .bi-x {
-  font-size: 24px;
+  font-size: var(--text-xl);
 }
 
 .site-drawer {
@@ -220,22 +216,22 @@
 
 .site-drawer-inner,
 .site-drawer-nav {
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .site-drawer-inner {
-  padding-block: 16px;
+  padding-block: var(--space-4);
 }
 
 .site-drawer-link {
   display: flex;
   min-height: 48px;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border-radius: 12px;
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 700;
   line-height: 24px;
   text-decoration: none;
@@ -247,8 +243,8 @@
 }
 
 .site-drawer-actions {
-  gap: 12px;
-  padding-top: 16px;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
 }
 
 /* Buttons and links */
@@ -257,9 +253,9 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-primary);
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 20px;
   text-decoration: none;
@@ -271,7 +267,7 @@
 }
 
 .site-link .bi {
-  font-size: 16px;
+  font-size: var(--text-md);
 }
 
 [dir='rtl'] .site-link .bi-arrow-left {
@@ -283,15 +279,15 @@
 .site-callout {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border-radius: 12px;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
 }
 
 .site-callout > .bi {
-  font-size: 20px;
+  font-size: var(--text-lg);
   line-height: 20px;
 }
 
@@ -301,7 +297,7 @@
 }
 
 .site-callout-title {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   font-weight: 700;
 }
 
@@ -331,7 +327,7 @@
 .site-footer {
   background: var(--color-primary-soft);
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 20px;
 }
 
@@ -340,14 +336,14 @@
   min-height: 80px;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 24px;
-  padding-block: 18px;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-5);
 }
 
 .site-footer nav {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 24px;
+  column-gap: var(--space-6);
 }
 
 .site-footer a {
@@ -363,10 +359,6 @@
   text-decoration: underline;
 }
 
-/* ------------------------------------------------------------------ */
-/* Homepage                                                            */
-/* ------------------------------------------------------------------ */
-
 /* The hero fills the first screen under the 72px header, so the next section starts below the fold. */
 .home-hero {
   position: relative;
@@ -377,7 +369,7 @@
   justify-content: center;
   overflow: hidden;
   isolation: isolate;
-  padding-block: 64px 96px;
+  padding-block: var(--space-9) 96px;
   text-align: center;
 }
 
@@ -406,16 +398,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
-  margin-top: 40px;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
   padding-inline: var(--site-gutter);
 }
 
 .home-float {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: var(--color-surface);
@@ -427,7 +419,7 @@
 
 .home-float strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 20px;
 }
@@ -435,14 +427,14 @@
 .home-float small {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 18px;
 }
 
 .home-float .bi {
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 
 .home-float-room img {
@@ -455,8 +447,8 @@
 }
 
 .home-float-slot {
-  gap: 10px;
-  padding: 10px 18px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
   border-radius: 999px;
 }
 
@@ -474,38 +466,6 @@
   box-shadow: 0 0 0 4px var(--color-success-soft);
 }
 
-.home-float-equipment {
-  display: none;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.home-float-equipment span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: 0 14px 28px -22px color-mix(in srgb, var(--color-shadow-base) 40%, transparent);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.home-float-equipment span:last-child {
-  margin-inline-start: 28px;
-}
-
-.home-float-equipment .bi {
-  color: var(--color-primary);
-}
-
 .home-float-icon {
   display: grid;
   width: 36px;
@@ -518,7 +478,7 @@
 }
 
 .home-float-icon .bi {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 .home-scroll-cue {
@@ -544,7 +504,7 @@
 }
 
 .home-scroll-cue .bi {
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 
 @keyframes home-cue {
@@ -596,13 +556,6 @@
     animation-delay: -2.5s;
   }
 
-  .home-float-equipment {
-    display: flex;
-    top: 22%;
-    inset-inline-end: calc(50% - 560px);
-    animation-delay: -4.5s;
-  }
-
   .home-float-booking {
     top: 63%;
     inset-inline-end: calc(50% - 600px);
@@ -612,9 +565,9 @@
 }
 
 .home-eyebrow {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   color: var(--color-primary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 700;
   line-height: 18px;
   letter-spacing: 0.08em;
@@ -645,9 +598,9 @@
 
 .home-hero-lead {
   max-width: 650px;
-  margin: 24px 0 0;
+  margin: var(--space-6) 0 0;
   color: var(--color-text-muted);
-  font-size: 18px;
+  font-size: var(--text-lg);
   line-height: 28px;
 }
 
@@ -655,8 +608,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
-  margin-top: 24px;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
 }
 
 .home-section-title {
@@ -675,17 +628,17 @@
 }
 
 .home-spaces {
-  padding-block: 40px;
+  padding-block: var(--space-8);
   background: var(--color-background);
 }
 
 .home-spaces .home-section-title {
-  margin-bottom: 32px;
+  margin-bottom: var(--space-7);
 }
 
 .home-space-list {
   display: grid;
-  gap: 24px;
+  gap: var(--space-6);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -720,18 +673,18 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 28px 32px 24px;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-7) var(--space-6);
 }
 
 .home-space-details > .bi {
   color: var(--color-primary);
-  font-size: 32px;
+  font-size: var(--text-2xl);
 }
 
 .home-space-details h3 {
   margin: 0;
-  font-size: 28px;
+  font-size: var(--text-2xl);
   font-weight: 800;
   line-height: 36px;
 }
@@ -739,7 +692,7 @@
 .home-space-details p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 16px;
+  font-size: var(--text-md);
   line-height: 26px;
 }
 
@@ -747,44 +700,20 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-primary);
-  font-size: 16px;
+  font-size: var(--text-md);
   font-weight: 700;
   line-height: 24px;
 }
 
 .home-space-action .bi {
-  font-size: 20px;
+  font-size: var(--text-lg);
 }
 
 .home-space-card:hover .home-space-action {
   text-decoration: underline;
 }
-
-/* Legal pages */
-
-.legal-page {
-  padding-block: 64px 80px;
-}
-
-.legal-page h1 {
-  margin: 0 0 24px;
-}
-
-.legal-page section {
-  max-width: 72ch;
-  margin-block-end: 28px;
-}
-
-.legal-page h2 {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
-}
-
-/* ------------------------------------------------------------------ */
-/* Responsive                                                          */
-/* ------------------------------------------------------------------ */
 
 /* The public header keeps its section links and account buttons inline only
    when the longest combination (French, signed-in student) fits. */
@@ -830,12 +759,12 @@
   .site-header-inner {
     grid-template-columns: auto minmax(0, 1fr);
     min-height: 64px;
-    column-gap: 8px;
+    column-gap: var(--space-2);
   }
 
   .site-header-actions {
     grid-column: 2;
-    gap: 6px;
+    gap: var(--space-2);
   }
 
   .site-language {
@@ -851,17 +780,17 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    padding-block: 24px;
+    padding-block: var(--space-6);
   }
 
   .home-hero {
     min-height: calc(100vh - 64px);
     min-height: calc(100svh - 64px);
-    padding-block: 40px 88px;
+    padding-block: var(--space-8) 88px;
   }
 
   .home-hero-decor {
-    margin-top: 32px;
+    margin-top: var(--space-7);
   }
 
   .home-float-booking {
@@ -870,7 +799,7 @@
 
   .home-section-title {
     scroll-margin-top: 80px;
-    font-size: 28px;
+    font-size: var(--text-2xl);
     line-height: 36px;
   }
 
@@ -882,10 +811,6 @@
   .home-hero-actions {
     flex-direction: column;
     align-self: stretch;
-  }
-
-  .legal-page {
-    padding-block: 40px 56px;
   }
 }
 
@@ -900,13 +825,6 @@
     animation: none;
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* Home: three full-screen sections with scroll snapping.              */
-/* Start and Getting started each fill the screen under the sticky     */
-/* header; Rooms shares its screen with the footer. Home.tsx sets      */
-/* html.home-snap so one wheel move lands on the next section.         */
-/* ------------------------------------------------------------------ */
 
 html.home-snap {
   scroll-snap-type: y mandatory;
@@ -947,11 +865,11 @@ html.home-snap {
 
 @media (max-width: 1023.98px) {
   .home-space-details {
-    padding: 24px;
+    padding: var(--space-6);
   }
 
   .home-space-details h3 {
-    font-size: 22px;
+    font-size: var(--text-xl);
     line-height: 30px;
   }
 }
@@ -959,7 +877,7 @@ html.home-snap {
 /* Short laptop and tablet screens (for example 1366×768 with browser bars). */
 @media (min-width: 768px) and (max-height: 720px) {
   .home-hero {
-    padding-block: 32px 80px;
+    padding-block: var(--space-7) 80px;
   }
 
   .home-hero-title {
@@ -968,29 +886,29 @@ html.home-snap {
   }
 
   .home-eyebrow {
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
   }
 
   .home-hero-lead {
-    margin-top: 16px;
+    margin-top: var(--space-4);
   }
 
   .home-hero-actions {
-    margin-top: 20px;
+    margin-top: var(--space-5);
   }
 
   .home-steps,
   .home-spaces {
-    padding-block: 24px;
+    padding-block: var(--space-6);
   }
 
   .home-spaces .home-section-title {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
   }
 
   .home-space-details {
-    gap: 8px;
-    padding: 20px 24px;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-6);
   }
 
   .home-space-details > .bi {
@@ -998,7 +916,7 @@ html.home-snap {
   }
 
   .home-space-details h3 {
-    font-size: 22px;
+    font-size: var(--text-xl);
     line-height: 30px;
   }
 
@@ -1025,7 +943,7 @@ html.home-snap {
 
   .home-hero-lead {
     max-width: 760px;
-    font-size: 20px;
+    font-size: var(--text-lg);
     line-height: 32px;
   }
 
@@ -1039,16 +957,16 @@ html.home-snap {
   }
 
   .home-space-details {
-    padding: 36px 40px 32px;
+    padding: var(--space-8) var(--space-8) var(--space-7);
   }
 
   .home-space-details h3 {
-    font-size: 32px;
+    font-size: var(--text-2xl);
     line-height: 40px;
   }
 
   .home-space-details p {
-    font-size: 18px;
+    font-size: var(--text-lg);
     line-height: 28px;
   }
 
@@ -1058,10 +976,6 @@ html.home-snap {
 
   .home-float-slot {
     inset-inline-start: calc(50% - 660px);
-  }
-
-  .home-float-equipment {
-    inset-inline-end: calc(50% - 680px);
   }
 
   .home-float-booking {
@@ -1083,17 +997,17 @@ html.home-snap {
   .home-spaces {
     min-height: calc(100vh - 64px - var(--home-footer, 140px));
     min-height: calc(100dvh - 64px - var(--home-footer, 140px));
-    padding-block: 24px;
+    padding-block: var(--space-6);
   }
 
   .home-spaces .home-section-title {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
   }
 
   /* Compact horizontal cards so both rooms fit one phone screen. */
   .home-space-list {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
   }
 
   .home-space-card {
@@ -1107,8 +1021,8 @@ html.home-snap {
   }
 
   .home-space-details {
-    gap: 4px;
-    padding: 16px;
+    gap: var(--space-1);
+    padding: var(--space-4);
   }
 
   .home-space-details > .bi {
@@ -1116,19 +1030,19 @@ html.home-snap {
   }
 
   .home-space-details h3 {
-    font-size: 17px;
+    font-size: var(--text-md);
     line-height: 24px;
     font-weight: 700;
   }
 
   .home-space-details p {
-    font-size: 14px;
+    font-size: var(--text-sm);
     line-height: 21px;
   }
 
   .home-space-action {
     min-height: 32px;
-    font-size: 15px;
+    font-size: var(--text-md);
   }
 }
 
@@ -1139,15 +1053,15 @@ html.home-snap {
   }
 
   .home-hero {
-    padding-block: 24px 80px;
+    padding-block: var(--space-6) 80px;
   }
 
   .home-spaces {
-    padding-block: 16px;
+    padding-block: var(--space-4);
   }
 
   .home-space-list {
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .home-space-photo {
@@ -1155,47 +1069,47 @@ html.home-snap {
   }
 
   .home-space-details {
-    padding: 12px 14px;
+    padding: var(--space-3) var(--space-4);
   }
 
   .home-space-details h3 {
-    font-size: 16px;
+    font-size: var(--text-md);
     line-height: 22px;
   }
 
   .home-space-details p {
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 19px;
   }
 }
 
 @media (max-width: 767.98px) and (max-height: 600px) {
   .home-hero-title {
-    font-size: 32px;
+    font-size: var(--text-2xl);
     line-height: 40px;
   }
 
   .home-hero-lead {
-    margin-top: 16px;
-    font-size: 16px;
+    margin-top: var(--space-4);
+    font-size: var(--text-md);
     line-height: 24px;
   }
 
   .home-hero-actions {
-    margin-top: 16px;
+    margin-top: var(--space-4);
   }
 
   .home-eyebrow {
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
   }
 
   .home-section-title {
-    font-size: 24px;
+    font-size: var(--text-xl);
     line-height: 32px;
   }
 
   .home-spaces .home-section-title {
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
   }
 
   /* Tiny phones: room cards keep photo, name and link so both still fit with the footer. */
@@ -1207,12 +1121,6 @@ html.home-snap {
     min-height: 96px;
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* Home: Getting started continues the first screen: dotted backdrop,  */
-/* white floating tiles and centred type. The title stays at the top   */
-/* and the four steps sit in the middle of the space below it.         */
-/* ------------------------------------------------------------------ */
 
 .home-steps {
   --tile: clamp(104px, 20dvh, 300px);
@@ -1302,7 +1210,7 @@ html.home-snap {
 }
 
 .home-step-copy h3 {
-  margin: clamp(18px, 3.6dvh, 44px) 0 8px;
+  margin: clamp(18px, 3.6dvh, 44px) 0 var(--space-2);
   font-size: clamp(18px, 1.7vw, 36px);
   font-weight: 700;
   line-height: 1.3;
@@ -1338,11 +1246,11 @@ html.home-snap {
   .home-steps {
     --tile: clamp(52px, 19dvh, 88px);
 
-    padding-block: 12px 14px;
+    padding-block: var(--space-3) var(--space-4);
   }
 
   .home-steps .home-section-title {
-    font-size: 26px;
+    font-size: var(--text-xl);
     line-height: 34px;
   }
 
@@ -1351,12 +1259,12 @@ html.home-snap {
   }
 
   .home-step-copy h3 {
-    margin: 10px 0 2px;
+    margin: var(--space-3) 0 2px;
     font-size: clamp(14px, 1.8vw, 16px);
   }
 
   .home-step-copy p {
-    font-size: 13px;
+    font-size: var(--text-sm);
     line-height: 1.4;
   }
 }
@@ -1411,7 +1319,7 @@ html.home-snap {
   }
 
   .home-step-copy h3 {
-    margin: 0 0 4px;
+    margin: 0 0 var(--space-1);
     font-size: clamp(16px, 2.2dvh, 26px);
   }
 

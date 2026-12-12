@@ -1,10 +1,10 @@
-import { apiUrl } from '../http';
+import { apiUrl, statusOf, webClientHeaders } from '../http';
 import type { ApiRoom } from '../student';
 import { apiRequest } from './request';
 
 export type AdminRoom = ApiRoom;
 
-export type RoomInput = Pick<AdminRoom, 'name' | 'location' | 'capacity' | 'type' | 'active' | 'equipment'> & {
+export type RoomInput = Pick<AdminRoom, 'name' | 'location' | 'capacity' | 'type' | 'active'> & {
   availableHours?: number[];
 };
 
@@ -29,8 +29,8 @@ export function importRooms(values: RoomInput[]) {
 }
 
 export async function exportRooms(format: 'csv' | 'json') {
-  const response = await fetch(apiUrl(`rooms/export?format=${format}`));
-  if (!response.ok) throw new Error(String(response.status));
+  const response = await fetch(apiUrl(`rooms/export?format=${format}`), { headers: webClientHeaders });
+  if (statusOf(response) >= 400) throw new Error(String(statusOf(response)));
   return response.text();
 }
 
@@ -39,12 +39,14 @@ export function uploadRoomMedia(roomId: string, kind: 'image' | 'pdf', file: Fil
     const upload = new XMLHttpRequest();
     upload.open('POST', apiUrl(roomPath(roomId) + `/media/${kind}`));
     upload.responseType = 'json';
+    upload.setRequestHeader('X-BookIt-Client', webClientHeaders['X-BookIt-Client']);
     upload.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
     upload.onload = () => {
-      if (upload.status >= 200 && upload.status < 300) resolve();
-      else reject(new Error(upload.response?.code || String(upload.status)));
+      const status = Number(upload.getResponseHeader('X-BookIt-Status')) || upload.status;
+      if (status >= 200 && status < 300) resolve();
+      else reject(new Error(upload.response?.code || String(status)));
     };
     upload.onerror = () => reject(new Error('Failed to fetch'));
     const form = new FormData();

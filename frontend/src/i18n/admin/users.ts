@@ -6,7 +6,6 @@ const en = {
   close: 'Close dialog',
   eligibility: 'I verified this student’s eligibility.',
   eligibilityHint: 'Use a trusted student record before approving an account.',
-  accessHint: 'Role defines permissions. Account status controls whether students can book.',
   actions: 'Actions',
   activity: 'Activity',
   admin: 'Administrator',
@@ -28,7 +27,6 @@ const en = {
   submitted: 'Submitted',
   suspended: 'Suspended',
   users: 'Users',
-  usersDescription: 'Find students, review access, and maintain secure accounts.',
 };
 
 type UsersText = typeof en;
@@ -41,7 +39,6 @@ const fr: UsersText = {
   close: 'Fermer la fenêtre',
   eligibility: 'J’ai vérifié l’éligibilité de cet étudiant.',
   eligibilityHint: 'Consultez un dossier étudiant fiable avant d’approuver le compte.',
-  accessHint: 'Le rôle définit les permissions. Le statut du compte détermine l’accès aux réservations.',
   actions: 'Actions',
   activity: 'Activité',
   admin: 'Administrateur',
@@ -63,7 +60,6 @@ const fr: UsersText = {
   submitted: 'Envoyée le',
   suspended: 'Suspendu',
   users: 'Utilisateurs',
-  usersDescription: 'Gérez les comptes, les rôles et les accès.',
 };
 
 const ar: UsersText = {
@@ -74,7 +70,6 @@ const ar: UsersText = {
   close: 'إغلاق النافذة',
   eligibility: 'تحققت من أهلية هذا الطالب.',
   eligibilityHint: 'استعمل سجلاً موثوقاً للطلاب قبل قبول الحساب.',
-  accessHint: 'الدور يحدد الصلاحيات. حالة الحساب تحدد إمكانية الحجز.',
   actions: 'الإجراءات',
   activity: 'النشاط',
   admin: 'مسؤول',
@@ -96,7 +91,6 @@ const ar: UsersText = {
   submitted: 'تاريخ الطلب',
   suspended: 'موقوف',
   users: 'المستخدمون',
-  usersDescription: 'إدارة الحسابات والأدوار والوصول.',
 };
 
 export const usersText = { en, fr, ar };

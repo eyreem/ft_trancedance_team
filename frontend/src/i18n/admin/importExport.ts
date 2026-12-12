@@ -1,7 +1,7 @@
 const en = {
   actionError: 'The action failed. Please try again.',
   capacity: 'Capacity',
-  csvHelp: 'Required columns: id,name,type,capacity,location,active,equipment. Types: study or meeting. Maximum 500 rooms / 1 MB.',
+  csvHelp: 'Required columns: id,name,type,capacity,location,active. Types: study or meeting. Maximum 500 rooms / 1 MB.',
   csvLimit: 'The CSV exceeds the file or row limit.',
   downloadErrors: 'Download error report',
   duplicateRoom: 'Duplicate room ID in this file.',
@@ -43,7 +43,7 @@ type ImportExportText = typeof en;
 const fr: ImportExportText = {
   actionError: 'Échec de l’action. Veuillez réessayer.',
   capacity: 'Capacité',
-  csvHelp: 'Colonnes requises : id,name,type,capacity,location,active,equipment. Types : study ou meeting. Maximum 500 salles / 1 Mo.',
+  csvHelp: 'Colonnes requises : id,name,type,capacity,location,active. Types : study ou meeting. Maximum 500 salles / 1 Mo.',
   csvLimit: 'Le CSV dépasse la limite de taille ou de lignes.',
   downloadErrors: 'Télécharger le rapport d’erreurs',
   duplicateRoom: 'Identifiant de salle en double dans ce fichier.',
@@ -83,7 +83,7 @@ const fr: ImportExportText = {
 const ar: ImportExportText = {
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   capacity: 'السعة',
-  csvHelp: 'الأعمدة المطلوبة: id,name,type,capacity,location,active,equipment. الأنواع: study أو meeting. الحد 500 غرفة / 1 ميغابايت.',
+  csvHelp: 'الأعمدة المطلوبة: id,name,type,capacity,location,active. الأنواع: study أو meeting. الحد 500 غرفة / 1 ميغابايت.',
   csvLimit: 'تجاوز الملف حد الحجم أو عدد الصفوف.',
   downloadErrors: 'تنزيل تقرير الأخطاء',
   duplicateRoom: 'معرّف الغرفة مكرر في الملف.',

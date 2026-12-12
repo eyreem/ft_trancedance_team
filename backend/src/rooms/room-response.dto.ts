@@ -1,9 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class RoomResponseDto {
-  @ApiProperty({ type: [String], example: ["wifi", "power"] })
-  equipment!: string[];
-
   @ApiProperty({ format: "uuid" })
   id!: string;
 

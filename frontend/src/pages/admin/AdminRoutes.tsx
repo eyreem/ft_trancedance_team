@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { SessionContext } from '../../Session';
 import { useLanguage } from '../../i18n/useLanguage';
 import { managementHome } from '../../permissions';
-import AdminShell from './AdminShell';
+import AdminLayout from './AdminLayout';
 import './admin.css';
 import ApiAccess from './apiAccess/ApiAccess';
 import Dashboard from './dashboard/Dashboard';
@@ -20,7 +20,7 @@ export default function AdminRoutes() {
   const { language, setLanguage } = useLanguage();
   const home = managementHome(useContext(SessionContext)!.user!.role);
   return (
-    <AdminShell language={language} onLanguageChange={setLanguage}>
+    <AdminLayout language={language} onLanguageChange={setLanguage}>
       <Routes>
         <Route>
           <Route index element={<Navigate to={home} replace />} />
@@ -39,6 +39,6 @@ export default function AdminRoutes() {
           <Route path="*" element={<Navigate to={home} replace />} />
         </Route>
       </Routes>
-    </AdminShell>
+    </AdminLayout>
   );
 }

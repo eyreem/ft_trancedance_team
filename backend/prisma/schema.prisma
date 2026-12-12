@@ -83,7 +83,6 @@ model Room {
   type      RoomType
   location  String
   capacity  Int
-  equipment String[] @default([])
   active    Boolean  @default(true)
   availableHours Int[] @default([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23])
 
@@ -153,4 +152,11 @@ model RateLimitBucket {
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([updatedAt])
+}
+
+// One row only (id = 1): the booking limits chosen by the administrator.
+model BookingLimits {
+  id     Int @id @default(1)
+  daily  Int @default(1)
+  weekly Int @default(3)
 }

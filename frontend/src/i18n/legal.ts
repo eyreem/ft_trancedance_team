@@ -47,8 +47,8 @@ const en: LegalText = {
       title: 'Booking rules',
       paragraphs: [
         'A meeting room booking lasts 1 hour; a study room booking lasts 4 hours and reserves one seat.',
-        'For each room type you can book at most once per day and 3 times per week.',
-        'Cancel early: cancelling less than 30 minutes before the start blocks new bookings of that type for the same day.',
+        'The administration limits how many times per day and per week you can book each room type. Your remaining bookings are shown when you book.',
+        'Cancel early: cancelling less than 30 minutes before the start blocks all new bookings for that day.',
       ],
     },
     {
@@ -111,8 +111,8 @@ const fr: LegalText = {
       title: 'Règles de réservation',
       paragraphs: [
         'Une réservation de salle de réunion dure 1 heure ; une réservation de salle d’étude dure 4 heures et réserve une place.',
-        'Pour chaque type de salle, vous pouvez réserver au plus une fois par jour et 3 fois par semaine.',
-        'Annulez tôt : une annulation moins de 30 minutes avant le début bloque les nouvelles réservations de ce type pour la journée.',
+        'L’administration limite le nombre de réservations par jour et par semaine pour chaque type de salle. Vos réservations restantes sont affichées lors de la réservation.',
+        'Annulez tôt : une annulation moins de 30 minutes avant le début bloque toute nouvelle réservation pour la journée.',
       ],
     },
     {
@@ -175,8 +175,8 @@ const ar: LegalText = {
       title: 'قواعد الحجز',
       paragraphs: [
         'يدوم حجز قاعة الاجتماعات ساعة واحدة، ويدوم حجز قاعة الدراسة 4 ساعات ويحجز مقعدًا واحدًا.',
-        'لكل نوع من القاعات يمكنك الحجز مرة واحدة في اليوم و3 مرات في الأسبوع كحد أقصى.',
-        'ألغِ مبكرًا: الإلغاء قبل أقل من 30 دقيقة من البداية يمنع الحجوزات الجديدة من النوع نفسه في ذلك اليوم.',
+        'تحدد الإدارة عدد الحجوزات اليومية والأسبوعية لكل نوع من القاعات، ويظهر لك ما تبقى عند الحجز.',
+        'ألغِ مبكرًا: الإلغاء قبل أقل من 30 دقيقة من البداية يمنع أي حجز جديد في ذلك اليوم.',
       ],
     },
     {

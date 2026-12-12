@@ -44,8 +44,8 @@ export default function AccountStatus({ kind }: { kind: AccountStatusKind }) {
   const text = authText[language];
   const content = statusContent(kind, text);
   const actionClass = content.primary
-    ? 'btn btn-primary site-btn site-btn-block'
-    : 'btn site-btn site-btn-secondary site-btn-block';
+    ? 'btn btn-primary w-100'
+    : 'btn btn-outline-secondary w-100';
 
   return (
     <div className="site-layout status-layout" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
@@ -54,7 +54,7 @@ export default function AccountStatus({ kind }: { kind: AccountStatusKind }) {
         actions={
           <>
             <Link className="site-link site-only-wide" to="/home">{text.backToStart}</Link>
-            <Link className="btn site-btn site-btn-secondary site-btn-header" to="/auth/login">{text.logIn}</Link>
+            <Link className="btn btn-outline-secondary text-nowrap" to="/auth/login">{text.logIn}</Link>
             <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={setLanguage} />
           </>

@@ -1,232 +1,286 @@
-import { Alert, Button, Card, Checkbox, ConfirmDialog, EmptyState, Input, StatusBadge, Table } from '../../../components';
+import { useState } from 'react';
+import { Alert, Button, Card, Checkbox, ConfirmDialog, Input, StatusBadge, TableCell, TableRow } from '../../../components';
+import { apiKeysPath, createApiKey, revokeApiKey, type ApiKey, type ApiScope } from '../../../api/admin/apiKeys';
 import { apiUrl } from '../../../api/http';
-import { apiErrorMessage } from '../../../i18n/apiErrors';
-import { formatDate } from '../adminHelpers';
-import AdminLayout, { type PageProps } from '../AdminLayout';
-import { useApiAccess } from './useApiAccess';
+import { apiAccessText } from '../../../i18n/admin/apiAccess';
+import { campusMidnight, dateKey, errorCode, errorText, formatDate, useNow } from '../adminHelpers';
+import ContentPage, { type PageProps } from '../ContentPage';
+import TablePage from '../TablePage';
+import { useAdminData } from '../useAdminData';
 
+const allScopes: ApiScope[] = ['rooms:read', 'rooms:write'];
 const scopeLabels = {
   'rooms:read': 'roomRead',
   'rooms:write': 'roomWrite',
 } as const;
 
 export default function ApiAccess({ language }: PageProps) {
-  const page = useApiAccess(language);
-  const { text } = page;
+  const text = apiAccessText[language];
+  const now = useNow();
+  const today = dateKey(new Date(now).toISOString());
+  const apiBaseUrl = window.location.origin + apiUrl('api/public');
 
-  if (page.secret) {
+  const apiKeysRequest = useAdminData<{ keys: ApiKey[] }>(apiKeysPath);
+  const apiKeys = apiKeysRequest.data?.keys ?? [];
+
+  const [isCreating, setIsCreating] = useState(false);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [newKeyExpiry, setNewKeyExpiry] = useState('');
+  const [newKeyScopes, setNewKeyScopes] = useState<ApiScope[]>(['rooms:read']);
+  const [createdSecret, setCreatedSecret] = useState('');
+  const [copyResult, setCopyResult] = useState<'' | 'copied' | 'copyFailed'>('');
+  const [keyToRevoke, setKeyToRevoke] = useState<ApiKey | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  const canCreate = Boolean(newKeyName.trim() && newKeyScopes.length && newKeyExpiry && newKeyExpiry >= today);
+
+  function toggleScope(scope: ApiScope, isChecked: boolean) {
+    setNewKeyScopes(isChecked ? [...newKeyScopes, scope] : newKeyScopes.filter((value) => value !== scope));
+  }
+
+  async function createKey() {
+    if (isBusy || !canCreate) return;
+    setIsBusy(true);
+    setActionError('');
+    try {
+      const created = await createApiKey({
+        name: newKeyName.trim(),
+        scopes: newKeyScopes,
+        expiresAt: campusMidnight(newKeyExpiry, 1),
+      });
+      apiKeysRequest.reload();
+      setCreatedSecret(created.key);
+      setCopyResult('');
+      setIsCreating(false);
+      setNewKeyName('');
+      setNewKeyExpiry('');
+      setNewKeyScopes(['rooms:read']);
+    } catch (error) {
+      setActionError(errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function revokeKey() {
+    if (isBusy || !keyToRevoke) return;
+    setIsBusy(true);
+    setActionError('');
+    try {
+      await revokeApiKey(keyToRevoke.id);
+      apiKeysRequest.reload();
+      setKeyToRevoke(null);
+    } catch (error) {
+      setActionError(errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function copySecret() {
+    try {
+      await navigator.clipboard.writeText(createdSecret);
+      setCopyResult('copied');
+    } catch {
+      setCopyResult('copyFailed');
+    }
+  }
+
+  function closeSecret() {
+    setCreatedSecret('');
+    setCopyResult('');
+  }
+
+  if (createdSecret) {
     return (
-      <AdminLayout language={language} activePage="apiAccess" title={text.keyCreated}>
-        <Card className="admin-narrow">
-          <div className="admin-form">
-            <div className="admin-done">
-              <span className="bookit-tile is-success">
-                <i className="bi bi-check-lg" aria-hidden="true" />
-              </span>
-              <Alert variant="warning">{text.secretWarning}</Alert>
-            </div>
-            <Input id="key-secret" label={text.secret} value={page.secret} readOnly dir="ltr" onFocus={(event) => event.target.select()} />
-            <div className="admin-form-actions">
-              <Button onClick={page.copy}>
-                <i className={page.copyStatus === 'copied' ? 'bi bi-check-lg' : 'bi bi-copy'} aria-hidden="true" />
+      <ContentPage language={language} activePage="apiAccess" title={text.keyCreated}>
+        <Card>
+          <div className="admin-form d-grid gap-4">
+            <Alert variant="warning">{text.secretWarning}</Alert>
+            <Input id="key-secret" label={text.secret} value={createdSecret} readOnly dir="ltr" onFocus={(event) => event.target.select()} />
+            <div className="admin-form-actions d-flex flex-wrap gap-3">
+              <Button onClick={copySecret}>
+                <i className={copyResult === 'copied' ? 'bi bi-check-lg' : 'bi bi-copy'} aria-hidden="true" />
                 {text.copy}
               </Button>
-              <Button
-                variant="outline-secondary"
-                onClick={() => {
-                  page.setSecret('');
-                  page.setCopyStatus('');
-                }}
-              >
-                {text.cancel}
-              </Button>
+              <Button variant="outline-secondary" onClick={closeSecret}>{text.cancel}</Button>
             </div>
-            <p className="admin-muted" role="status">
-              {page.copyStatus ? text[page.copyStatus] : ''}
-            </p>
+            <p className="m-0 small text-body-secondary" role="status">{copyResult ? text[copyResult] : ''}</p>
           </div>
         </Card>
-      </AdminLayout>
+      </ContentPage>
     );
   }
 
-  if (page.creating) {
+  if (isCreating) {
     return (
-      <AdminLayout
+      <ContentPage
         language={language}
         activePage="apiAccess"
         title={text.createKey}
-        description={text.apiDescription}
-        actionError={page.actionError}
+        actionError={actionError}
       >
-        <div className="admin-split is-form">
-          <Card>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void page.create();
-              }}
-            >
-              <fieldset disabled={page.busy} className="admin-form">
-                <div className="admin-fields">
-                  <Input
-                    id="key-name"
-                    label={text.keyName}
-                    required
-                    maxLength={100}
-                    value={page.name}
-                    onChange={(event) => page.setName(event.target.value)}
-                  />
-                  <Input
-                    id="key-expiry"
-                    label={text.expires}
-                    type="date"
-                    required
-                    min={page.today}
-                    value={page.expiresAt}
-                    onChange={(event) => page.setExpiresAt(event.target.value)}
-                  />
-                </div>
-                <fieldset className="admin-equipment">
-                  <legend>{text.permissions}</legend>
-                  <div className="admin-checks">
-                    {page.scopes.map((scope) => (
-                      <div className="admin-check" key={scope}>
-                        <Checkbox
-                          id={`scope-${scope}`}
-                          label={text[scopeLabels[scope]]}
-                          checked={page.permissions.includes(scope)}
-                          onChange={(event) => page.togglePermission(scope, event.target.checked)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </fieldset>
-                <Alert variant="warning">{text.secretWarning}</Alert>
-                <div className="admin-form-actions">
-                  <Button type="submit" loading={page.busy} disabled={!page.canCreate}>
-                    {text.createKey}
-                  </Button>
-                  <Button variant="outline-secondary" onClick={() => page.setCreating(false)}>
-                    {text.cancel}
-                  </Button>
+        <Card>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createKey();
+            }}
+          >
+            <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
+              <div className="admin-fields">
+                <Input
+                  id="key-name"
+                  label={text.keyName}
+                  required
+                  maxLength={100}
+                  value={newKeyName}
+                  onChange={(event) => setNewKeyName(event.target.value)}
+                />
+                <Input
+                  id="key-expiry"
+                  label={text.expires}
+                  type="date"
+                  required
+                  min={today}
+                  value={newKeyExpiry}
+                  onChange={(event) => setNewKeyExpiry(event.target.value)}
+                />
+              </div>
+              <fieldset className="m-0 p-0 border-0">
+                <legend className="fs-6 fw-semibold mb-3">{text.permissions}</legend>
+                <div className="admin-checks">
+                  {allScopes.map((scope) => (
+                    <Checkbox
+                      key={scope}
+                      id={`scope-${scope}`}
+                      label={text[scopeLabels[scope]]}
+                      checked={newKeyScopes.includes(scope)}
+                      onChange={(event) => toggleScope(scope, event.target.checked)}
+                    />
+                  ))}
                 </div>
               </fieldset>
-            </form>
-          </Card>
-          <Card title={text.apiRules}>
-            <p className="admin-muted">{text.apiRulesHint}</p>
-          </Card>
-        </div>
-      </AdminLayout>
+              <Alert variant="warning">{text.secretWarning}</Alert>
+              <div className="admin-form-actions d-flex flex-wrap gap-3">
+                <Button type="submit" loading={isBusy} disabled={!canCreate}>{text.createKey}</Button>
+                <Button variant="outline-secondary" onClick={() => setIsCreating(false)}>{text.cancel}</Button>
+              </div>
+            </fieldset>
+          </form>
+        </Card>
+        <Card title={text.apiRules}>
+          <p className="m-0 small text-body-secondary">{text.apiRulesHint}</p>
+        </Card>
+      </ContentPage>
     );
   }
 
   return (
-    <AdminLayout
+    <TablePage
       language={language}
       activePage="apiAccess"
       title={text.apiAccess}
-      description={text.apiDescription}
-      loading={page.api.loading && !page.api.data}
-      error={page.api.error}
-      onRetry={page.api.reload}
-      actionError={page.actionError}
+      loading={apiKeysRequest.isFirstLoad}
+      error={apiKeysRequest.error}
+      onRetry={apiKeysRequest.reload}
+      actionError={actionError}
       actions={
-        <Button disabled={page.busy || (page.api.loading && !page.api.data)} onClick={() => page.setCreating(true)}>
+        <Button disabled={isBusy || apiKeysRequest.isFirstLoad} onClick={() => setIsCreating(true)}>
           <i className="bi bi-plus-lg" aria-hidden="true" />
           {text.createKey}
         </Button>
       }
-    >
-      <Card flush>
-        {page.keyList.length === 0 ? (
-          <EmptyState icon="key" title={text.noResults} />
-        ) : (
-          <Table caption={text.apiAccess} columns={[{ label: text.keyName, className: 'is-main' }, { label: text.permissions }, { label: text.expires }, { label: text.lastUsed }, { label: text.status }, { label: text.actions, className: 'is-actions' }]}>
-            {page.keyList.map((key) => {
-              const expired = key.expiresAt !== null && Date.parse(key.expiresAt) <= page.now;
-              let status = text.active;
-              if (key.revokedAt) status = text.revoked;
-              else if (expired) status = text.expired;
-              return (
-                <tr key={key.id} role="row">
-                  <td role="cell" className="is-main" data-label={text.keyName}>
-                    <div className="admin-person">
-                      <span className="bookit-tile">
-                        <i className="bi bi-key" aria-hidden="true" />
-                      </span>
-                      <span>
-                        <strong>
-                          <bdi>{key.name}</bdi>
-                        </strong>
-                      </span>
-                    </div>
-                  </td>
-                  <td role="cell" data-label={text.permissions}>
-                    <ul className="admin-tags" role="list">
-                      {key.scopes.map((scope) => (
-                        <li key={scope}>{text[scopeLabels[scope]] || scope}</li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td role="cell" data-label={text.expires}>
-                    {key.expiresAt ? formatDate(key.expiresAt, language) : text.noExpiry}
-                  </td>
-                  <td role="cell" data-label={text.lastUsed}>
-                    {key.lastUsedAt ? formatDate(key.lastUsedAt, language) : text.never}
-                  </td>
-                  <td role="cell" data-label={text.status}>
-                    <StatusBadge tone={key.revokedAt || expired ? 'secondary' : 'success'}>
-                      {status}
-                    </StatusBadge>
-                  </td>
-                  <td role="cell" className="is-actions" data-label={text.actions}>
-                    <div className="admin-row-actions">
-                      <Button
-                        variant="outline-danger"
-                        disabled={Boolean(key.revokedAt) || page.busy}
-                        onClick={() => page.setRevoking(key)}
-                      >
-                        {text.revokeKey}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </Table>
-        )}
-      </Card>
-      <Card title={text.documentation}>
+      columns={[
+        { label: text.keyName, className: 'is-main' },
+        { label: text.permissions },
+        { label: text.expires },
+        { label: text.lastUsed },
+        { label: text.status },
+        { label: text.actions, className: 'is-actions' },
+      ]}
+      isEmpty={apiKeys.length === 0}
+      emptyIcon="key"
+      emptyTitle={text.noResults}
+      footer={<div className="w-100">
+        <h2>{text.documentation}</h2>
         <p>{text.authHint}</p>
         <pre className="bg-body-tertiary p-3 rounded" dir="ltr">
-          <code>{`curl '${page.baseUrl}/rooms' \\
+          <code>{`curl '${apiBaseUrl}/rooms' \\
   -H 'Authorization: Bearer YOUR_API_KEY'`}</code>
         </pre>
         <a className="btn btn-outline-primary" href={apiUrl('api/docs') + '#/public-api'} target="_blank" rel="noreferrer">
           {text.openSwagger}
         </a>
         <p className="form-text mb-0">{text.swaggerHint}</p>
-      </Card>
-      <Alert variant="info">{text.apiRulesHint}</Alert>
-      <ConfirmDialog
-        open={page.revoking !== null}
-        title={text.revokeKey}
-        onCancel={() => page.setRevoking(null)}
-        onConfirm={page.revoke}
-        busy={page.busy}
-        error={apiErrorMessage(page.actionError, language) || page.actionError}
-        confirmLabel={text.revokeKey}
-        cancelLabel={text.cancel}
-        closeLabel={text.close}
-      >
-        <p>
-          <strong>
-            <bdi>{page.revoking?.name}</bdi>
-          </strong>
-        </p>
-      </ConfirmDialog>
-    </AdminLayout>
+
+      </div>}
+      dialogs={
+        <ConfirmDialog
+          open={keyToRevoke !== null}
+          title={text.revokeKey}
+          onCancel={() => setKeyToRevoke(null)}
+          onConfirm={revokeKey}
+          busy={isBusy}
+          error={errorText(actionError, language)}
+          confirmLabel={text.revokeKey}
+          cancelLabel={text.cancel}
+          closeLabel={text.close}
+        >
+          <p>
+            <strong><bdi>{keyToRevoke?.name}</bdi></strong>
+          </p>
+        </ConfirmDialog>
+      }
+    >
+      {apiKeys.map((apiKey) => {
+        const isExpired = apiKey.expiresAt !== null && Date.parse(apiKey.expiresAt) <= now;
+        let statusLabel = text.active;
+        if (apiKey.revokedAt) statusLabel = text.revoked;
+        else if (isExpired) statusLabel = text.expired;
+        return (
+          <TableRow key={apiKey.id}>
+            <TableCell label={text.keyName} kind="main">
+              <div className="d-flex align-items-center gap-3 text-break">
+                <span className="bookit-tile">
+                  <i className="bi bi-key" aria-hidden="true" />
+                </span>
+                <span className="d-grid">
+                  <strong><bdi>{apiKey.name}</bdi></strong>
+                </span>
+              </div>
+            </TableCell>
+            <TableCell label={text.permissions}>
+              <ul className="d-flex flex-wrap gap-2 list-unstyled p-0 m-0" role="list">
+                {apiKey.scopes.map((scope) => (
+                  <li className="badge bg-secondary-subtle text-secondary-emphasis" key={scope}>{text[scopeLabels[scope]] || scope}</li>
+                ))}
+              </ul>
+            </TableCell>
+            <TableCell label={text.expires}>
+              {apiKey.expiresAt ? formatDate(apiKey.expiresAt, language) : text.noExpiry}
+            </TableCell>
+            <TableCell label={text.lastUsed}>
+              {apiKey.lastUsedAt ? formatDate(apiKey.lastUsedAt, language) : text.never}
+            </TableCell>
+            <TableCell label={text.status}>
+              <StatusBadge tone={apiKey.revokedAt || isExpired ? 'secondary' : 'success'}>{statusLabel}</StatusBadge>
+            </TableCell>
+            <TableCell label={text.actions} kind="actions">
+              <div className="admin-row-actions d-flex gap-2">
+                <Button
+                  variant="outline-danger"
+                  disabled={Boolean(apiKey.revokedAt) || isBusy}
+                  onClick={() => setKeyToRevoke(apiKey)}
+                >
+                  {text.revokeKey}
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        );
+      })}
+    </TablePage>
   );
 }

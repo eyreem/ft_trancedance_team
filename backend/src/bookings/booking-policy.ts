@@ -4,8 +4,6 @@ import { ErrorCode } from "../common/errors/error-codes.js";
 import {
   BOOKING_HOURS,
   CAMPUS_TIMEZONE,
-  DAILY_BOOKING_LIMIT,
-  WEEKLY_BOOKING_LIMIT,
   LATE_CANCELLATION_MS,
   campusDate,
   campusWeek,
@@ -17,7 +15,14 @@ type WeekBooking = BookingPeriod & {
   cancellationReason: string | null;
 };
 
-export function bookingPolicy(now: Date) {
+// How many bookings of one room type a student may make.
+export type Limits = { daily: number; weekly: number };
+
+export async function readLimits(db: Prisma.TransactionClient): Promise<Limits> {
+  return db.bookingLimits.findUniqueOrThrow({ where: { id: 1 }, select: { daily: true, weekly: true } });
+}
+
+export function bookingPolicy(now: Date, limits: Limits) {
   const week = campusWeek(now);
   return {
     timezone: CAMPUS_TIMEZONE,
@@ -32,8 +37,8 @@ export function bookingPolicy(now: Date) {
       meeting: BOOKING_HOURS.meeting * 60,
       study: BOOKING_HOURS.study * 60,
     },
-    dailyLimitPerType: DAILY_BOOKING_LIMIT,
-    weeklyLimitPerType: WEEKLY_BOOKING_LIMIT,
+    dailyLimitPerType: limits.daily,
+    weeklyLimitPerType: limits.weekly,
     cancellationRestoresQuota: true,
     lateCancellationMinutes: LATE_CANCELLATION_MS / 60_000,
     lateCancellationBlocksDay: true,
@@ -57,7 +62,7 @@ export async function quotaWeekBookings(db: Prisma.TransactionClient, userId: st
   });
 }
 
-export function quotaReason(bookings: WeekBooking[], type: "study" | "meeting", start: Date) {
+export function quotaReason(bookings: WeekBooking[], type: "study" | "meeting", start: Date, limits: Limits) {
   const blocked = bookings.some(
     (booking) =>
       booking.cancellationReason === "student.cancelled_late" &&
@@ -68,13 +73,13 @@ export function quotaReason(bookings: WeekBooking[], type: "study" | "meeting", 
   const dailyCount = sameType.filter(
     (booking) => campusDate(booking.startsAt) === campusDate(start),
   ).length;
-  if (dailyCount >= DAILY_BOOKING_LIMIT) return ErrorCode.DAILY_BOOKING_LIMIT;
-  if (sameType.length >= WEEKLY_BOOKING_LIMIT) return ErrorCode.WEEKLY_BOOKING_LIMIT;
+  if (dailyCount >= limits.daily) return ErrorCode.DAILY_BOOKING_LIMIT;
+  if (sameType.length >= limits.weekly) return ErrorCode.WEEKLY_BOOKING_LIMIT;
   return null;
 }
 
-export function assertQuota(bookings: WeekBooking[], type: "study" | "meeting", start: Date) {
-  const reason = quotaReason(bookings, type, start);
+export function assertQuota(bookings: WeekBooking[], type: "study" | "meeting", start: Date, limits: Limits) {
+  const reason = quotaReason(bookings, type, start, limits);
   if (reason === ErrorCode.BOOKING_DAY_BLOCKED)
     throw new AppException(
       409,
@@ -86,21 +91,21 @@ export function assertQuota(bookings: WeekBooking[], type: "study" | "meeting", 
       409,
       reason,
       reason === ErrorCode.DAILY_BOOKING_LIMIT
-        ? "You can book this room type only once per campus day"
-        : "You can book this room type only three times per campus week",
+        ? "You reached the daily limit for this room type"
+        : "You reached the weekly limit for this room type",
     );
 }
 
-export function studentUsage(bookings: WeekBooking[], now: Date) {
-  const policy = bookingPolicy(now);
+export function studentUsage(bookings: WeekBooking[], now: Date, limits: Limits) {
+  const policy = bookingPolicy(now, limits);
   const meeting = bookings.filter((booking) => booking.roomType === "meeting").length;
   const study = bookings.filter((booking) => booking.roomType === "study").length;
   return {
     ...policy,
     used: { meeting, study },
     remaining: {
-      meeting: Math.max(0, WEEKLY_BOOKING_LIMIT - meeting),
-      study: Math.max(0, WEEKLY_BOOKING_LIMIT - study),
+      meeting: Math.max(0, limits.weekly - meeting),
+      study: Math.max(0, limits.weekly - study),
     },
     days: policy.week.days.map((date) => {
       const day = bookings.filter((booking) => campusDate(booking.startsAt) === date);

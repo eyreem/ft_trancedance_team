@@ -7,7 +7,6 @@ const en = {
   disableRoom: 'Disable room',
   enableRoom: 'Enable room',
   noAffectedBookings: 'No upcoming reservations for this room.',
-  roomsDescription: 'Keep room details accurate and availability trustworthy.',
 };
 
 type DisableRoomText = typeof en;
@@ -21,7 +20,6 @@ const fr: DisableRoomText = {
   disableRoom: 'Désactiver la salle',
   enableRoom: 'Activer la salle',
   noAffectedBookings: 'Aucune réservation à venir pour cette salle.',
-  roomsDescription: 'Gérez les informations, la disponibilité et les fichiers des salles.',
 };
 
 const ar: DisableRoomText = {
@@ -33,7 +31,6 @@ const ar: DisableRoomText = {
   disableRoom: 'تعطيل الغرفة',
   enableRoom: 'تفعيل الغرفة',
   noAffectedBookings: 'لا توجد حجوزات قادمة لهذه الغرفة.',
-  roomsDescription: 'إدارة معلومات الغرف وتوفرها وملفاتها.',
 };
 
 export const disableRoomText = { en, fr, ar };

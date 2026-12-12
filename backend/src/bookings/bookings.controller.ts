@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
@@ -30,6 +31,7 @@ import {
   BookingQueryDto,
   CreateBookingDto,
   BookingUsageQueryDto,
+  BookingLimitsDto,
 } from "./dto/booking.dto.js";
 import {
   BookingPolicyDto,
@@ -65,6 +67,15 @@ export class BookingsController {
   @ApiOkResponse({ type: BookingPolicyDto })
   policy() {
     return this.bookings.policy();
+  }
+
+  @Put("limits")
+  @Roles("ADMIN")
+  @ApiOkResponse({ type: BookingPolicyDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  updateLimits(@Body() dto: BookingLimitsDto) {
+    return this.bookings.updateLimits(dto);
   }
 
   @Get("usage")

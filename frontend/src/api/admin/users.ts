@@ -53,3 +53,10 @@ export function toAdminUser(user: ApiUser): AdminUser {
     status: statuses[user.status],
   };
 }
+
+export async function getUser(id: string, options: RequestInit) {
+  const result = await apiRequest<{ users: ApiUser[] }>(usersPath, options);
+  const user = result.users.find((user) => user.id === id);
+  if (!user) throw new Error('404');
+  return toAdminUser(user);
+}

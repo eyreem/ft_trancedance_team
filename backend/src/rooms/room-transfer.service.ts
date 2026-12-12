@@ -21,7 +21,6 @@ const COLUMNS = [
   "capacity",
   "location",
   "active",
-  "equipment",
   "availableHours",
 ];
 export const MAX_IMPORT_BYTES = 1024 * 1024;
@@ -118,7 +117,6 @@ export class RoomTransferService {
           capacity,
           location,
           active,
-          equipment,
           availableHours,
         }) => ({
           id: id ?? randomUUID(),
@@ -127,7 +125,6 @@ export class RoomTransferService {
           capacity,
           location,
           active,
-          equipment,
           availableHours,
         }),
       )
@@ -198,7 +195,6 @@ export class RoomTransferService {
     return stringify(
       rooms.map((room) => ({
         ...room,
-        equipment: JSON.stringify(room.equipment),
         availableHours: JSON.stringify(room.availableHours),
       })),
       {
@@ -259,13 +255,6 @@ export class RoomTransferService {
               : row.active === "false"
                 ? false
                 : row.active;
-        if (row.equipment !== undefined) {
-          try {
-            data.equipment = JSON.parse(row.equipment);
-          } catch {
-            data.equipment = row.equipment;
-          } // The validator reports the row/field.
-        }
         return data;
       });
     } catch (error) {

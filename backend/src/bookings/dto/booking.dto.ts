@@ -5,10 +5,13 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsIn,
+  IsInt,
   IsISO8601,
   IsString,
   IsUUID,
   Matches,
+  Max,
+  Min,
   ValidateIf,
 } from "class-validator";
 import { PageQueryDto } from "../../rooms/room-query.dto.js";
@@ -25,6 +28,20 @@ export class CreateBookingDto {
   @IsISO8601({ strict: true, strictSeparator: true })
   @Matches(/(Z|[+-]\d{2}:\d{2})$/i)
   startsAt!: string;
+}
+
+export class BookingLimitsDto {
+  @ApiProperty({ example: 1, description: "Bookings per day for each room type" })
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  daily!: number;
+
+  @ApiProperty({ example: 3, description: "Bookings per week for each room type" })
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  weekly!: number;
 }
 
 export class BookingUsageQueryDto {

@@ -16,11 +16,11 @@ import {
   Spinner,
 } from '../../components';
 import { locales } from '../../i18n/languages';
-import { equipmentText, studentText } from '../../i18n/student';
+import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { SessionContext } from '../../Session';
-import type { RoomEquipment, RoomType, StudentPageProps, StudentRoom } from './studentTypes';
+import type { RoomType, StudentPageProps, StudentRoom } from './studentTypes';
 
 const pageSize = 6;
 
@@ -30,12 +30,10 @@ export default function RoomCatalog(properties: StudentPageProps) {
   const { language: providedLanguage, onLanguageChange } = properties;
   const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = studentText[language];
-  const equipmentLabels = equipmentText[language];
   const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
   const [roomType, setRoomType] = useState<RoomType | ''>('');
   const [capacity, setCapacity] = useState('');
-  const [equipment, setEquipment] = useState('');
   const [sort, setSort] = useState<'name' | 'capacity'>('name');
   const [page, setPage] = useState(1);
 
@@ -54,14 +52,11 @@ export default function RoomCatalog(properties: StudentPageProps) {
   }, [roomQuery.error, refresh]);
   const { loading, reload: onRetry } = roomQuery;
   const error = roomQuery.error;
-  const equipmentOptions = Array.from(new Set([...Object.keys(equipmentLabels),
-    ...source.flatMap((room) => room.equipment), ...(equipment ? [equipment] : [])]));
-  const filtered = equipment ? source.filter((room) => room.equipment.includes(equipment)) : source;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(source.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const visibleRooms = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const hasFilters = Boolean(query || roomType || capacity || equipment);
+  const visibleRooms = source.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const hasFilters = Boolean(query || roomType || capacity);
 
   function updateFilter(update: () => void) {
     update();
@@ -72,7 +67,6 @@ export default function RoomCatalog(properties: StudentPageProps) {
     setQuery('');
     setRoomType('');
     setCapacity('');
-    setEquipment('');
     setPage(1);
   }
 
@@ -129,26 +123,11 @@ export default function RoomCatalog(properties: StudentPageProps) {
                 </option>
               ))}
             </Select>
-            <Select
-              id="student-room-equipment"
-              label={text.equipment}
-              value={equipment}
-              onChange={(event) =>
-                updateFilter(() => setEquipment(event.target.value))
-              }
-            >
-              <option value="">{text.allEquipment}</option>
-              {equipmentOptions.map((value) => (
-                <option key={value} value={value}>
-                  {Object.hasOwn(equipmentLabels, value) ? equipmentLabels[value as RoomEquipment] : value}
-                </option>
-              ))}
-            </Select>
           </div>
         </Card>
 
         <div className="student-catalog-toolbar">
-          {!loading && !error && <strong>{text.catalogueCount.replace('{count}', number.format(filtered.length))}</strong>}
+          {!loading && !error && <strong>{text.catalogueCount.replace('{count}', number.format(source.length))}</strong>}
           <div className="student-sort-control">
             <Select
               id="student-room-sort"
@@ -233,7 +212,6 @@ type RoomCardProps = {
 function RoomCard(properties: RoomCardProps) {
   const { room, language } = properties;
   const text = studentText[language];
-  const equipmentLabels = equipmentText[language];
   const number = new Intl.NumberFormat(locales[language]);
   const availabilityLabel = <>
     {text.inspectAvailability}
@@ -254,7 +232,6 @@ function RoomCard(properties: RoomCardProps) {
         <p className="student-room-location">{room.location[language]}</p>
         <p className="student-room-features">
           {text.people.replace('{count}', number.format(room.capacity))}
-          {room.equipment.map((item) => ` · ${Object.hasOwn(equipmentLabels, item) ? equipmentLabels[item as RoomEquipment] : item}`)}
         </p>
         <div className="student-room-card-footer">
           <span>{room.type === 'study' ? text.studyRoom : text.meetingRoom} · {formatDuration(roomDuration(room.type), language)}</span>

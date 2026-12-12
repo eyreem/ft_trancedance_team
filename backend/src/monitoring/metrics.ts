@@ -38,7 +38,8 @@ export const observeHttp: RequestHandler = (request, response, next) => {
     const labels = {
       method: methods.has(request.method) ? request.method : "OTHER",
       route: typeof route === "string" ? route : "unmatched",
-      status_code: String(response.statusCode),
+      // The web app gets errors as 200 (see all-exceptions.filter); count the real status.
+      status_code: String(response.getHeader("X-BookIt-Status") ?? response.statusCode),
     };
     requests.inc(labels);
     duration.observe(labels, Number(process.hrtime.bigint() - start) / 1e9);

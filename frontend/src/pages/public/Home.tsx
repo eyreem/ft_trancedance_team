@@ -3,11 +3,12 @@ import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import meetingRoomPhoto from '../../assets/rooms/meeting-room.jpg';
 import studyRoomPhoto from '../../assets/rooms/study-room.jpg';
+import { apiDemoText } from '../../i18n/apiDemo';
 import { authText } from '../../i18n/auth';
 import { bookingText } from '../../i18n/bookings';
 import { locales } from '../../i18n/languages';
 import { publicText, type PublicLanguage } from '../../i18n/public';
-import { equipmentText, studentText } from '../../i18n/student';
+import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
 import { accountError, accountStatus, SessionContext } from '../../Session';
 import PublicLayout from './PublicLayout';
@@ -85,10 +86,11 @@ export default function Home() {
           </h1>
           <p className="home-hero-lead">{text.homeDescription}</p>
           <div className="home-hero-actions">
-            <Link className="btn btn-primary site-btn" to="/rooms">{text.exploreSpaces}</Link>
+            <Link className="btn btn-primary" to="/rooms">{text.exploreSpaces}</Link>
             {!session.checking && (!session.error || status) && destination.href !== '/rooms' && (
-              <Link className="btn site-btn site-btn-secondary" to={destination.href}>{destination.label}</Link>
+              <Link className="btn btn-outline-secondary" to={destination.href}>{destination.label}</Link>
             )}
+            <Link className="btn btn-outline-secondary" to="/api-demo">{apiDemoText[language].title}</Link>
           </div>
         </div>
         <HeroHighlights language={language} />
@@ -160,7 +162,6 @@ export default function Home() {
    Hidden from assistive technology; they float beside the text on wide screens and sit under the buttons otherwise. */
 function HeroHighlights({ language }: { language: PublicLanguage }) {
   const student = studentText[language];
-  const equipment = equipmentText[language];
   const booking = bookingText[language];
   const seats = (count: number) => student.people.replace('{count}', count.toLocaleString(locales[language]));
 
@@ -177,10 +178,6 @@ function HeroHighlights({ language }: { language: PublicLanguage }) {
         <span className="home-float-dot" />
         <strong dir="ltr">12:00–16:00</strong>
         <small>{student.available}</small>
-      </div>
-      <div className="home-float home-float-equipment">
-        <span><i className="bi bi-wifi" />{equipment.wifi}</span>
-        <span><i className="bi bi-easel" />{equipment.whiteboard}</span>
       </div>
       <div className="home-float home-float-booking">
         <span className="home-float-icon"><i className="bi bi-check-lg" /></span>

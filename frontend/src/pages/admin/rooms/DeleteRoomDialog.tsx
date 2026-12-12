@@ -1,20 +1,50 @@
 import { ConfirmDialog } from '../../../components';
-import { apiErrorMessage } from '../../../i18n/apiErrors';
-import { useDeleteRoom, type DeleteRoomDialogProps } from './useDeleteRoom';
+import { useState } from 'react';
+import { deleteRoom, type AdminRoom } from '../../../api/admin/rooms';
+import { deleteRoomText } from '../../../i18n/admin/deleteRoom';
+import type { Language } from '../../../i18n/languages';
+import { errorCode, errorText } from '../adminHelpers';
 
-/** Asks before deleting a room for good. */
+type DeleteRoomDialogProps = {
+  language: Language;
+  room: AdminRoom;
+  open: boolean;
+  onClose: () => void;
+  onDeleted: () => void;
+};
+
 export default function DeleteRoomDialog({ language, room, open, onClose, onDeleted }: DeleteRoomDialogProps) {
-  const dialog = useDeleteRoom({ language, room, open, onClose, onDeleted });
-  const { text } = dialog;
+  const text = deleteRoomText[language];
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  function close() {
+    setError('');
+    onClose();
+  }
+
+  async function confirm() {
+    if (isBusy) return;
+    setIsBusy(true);
+    setError('');
+    try {
+      await deleteRoom(room.id);
+      onDeleted();
+    } catch (failure) {
+      setError(errorCode(failure, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
+  }
 
   return (
     <ConfirmDialog
       open={open}
       title={text.deleteRoom}
-      onCancel={dialog.close}
-      onConfirm={dialog.confirm}
-      busy={dialog.busy}
-      error={apiErrorMessage(dialog.error, language) || dialog.error}
+      onCancel={close}
+      onConfirm={confirm}
+      busy={isBusy}
+      error={errorText(error, language)}
       confirmLabel={text.deleteRoom}
       cancelLabel={text.cancel}
       closeLabel={text.close}
