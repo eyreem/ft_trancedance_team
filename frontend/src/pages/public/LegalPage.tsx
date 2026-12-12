@@ -15,7 +15,7 @@ export default function LegalPage(properties: LegalPageProps) {
 
   return (
     <PublicLayout language={language} onLanguageChange={setLanguage} activePage={properties.kind}>
-      <article className="site-container legal-page">
+      <article className="site-container legal-page ">
         <h1>{title}</h1>
         {sections.map((section) => (
           <section key={section.title}>

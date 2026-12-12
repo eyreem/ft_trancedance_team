@@ -1,10 +1,4 @@
-// src/common/errors/all-exceptions.filter.ts
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  Logger,
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger,
 } from "@nestjs/common";
 import { Response } from "express";
 import { AppException } from "./app.exception.js";

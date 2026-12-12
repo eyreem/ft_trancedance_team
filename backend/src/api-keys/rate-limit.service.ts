@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  RateLimitBucketService,
-  type RateLimitResult,
+import { RateLimitBucketService, type RateLimitResult,
 } from '../common/rate-limit-bucket.service.js';
 
 export const DEFAULT_API_KEY_RATE_LIMIT = 200;

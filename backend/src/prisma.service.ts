@@ -12,16 +12,9 @@ export class PrismaService
     if (!connectionString) {
       throw new Error("DATABASE_URL is required. See the project root .env.example.");
     }
-    const adapter = new PrismaPg({
-      connectionString,
-      // Prisma serializes date parameters in UTC; match that on every connection.
-      options: "-c timezone=UTC",
-    });
-    // Keep deleted markers and file bytes out of normal room responses.
-    super({
-      adapter,
-      omit: { room: { deletedAt: true, image: true, pdf: true } },
-    });
+    const adapter = new PrismaPg({ connectionString ,options: "-c timezone=UTC" });
+    super({ adapter,
+      omit: { room: { deletedAt: true, image: true, pdf: true } }});
   }
 
   async onModuleInit(): Promise<void> {

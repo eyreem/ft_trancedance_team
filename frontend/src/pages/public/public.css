@@ -766,6 +766,7 @@
 
 .legal-page {
   padding-block: 64px 80px;
+  width: min(100% - 2 * var(--site-gutter), 720px);
 }
 
 .legal-page h1 {

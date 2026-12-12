@@ -8,10 +8,14 @@ export class ReadyController {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  @Get('health/live')
-  live() {
-    return { status: 'ok' };
+  @Get('health')
+  health() {
+    return {
+      status: 'ok',
+      service: 'backend',
+    };
   }
+
 
   @Get(['ready', 'health/ready'])
   async check() {
@@ -48,4 +52,4 @@ export class ReadyController {
       clearTimeout(timer);
     }
   }
-}
+} 

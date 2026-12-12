@@ -1,25 +1,7 @@
 import { roomAndBookingManagers } from "../auth/permissions.js";
-import {
-  Controller,
-  Delete,
-  Get,
-  Header,
-  Param,
-  Post,
-  Req,
-  Res,
-  StreamableFile,
-  UploadedFile,
-  UseGuards,
-  UseInterceptors,
-} from "@nestjs/common";
-import {
-  ApiBody,
-  ApiConsumes,
-  ApiCookieAuth,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
+import { Controller, Delete, Get, Header, Param, Post, Req, Res, StreamableFile,
+  UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { ApiBody, ApiConsumes, ApiCookieAuth, ApiOperation, ApiParam, ApiTags,
 } from "@nestjs/swagger";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
@@ -114,7 +96,7 @@ export class RoomMediaController {
     private readonly db: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly changes: CampusChanges,
-  ) {}
+  ) { }
 
   @Post(":kind")
   @ApiOperation({

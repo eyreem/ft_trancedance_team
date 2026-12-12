@@ -1,13 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import {
-  ArrayNotEmpty,
-  IsArray,
-  IsISO8601,
-  IsIn,
-  IsOptional,
-  IsString,
-  Length,
-} from "class-validator";
+import { ArrayNotEmpty, IsArray, IsISO8601, IsIn, IsOptional,
+  IsString, Length } from "class-validator";
 import { API_KEY_SCOPES, type ApiKeyScope } from "../api-key-scopes.js";
 
 export class CreateApiKeyDto {

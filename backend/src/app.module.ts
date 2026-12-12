@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 
-import { AppController } from "./app.controller.js";
 import { ReadyController } from "./ready.controller.js";
 import { PrismaModule } from "./prisma.module.js";
 
@@ -45,7 +44,6 @@ import { PublicApiController } from "./public-api/public-api.controller.js";
     RoomMediaController,
     AnalyticsController,
     BookingsController,
-    AppController,
     AuthController,
     AdminController,
     NotificationsController,
