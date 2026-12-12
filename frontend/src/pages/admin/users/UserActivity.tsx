@@ -72,6 +72,64 @@ function UserActivityContent({ language, user }: { language: Language; user: Adm
   }));
   const sortedBookings = [...bookings].sort((first, second) => second.startsAt.localeCompare(first.startsAt));
 
+  function reloadAll() {
+    bookingsRequest.reload();
+    rateRequest.reload();
+  }
+
+  function showBookingRow(booking: ApiBooking) {
+    const status = booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now ? 'completed' : booking.status;
+    return (
+      <TableRow key={booking.id}>
+        <TableCell label={text.room} kind="main">
+          <strong><bdi>{booking.room.name}</bdi></strong>
+        </TableCell>
+        <TableCell label={text.start}>
+          <When start={booking.startsAt} end={booking.endsAt} language={language} />
+        </TableCell>
+        <TableCell label={text.status}>
+          <StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>
+        </TableCell>
+      </TableRow>
+    );
+  }
+
+  function showCharts() {
+    return (
+      <div className="admin-split">
+        <Card>
+          <BarChart title={text.weeklyPattern} items={weeklyBars} activeIndex={3} formatValue={(value) => numberFormat.format(value)} />
+        </Card>
+        <Card title={text.preferredRoomType}>
+          {usedBookings.length === 0 ? (
+            <EmptyState icon="door-closed" title={text.noActivity} />
+          ) : (
+            <div className="bookit-meters">
+              {roomTypeShares.map((item) => (
+                <ProgressBar
+                  key={item.label}
+                  label={item.label}
+                  value={(item.value / usedBookings.length) * 100}
+                  text={percentFormat.format(item.value / usedBookings.length)}
+                />
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    );
+  }
+
+  function showHistory() {
+    return (
+      <Card flush title={text.recentActivity}>
+        <Table caption={text.recentActivity} columns={[{ label: text.room, className: 'is-main' }, { label: text.start }, { label: text.status }]}>
+          {sortedBookings.map((booking) => showBookingRow(booking))}
+        </Table>
+      </Card>
+    );
+  }
+
   return (
     <ContentPage
       language={language}
@@ -79,10 +137,7 @@ function UserActivityContent({ language, user }: { language: Language; user: Adm
       activePage="users"
       loading={bookingsRequest.isFirstLoad || rateRequest.isFirstLoad}
       error={bookingsRequest.error || rateRequest.error}
-      onRetry={() => {
-        bookingsRequest.reload();
-        rateRequest.reload();
-      }}
+      onRetry={reloadAll}
       title={`${user.name} · ${text.activity}`}
       description={text.activityDescription}
     >
@@ -97,47 +152,8 @@ function UserActivityContent({ language, user }: { language: Language; user: Adm
         </Card>
       ) : (
         <>
-          <div className="admin-split">
-            <Card>
-              <BarChart title={text.weeklyPattern} items={weeklyBars} activeIndex={3} formatValue={(value) => numberFormat.format(value)} />
-            </Card>
-            <Card title={text.preferredRoomType}>
-              {usedBookings.length === 0 ? (
-                <EmptyState icon="door-closed" title={text.noActivity} />
-              ) : (
-                <div className="bookit-meters">
-                  {roomTypeShares.map((item) => (
-                    <ProgressBar
-                      key={item.label}
-                      label={item.label}
-                      value={(item.value / usedBookings.length) * 100}
-                      text={percentFormat.format(item.value / usedBookings.length)}
-                    />
-                  ))}
-                </div>
-              )}
-            </Card>
-          </div>
-          <Card flush title={text.recentActivity}>
-            <Table caption={text.recentActivity} columns={[{ label: text.room, className: 'is-main' }, { label: text.start }, { label: text.status }]}>
-              {sortedBookings.map((booking) => {
-                const status = booking.status === 'confirmed' && Date.parse(booking.endsAt) <= now ? 'completed' : booking.status;
-                return (
-                  <TableRow key={booking.id}>
-                    <TableCell label={text.room} kind="main">
-                      <strong><bdi>{booking.room.name}</bdi></strong>
-                    </TableCell>
-                    <TableCell label={text.start}>
-                      <When start={booking.startsAt} end={booking.endsAt} language={language} />
-                    </TableCell>
-                    <TableCell label={text.status}>
-                      <StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </Table>
-          </Card>
+          {showCharts()}
+          {showHistory()}
         </>
       )}
     </ContentPage>

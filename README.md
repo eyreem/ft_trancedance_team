@@ -123,14 +123,15 @@ Run outage and restore demonstrations on a disposable Compose project with indep
 
 | Member | 42 login | Role | Responsibilities |
 | --- | --- | --- | --- |
-| Meryem Mahamou | memahamo | Project Manager, developer | Planning and coordination; administration frontend, shared components and styles, database. |
+| Meryem Mahamou | memahamo | Project Manager, developer | Planning and coordination; administration frontend, shared components and styles; database and platform logic (shared with aschalh). |
 | Youssef Fouzi | yofouzi | Product Owner, developer | Product priorities; student, public and authentication frontend; monitoring and backups. |
-| Assia Chalh | aschalh | Technical Lead, developer | Architecture decisions; authentication, permissions, public API and notifications. |
-| Hamza Lamhansal | hlamhans | Developer | Rooms and bookings backend, realtime, analytics and files. |
+| Assia Chalh | aschalh | Technical Lead, developer | Architecture decisions; authentication, permissions, public API and notifications; database and platform logic (shared with memahamo). |
+| Hamza Lamhansal | hlamhans | Developer | Realtime, analytics and file upload services. |
 
 ## Project Management
 
 - Work was split by area (administration frontend, student frontend, authentication and API, bookings and realtime).
+- During the project, the database, rooms and booking part was reassigned to memahamo and aschalh, who maintain it now.
 - Each area was developed on its own Git branch and merged into `main` through GitHub pull requests.
 - Commit history shows the contributions of every member.
 
@@ -177,11 +178,11 @@ erDiagram
 | Feature | Description | Members |
 | --- | --- | --- |
 | Authentication and accounts | Registration, login, approval, suspension, roles | aschalh (API), yofouzi and memahamo (screens) |
-| Room management | Create, edit, disable, delete, available hours | hlamhans (API), memahamo (screens) |
-| Booking | Availability, reservation, cancellation, limits | hlamhans (API), yofouzi (student), memahamo (admin) |
+| Room management | Create, edit, disable, delete, available hours | memahamo, aschalh |
+| Booking | Availability, reservation, cancellation, limits | yofouzi (student), memahamo, aschalh |
 | Live updates and notifications | Changes appear without reloading | hlamhans (realtime), aschalh (notifications), yofouzi and memahamo (screens) |
 | Dashboard and activity | Statistics, charts, date range, export | hlamhans (API), memahamo (screens), yofouzi (student activity) |
-| Files, import and export | Room photo and PDF, CSV and JSON | hlamhans (API), memahamo (screens) |
+| Files, import and export | Room photo and PDF, CSV and JSON | hlamhans (files), memahamo and aschalh (import and export) |
 | Public API | Keys, scopes, rate limit, documentation, demo page | aschalh, memahamo (demo and key screens) |
 | Languages, themes, responsive design | EN, FR, AR, right-to-left | memahamo, yofouzi |
 | Legal pages | Privacy Policy and Terms of Service | yofouzi, memahamo |
@@ -198,14 +199,14 @@ Major = 2 points, Minor = 1 point.
 | Public API | Major | 2 | Lets other tools use room data: API key, rate limit, Swagger, GET/POST/PUT/DELETE under `/api/public`. | aschalh |
 | Advanced permissions | Major | 2 | A campus needs roles: user management, role guards and views per role. | aschalh, memahamo |
 | Advanced analytics dashboard | Major | 2 | Shows how rooms are used: interactive daily bar chart, status pie chart, room utilization, live refresh, date range, CSV/JSON export. | hlamhans, memahamo |
-| ORM | Minor | 1 | Prisma for typed access and migrations. | hlamhans, aschalh |
+| ORM | Minor | 1 | Prisma for typed access and migrations. | aschalh, memahamo |
 | Notification system | Minor | 1 | Users are told about creations, updates and deletions that concern them. | aschalh, yofouzi, memahamo |
-| Advanced search | Minor | 1 | Text search, type and capacity filters, sorting, pagination. | hlamhans, yofouzi |
+| Advanced search | Minor | 1 | Text search, type and capacity filters, sorting, pagination. | yofouzi, memahamo, aschalh |
 | Custom design system | Minor | 1 | Shared colors, type and spacing scale, icons, and more than 10 components in `frontend/src/components`. | memahamo |
 | Multiple languages | Minor | 1 | English, French, Arabic with a language switcher. | memahamo, yofouzi |
 | Right-to-left languages | Minor | 1 | The whole layout is mirrored for Arabic. | memahamo, yofouzi |
 | Additional browsers | Minor | 1 | See Browser support below. | memahamo |
-| Data import and export | Minor | 1 | CSV and JSON, validation before import, bulk import. | hlamhans, memahamo |
+| Data import and export | Minor | 1 | CSV and JSON, validation before import, bulk import. | memahamo, aschalh |
 | User activity analytics | Minor | 1 | Per-user activity and insights. | hlamhans, memahamo, yofouzi |
 | File upload and management | Minor | 1 | PNG, JPEG and PDF, checked in browser and server, protected access, preview, progress, delete. | hlamhans, memahamo |
 | Monitoring with Prometheus and Grafana | Major | 2 | Operate the application: exporters, dashboards, alert rules, authenticated Grafana. | yofouzi |
@@ -226,10 +227,10 @@ Known limitations:
 
 ## Individual Contributions
 
-- **memahamo:** administration pages and layout, shared components and design scale, themes and Arabic layout, admin translations, moderator role, room available hours, permanent room deletion, booking limits, public API demo page.
+- **memahamo:** administration pages and layout, shared components and design scale, themes and Arabic layout, admin translations, moderator role, room available hours, permanent room deletion, booking limits, public API demo page; current maintenance of the database (schema, migrations, seed) and platform logic with aschalh.
 - **yofouzi:** public, authentication and student pages, student API integration, routing, monitoring, status page, backups and disaster recovery.
-- **aschalh:** NestJS setup, registration, login and sessions, account approval and suspension, roles, admin user management, notifications, public API, keys, rate limiting, OpenAPI documentation, security hardening.
-- **hlamhans:** database models and constraints for rooms and bookings, safe concurrent booking, room search, import and export, Socket.IO, usage reports, private room files, tests.
+- **aschalh:** NestJS setup, registration, login and sessions, account approval and suspension, roles, admin user management, notifications, public API, keys, rate limiting, OpenAPI documentation, security hardening; current maintenance of the database and platform logic with memahamo.
+- **hlamhans:** Socket.IO and live updates, campus and user analytics, private room files; also wrote the first version of the rooms and booking models, since taken over by memahamo and aschalh.
 
 Challenges and how they were solved:
 

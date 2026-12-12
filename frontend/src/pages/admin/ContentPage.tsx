@@ -4,7 +4,7 @@ import { Alert } from '../../components';
 import { adminLayoutText } from '../../i18n/admin/adminLayout';
 import type { Language } from '../../i18n/languages';
 import { errorText } from './adminHelpers';
-import { adminNavigation, type AdminSection } from './AdminLayout';
+import { getMenuLinks, type AdminSection } from './AdminLayout';
 import LoadError from './ui/LoadError';
 import Skeleton from './ui/Skeleton';
 
@@ -24,7 +24,7 @@ export type ContentPageProps = PageProps & {
 };
 
 export function PageHeading({ language, activePage, title, description, actions, back, loading, error }: ContentPageProps) {
-  const parent = adminNavigation(language).find((item) => item.id === activePage)!;
+  const parent = getMenuLinks(language).find((item) => item.id === activePage)!;
   useEffect(() => {
     document.title = `${title} | BookIt`;
     return () => { document.title = 'BookIt'; };

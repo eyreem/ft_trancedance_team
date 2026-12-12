@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { engagementText } from '../../i18n/studentEngagement';
-import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { notificationText } from '../../i18n/notifications';
 import { notificationRelativeTime } from './engagementHelpers';
@@ -21,7 +20,7 @@ type StudentNotificationsProps = StudentPageProps & {
 
 export default function StudentNotifications(properties: StudentNotificationsProps) {
   const {
-    language: providedLanguage,
+    language,
     onLanguageChange,
     unreadNotifications,
     notifications,
@@ -32,7 +31,6 @@ export default function StudentNotifications(properties: StudentNotificationsPro
     error,
     onRetry,
   } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = engagementText[language];
   const [tab, setTab] = useState<NotificationTab>('all');
   const updating = useRef(false);
@@ -61,7 +59,7 @@ export default function StudentNotifications(properties: StudentNotificationsPro
     <StudentLayout
       activePage="notifications"
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       unreadNotifications={unreadNotifications ?? unread.length}
     >
       <section className="student-notifications" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>

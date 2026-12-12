@@ -8,7 +8,6 @@ import { useRoomRealtime } from '../../hooks/useRoomRealtime';
 import { apiErrorText } from '../../i18n/apiErrors';
 import { bookingText } from '../../i18n/bookings';
 import { studentText } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
 import { SessionContext } from '../../Session';
 import { bookingDuration, formatInterval } from './bookingHelpers';
 import { clearReservationDraft, readReservationDraft, type ReservationDraft } from './reservationDraft';
@@ -26,7 +25,7 @@ type ReservationReviewProps = StudentPageProps & {
 export default function ReservationReview({ clock, onConfirm, ...props }: ReservationReviewProps) {
   const navigate = useNavigate();
   const { user, revision, refresh } = useContext(SessionContext)!;
-  const { language, setLanguage } = useLanguage(props.language, props.onLanguageChange);
+  const { language, onLanguageChange } = props;
   const text = bookingText[language];
   const student = studentText[language];
   const [draft] = useState(() => readReservationDraft(user?.id));
@@ -83,7 +82,7 @@ export default function ReservationReview({ clock, onConfirm, ...props }: Reserv
   }
 
   return (
-    <StudentLayout activePage="rooms" language={language} onLanguageChange={setLanguage}
+    <StudentLayout activePage="rooms" language={language} onLanguageChange={onLanguageChange}
       unreadNotifications={props.unreadNotifications}>
       <section className="student-booking-review" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {!draft ? (

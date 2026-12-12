@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Language } from '../i18n/languages';
 import { applyTheme, savedTheme, themes, type Theme } from '../theme';
 
@@ -16,6 +16,15 @@ const names: Record<Language, Record<Theme, string>> = {
 
 export default function ThemeSwitcher({ language }: { language: Language }) {
   const [theme, setTheme] = useState(savedTheme);
+  const boxRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function closeOnClickOutside(event: PointerEvent) {
+      if (!boxRef.current?.contains(event.target as Node)) boxRef.current?.removeAttribute('open');
+    }
+    document.addEventListener('pointerdown', closeOnClickOutside);
+    return () => document.removeEventListener('pointerdown', closeOnClickOutside);
+  }, []);
 
   function changeTheme(next: Theme) {
     applyTheme(next);
@@ -23,7 +32,7 @@ export default function ThemeSwitcher({ language }: { language: Language }) {
   }
 
   return (
-    <details className="theme-switcher">
+    <details ref={boxRef} className="theme-switcher">
       <summary title={labels[language]} aria-label={labels[language]}>
         <i className="bi bi-palette" aria-hidden="true" />
       </summary>

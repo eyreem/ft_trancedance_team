@@ -64,17 +64,41 @@ export default function Reservations({ language }: PageProps) {
   const rooms = roomsRequest.data ?? [];
   const hasFilters = Boolean(dateRange.start || dateRange.end || roomFilter || statusFilter);
 
-  function changeFilter(change: () => void) {
-    change();
+  function changeStartDate(start: string) {
+    const keepEnd = !dateRange.end || start <= dateRange.end;
+    setDateRange({ start, end: keepEnd ? dateRange.end : '' });
+    setPageNumber(1);
+  }
+
+  function changeEndDate(end: string) {
+    setDateRange({ ...dateRange, end });
+    setPageNumber(1);
+  }
+
+  function changeRoom(roomId: string) {
+    setRoomFilter(roomId);
+    setPageNumber(1);
+  }
+
+  function changeStatus(status: string) {
+    setStatusFilter(status);
     setPageNumber(1);
   }
 
   function clearFilters() {
-    changeFilter(() => {
-      setDateRange({ start: '', end: '' });
-      setRoomFilter('');
-      setStatusFilter('');
-    });
+    setDateRange({ start: '', end: '' });
+    setRoomFilter('');
+    setStatusFilter('');
+    setPageNumber(1);
+  }
+
+  function reloadList() {
+    bookingsRequest.reload();
+    roomsRequest.reload();
+  }
+
+  function openLimits() {
+    setUrlParams({ limits: '' });
   }
 
   function openBooking(booking: ApiBooking, startCancelling = false) {
@@ -144,7 +168,34 @@ export default function Reservations({ language }: PageProps) {
     );
   }
 
-  if (selectedBooking) {
+  function showCancelQuestion(canCancelNow: boolean) {
+    return (
+      <>
+        <Alert variant="warning">{text.cancellationHint}</Alert>
+        <div className="admin-form-actions d-flex flex-wrap gap-3">
+          <Button variant="danger" loading={isBusy} onClick={cancelSelectedBooking} disabled={!canCancelNow}>
+            {text.cancelReservation}
+          </Button>
+          <Button variant="outline-secondary" disabled={isBusy} onClick={() => setIsCancelling(false)}>
+            {text.cancel}
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  function showDetailButtons(canCancelNow: boolean) {
+    return (
+      <div className="admin-form-actions d-flex flex-wrap gap-3">
+        {canCancelNow && (
+          <Button variant="outline-danger" onClick={() => setIsCancelling(true)}>{text.cancelReservation}</Button>
+        )}
+        <Button variant="outline-secondary" onClick={closeBooking}>{text.cancel}</Button>
+      </div>
+    );
+  }
+
+  function showBookingDetails(selectedBooking: ApiBooking) {
     const status = getBookingStatus(selectedBooking, now);
     const studentEmail = getStudentEmail(selectedBooking, text);
     const canCancelNow = canCancel(selectedBooking, now);
@@ -187,110 +238,83 @@ export default function Reservations({ language }: PageProps) {
               </div>
             </dl>
 
-            {isCancelling ? (
-              <>
-                <Alert variant="warning">{text.cancellationHint}</Alert>
-                <div className="admin-form-actions d-flex flex-wrap gap-3">
-                  <Button variant="danger" loading={isBusy} onClick={cancelSelectedBooking} disabled={!canCancelNow}>
-                    {text.cancelReservation}
-                  </Button>
-                  <Button variant="outline-secondary" disabled={isBusy} onClick={() => setIsCancelling(false)}>
-                    {text.cancel}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <div className="admin-form-actions d-flex flex-wrap gap-3">
-                {canCancelNow && (
-                  <Button variant="outline-danger" onClick={() => setIsCancelling(true)}>{text.cancelReservation}</Button>
-                )}
-                <Button variant="outline-secondary" onClick={closeBooking}>{text.cancel}</Button>
-              </div>
-            )}
+            {isCancelling ? showCancelQuestion(canCancelNow) : showDetailButtons(canCancelNow)}
           </div>
         </Card>
       </ContentPage>
     );
   }
 
+  if (selectedBooking) return showBookingDetails(selectedBooking);
+
   const listError = bookingsRequest.error || roomsRequest.error;
   const isListLoading = bookingsRequest.isFirstLoad || roomsRequest.isFirstLoad;
 
-  return (
-    <TablePage
-      language={language}
-      activePage="reservations"
-      title={text.reservations}
-      error={listError}
-      onRetry={() => { bookingsRequest.reload(); roomsRequest.reload(); }}
-      actionError={actionError}
-      actions={
-        <>
-          {isAdmin && (
-            <Button variant="outline-secondary" onClick={() => setUrlParams({ limits: '' })}>
-              <i className="bi bi-sliders" aria-hidden="true" />
-              {text.bookingLimits}
-            </Button>
-          )}
-          <Button variant="outline-secondary" disabled={isBusy || isRangeInvalid || !bookings.length} onClick={exportCsv}>
-            <i className="bi bi-download" aria-hidden="true" />
-            {text.exportCsv}
+  function showTopButtons() {
+    return (
+      <>
+        {isAdmin && (
+          <Button variant="outline-secondary" onClick={openLimits}>
+            <i className="bi bi-sliders" aria-hidden="true" />
+            {text.bookingLimits}
           </Button>
-        </>
-      }
-      loading={isListLoading}
-      filters={
-        <>
-          <Input
-            id="reservation-start"
-            label={`${text.date} · ${text.from}`}
-            type="date"
-            value={dateRange.start}
-            onChange={(event) => {
-              const start = event.target.value;
-              const keepEnd = !dateRange.end || start <= dateRange.end;
-              changeFilter(() => setDateRange({ start, end: keepEnd ? dateRange.end : '' }));
-            }}
-          />
-          <Input
-            id="reservation-end"
-            label={`${text.date} · ${text.to}`}
-            type="date"
-            value={dateRange.end}
-            min={dateRange.start || undefined}
-            error={isRangeInvalid ? text.dateError : undefined}
-            onChange={(event) => changeFilter(() => setDateRange({ ...dateRange, end: event.target.value }))}
-          />
-          <Select
-            id="reservation-room"
-            label={text.room}
-            value={roomFilter}
-            onChange={(event) => changeFilter(() => setRoomFilter(event.target.value))}
-          >
-            <option value="">{text.all}</option>
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>{room.name}</option>
-            ))}
-          </Select>
-          <Select
-            id="reservation-status"
-            label={text.status}
-            value={statusFilter}
-            onChange={(event) => changeFilter(() => setStatusFilter(event.target.value))}
-          >
-            <option value="">{text.allStatuses}</option>
-            {(['confirmed', 'cancelled', 'completed'] as const).map((status) => (
-              <option key={status} value={status}>{text[status]}</option>
-            ))}
-          </Select>
-        </>
-      }
-      columns={[text.room, text.student, `${text.date} · ${campusTimezone}`, text.status, text.actions]}
-      isEmpty={bookings.length === 0}
-      emptyIcon="calendar-event"
-      emptyTitle={text.noResults}
-      onClearFilters={hasFilters ? clearFilters : undefined}
-      pagination={(pageNumber > 1 || (bookingsRequest.data?.total ?? 0) > 0) && (
+        )}
+        <Button variant="outline-secondary" disabled={isBusy || isRangeInvalid || !bookings.length} onClick={exportCsv}>
+          <i className="bi bi-download" aria-hidden="true" />
+          {text.exportCsv}
+        </Button>
+      </>
+    );
+  }
+
+  function showFilters() {
+    return (
+      <>
+        <Input
+          id="reservation-start"
+          label={`${text.date} · ${text.from}`}
+          type="date"
+          value={dateRange.start}
+          onChange={(event) => changeStartDate(event.target.value)}
+        />
+        <Input
+          id="reservation-end"
+          label={`${text.date} · ${text.to}`}
+          type="date"
+          value={dateRange.end}
+          min={dateRange.start || undefined}
+          error={isRangeInvalid ? text.dateError : undefined}
+          onChange={(event) => changeEndDate(event.target.value)}
+        />
+        <Select
+          id="reservation-room"
+          label={text.room}
+          value={roomFilter}
+          onChange={(event) => changeRoom(event.target.value)}
+        >
+          <option value="">{text.all}</option>
+          {rooms.map((room) => (
+            <option key={room.id} value={room.id}>{room.name}</option>
+          ))}
+        </Select>
+        <Select
+          id="reservation-status"
+          label={text.status}
+          value={statusFilter}
+          onChange={(event) => changeStatus(event.target.value)}
+        >
+          <option value="">{text.allStatuses}</option>
+          {(['confirmed', 'cancelled', 'completed'] as const).map((status) => (
+            <option key={status} value={status}>{text[status]}</option>
+          ))}
+        </Select>
+      </>
+    );
+  }
+
+  function showPagination() {
+    return (
+      (pageNumber > 1 || (bookingsRequest.data?.total ?? 0) > 0) && (
         <Pagination
           language={language}
           page={pageNumber}
@@ -299,42 +323,64 @@ export default function Reservations({ language }: PageProps) {
           disabled={bookingsRequest.loading}
           onChange={setPageNumber}
         />
-      )}
+      )
+    );
+  }
+
+  function showBookingRow(booking: ApiBooking) {
+    const status = getBookingStatus(booking, now);
+    return (
+      <TableRow key={booking.id}>
+        <TableCell label={text.room} kind="main">
+          <strong><bdi>{booking.room.name}</bdi></strong>
+        </TableCell>
+        <TableCell label={text.student}>
+          <div className="d-flex flex-column align-items-start text-break">
+            {booking.user?.name && <bdi>{booking.user.name}</bdi>}
+            <span className={booking.user?.name ? 'small text-body-secondary' : undefined}>
+              <bdi>{getStudentEmail(booking, text)}</bdi>
+            </span>
+          </div>
+        </TableCell>
+        <TableCell label={`${text.date} · ${campusTimezone}`}>
+          <When start={booking.startsAt} end={booking.endsAt} language={language} />
+        </TableCell>
+        <TableCell label={text.status}>
+          <StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>
+        </TableCell>
+        <TableCell label={text.actions} kind="actions">
+          <div className="admin-row-actions d-flex gap-2">
+            <Button variant="soft" onClick={() => openBooking(booking)}>{text.viewDetails}</Button>
+            {canCancel(booking, now) && (
+              <Button variant="outline-danger" disabled={isBusy} onClick={() => openBooking(booking, true)}>
+                {text.cancelReservation}
+              </Button>
+            )}
+          </div>
+        </TableCell>
+      </TableRow>
+    );
+  }
+
+  return (
+    <TablePage
+      language={language}
+      activePage="reservations"
+      title={text.reservations}
+      error={listError}
+      onRetry={reloadList}
+      actionError={actionError}
+      actions={showTopButtons()}
+      loading={isListLoading}
+      filters={showFilters()}
+      columns={[text.room, text.student, `${text.date} · ${campusTimezone}`, text.status, text.actions]}
+      isEmpty={bookings.length === 0}
+      emptyIcon="calendar-event"
+      emptyTitle={text.noResults}
+      onClearFilters={hasFilters ? clearFilters : undefined}
+      pagination={showPagination()}
     >
-      {bookings.map((booking) => {
-        const status = getBookingStatus(booking, now);
-        return (
-          <TableRow key={booking.id}>
-            <TableCell label={text.room} kind="main">
-              <strong><bdi>{booking.room.name}</bdi></strong>
-            </TableCell>
-            <TableCell label={text.student}>
-              <div className="d-flex flex-column align-items-start text-break">
-                {booking.user?.name && <bdi>{booking.user.name}</bdi>}
-                <span className={booking.user?.name ? 'small text-body-secondary' : undefined}>
-                  <bdi>{getStudentEmail(booking, text)}</bdi>
-                </span>
-              </div>
-            </TableCell>
-            <TableCell label={`${text.date} · ${campusTimezone}`}>
-              <When start={booking.startsAt} end={booking.endsAt} language={language} />
-            </TableCell>
-            <TableCell label={text.status}>
-              <StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>
-            </TableCell>
-            <TableCell label={text.actions} kind="actions">
-              <div className="admin-row-actions d-flex gap-2">
-                <Button variant="soft" onClick={() => openBooking(booking)}>{text.viewDetails}</Button>
-                {canCancel(booking, now) && (
-                  <Button variant="outline-danger" disabled={isBusy} onClick={() => openBooking(booking, true)}>
-                    {text.cancelReservation}
-                  </Button>
-                )}
-              </div>
-            </TableCell>
-          </TableRow>
-        );
-      })}
+      {bookings.map((booking) => showBookingRow(booking))}
     </TablePage>
   );
 }

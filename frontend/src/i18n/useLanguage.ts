@@ -9,15 +9,9 @@ function savedLanguage(): Language
   return 'en';
 }
 
-export function useLanguage(providedLanguage?: Language, onChange?: (language: Language) => void)
+export function useLanguage()
 {
-  const [localLanguage, setLocalLanguage] = useState(savedLanguage);
-
-  let language = localLanguage;
-  let setLanguage = onChange;
-
-  if (providedLanguage === undefined) setLanguage = setLocalLanguage;
-  else language = providedLanguage;
+  const [language, setLanguage] = useState(savedLanguage);
 
   useEffect(() =>
   {

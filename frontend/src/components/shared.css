@@ -169,7 +169,8 @@ body:has(dialog[open]) {
 .theme-options {
   position: absolute;
   top: calc(100% + 8px);
-  inset-inline-end: 0;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 60;
   display: flex;
   width: max-content;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Card, Input } from '../../../components';
 import { bookingPolicyPath, updateBookingLimits, type BookingLimits as Limits } from '../../../api/admin/reservations';
@@ -49,14 +49,16 @@ function LimitsForm({ language, limits }: PageProps & { limits: Limits }) {
     }
   }
 
+  function submitForm(event: FormEvent) {
+    event.preventDefault();
+    void save();
+  }
+
   return (
     <ContentPage language={language} back activePage="reservations" title={text.bookingLimits} actionError={actionError}>
       <Card>
         <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
+          onSubmit={submitForm}
         >
           <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
             <div className="admin-fields">

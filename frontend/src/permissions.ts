@@ -8,6 +8,8 @@ export function managementHome(role: ApiUser['role']) {
 
 export function canOpenManagementPage(role: ApiUser['role'], pathname: string) {
   if (role === 'ADMIN') return true;
-  const section = pathname.split('/')[2];
-  return role === 'MODERATOR' && (section === 'rooms' || section === 'reservations');
+  if (role === 'MODERATOR') {
+    return pathname.startsWith('/admin/rooms') || pathname.startsWith('/admin/reservations');
+  }
+  return false;
 }

@@ -12,7 +12,6 @@ import {
 import { Link } from 'react-router';
 import { studentText } from '../../i18n/student';
 import { bookingText } from '../../i18n/bookings';
-import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
@@ -27,7 +26,7 @@ type MyBookingsProps = StudentPageProps & {
 
 export default function MyBookings(properties: MyBookingsProps) {
   const {
-    language: providedLanguage,
+    language,
     onLanguageChange,
     reservations,
     clock,
@@ -36,7 +35,6 @@ export default function MyBookings(properties: MyBookingsProps) {
     error,
     onRetry,
   } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = bookingText[language];
   const [tab, setTab] = useState<BookingTab>('upcoming');
   const [selected, setSelected] = useState<StudentReservation | null>(null);
@@ -90,7 +88,7 @@ export default function MyBookings(properties: MyBookingsProps) {
     <StudentLayout
       activePage="bookings"
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       unreadNotifications={properties.unreadNotifications}
     >
       <section className="student-bookings" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>

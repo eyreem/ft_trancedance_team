@@ -101,6 +101,10 @@ export default function ImportExport({ language }: PageProps) {
     );
   }
 
+  function chooseAnotherFile() {
+    chooseFile(undefined);
+  }
+
   function downloadTemplate() {
     downloadCsv('bookit-room-template.csv', roomCsvColumns, [
       ['', 'New study room', 'study', 4, 'Building A', 'true', '[8,9,10,11,12,13,14,15,16,17,18,19]'],
@@ -112,72 +116,45 @@ export default function ImportExport({ language }: PageProps) {
     { icon: 'list-check', label: text.validateStep },
     { icon: 'check-lg', label: text.importResult },
   ];
-  const stepsList = (
-    <ol className="row row-cols-1 row-cols-sm-3 g-2 list-unstyled p-0 m-0" role="list">
-      {steps.map((step, index) => {
-        const isFinished = index < currentStep || isImportDone;
-        return (
-          <li
-            key={step.label}
-            className="col"
-            aria-current={index === currentStep ? 'step' : undefined}
-          >
-            <span className={`badge rounded-pill me-2 ${isFinished || index === currentStep ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis'}`}>
-              <i className={isFinished ? 'bi bi-check-lg' : `bi bi-${step.icon}`} aria-hidden="true" />
-            </span>
-            <span>{step.label}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-  const exportButtons = (
-    <>
-      <Button variant="outline-secondary" disabled={isBusy} onClick={() => exportAllRooms('csv')}>
-        <i className="bi bi-download" aria-hidden="true" />
-        {text.exportCsv}
-      </Button>
-      <Button variant="outline-secondary" disabled={isBusy} onClick={() => exportAllRooms('json')}>
-        <i className="bi bi-download" aria-hidden="true" />
-        {text.exportJson}
-      </Button>
-    </>
-  );
-
-  if (isImportDone) {
-    const successMessage = (importedCount === 1 ? text.importedOne : text.importedCount)
-      .replace('{count}', numberFormat.format(importedCount));
-
+  function showSteps() {
     return (
-      <ContentPage language={language} activePage="importExport" title={text.importComplete} actionError={actionError}>
-        {stepsList}
-        <Card>
-          <div className="bookit-empty d-flex flex-column align-items-center gap-1 py-5 px-4 text-center">
-            <span className="bookit-tile is-success">
-              <i className="bi bi-check-lg" aria-hidden="true" />
-            </span>
-            <h2>{successMessage}</h2>
-            <p className="bookit-empty-text"><bdi>{selectedFile?.name}</bdi></p>
-            <div className="admin-form-actions d-flex flex-wrap justify-content-center gap-3">
-              <Link className="btn btn-primary" to="/admin/rooms">{text.viewRooms}</Link>
-              <Button variant="outline-secondary" onClick={() => chooseFile(undefined)}>{text.importAnother}</Button>
-            </div>
-          </div>
-          <div className="admin-card-footer d-flex flex-wrap align-items-center justify-content-center gap-3 border-top">{exportButtons}</div>
-        </Card>
-      </ContentPage>
+      <ol className="row row-cols-1 row-cols-sm-3 g-2 list-unstyled p-0 m-0" role="list">
+        {steps.map((step, index) => {
+          const isFinished = index < currentStep || isImportDone;
+          return (
+            <li
+              key={step.label}
+              className="col"
+              aria-current={index === currentStep ? 'step' : undefined}
+            >
+              <span className={`badge rounded-pill me-2 ${isFinished || index === currentStep ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis'}`}>
+                <i className={isFinished ? 'bi bi-check-lg' : `bi bi-${step.icon}`} aria-hidden="true" />
+              </span>
+              <span>{step.label}</span>
+            </li>
+          );
+        })}
+      </ol>
     );
   }
 
-  return (
-    <ContentPage
-      language={language}
-      activePage="importExport"
-      title={text.importExport}
-      description={text.importDescription}
-      actionError={actionError}
-    >
-      {stepsList}
+  function showExportButtons() {
+    return (
+      <>
+        <Button variant="outline-secondary" disabled={isBusy} onClick={() => exportAllRooms('csv')}>
+          <i className="bi bi-download" aria-hidden="true" />
+          {text.exportCsv}
+        </Button>
+        <Button variant="outline-secondary" disabled={isBusy} onClick={() => exportAllRooms('json')}>
+          <i className="bi bi-download" aria-hidden="true" />
+          {text.exportJson}
+        </Button>
+      </>
+    );
+  }
+
+  function showUpload() {
+    return (
       <Card>
         <div className="admin-form d-grid gap-4">
           <FileInput
@@ -203,63 +180,111 @@ export default function ImportExport({ language }: PageProps) {
           {fileError && <Alert variant="danger" role="alert">{text[fileError]}</Alert>}
         </div>
       </Card>
+    );
+  }
 
-      {checkedRows.length > 0 && (
-        <Card flush title={text.validation}>
-          <div className="px-3 px-md-4 pb-3">
-            <Alert variant={allRowsValid ? 'success' : 'danger'} role={allRowsValid ? 'status' : 'alert'}>
-              {allRowsValid ? text.importReady : text.importBlocked}
-            </Alert>
+  function showCheckedRow(row: CheckedRoom) {
+    return (
+      <TableRow key={row.row}>
+        <TableCell label={text.row} kind="number">{row.row}</TableCell>
+        <TableCell label={text.name}>
+          <strong><bdi>{row.name || '—'}</bdi></strong>
+        </TableCell>
+        <TableCell label={text.capacity} kind="number">{row.capacity || '—'}</TableCell>
+        <TableCell label={text.type}>{row.type || '—'}</TableCell>
+        <TableCell label={text.location}>
+          <bdi>{row.location || '—'}</bdi>
+        </TableCell>
+        <TableCell label={text.validation}>
+          {row.issues.length ? (
+            <ul className="list-unstyled p-0 m-0 small text-danger" role="list">
+              {row.issues.map((issue) => <li key={issue}>{text[issue]}</li>)}
+            </ul>
+          ) : (
+            <StatusBadge tone="success">{text.valid}</StatusBadge>
+          )}
+        </TableCell>
+      </TableRow>
+    );
+  }
+
+  function showCheckResult() {
+    return (
+      <Card flush title={text.validation}>
+        <div className="px-3 px-md-4 pb-3">
+          <Alert variant={allRowsValid ? 'success' : 'danger'} role={allRowsValid ? 'status' : 'alert'}>
+            {allRowsValid ? text.importReady : text.importBlocked}
+          </Alert>
+        </div>
+        <Table
+          caption={text.validation}
+          columns={[
+            { label: text.row, className: 'is-number' },
+            { label: text.name },
+            { label: text.capacity, className: 'is-number' },
+            { label: text.type },
+            { label: text.location },
+            { label: text.validation },
+          ]}
+        >
+          {checkedRows.map((row) => showCheckedRow(row))}
+        </Table>
+        <div className="admin-card-footer">
+          <Button disabled={!allRowsValid} loading={isBusy} onClick={importValidRooms}>{text.importRooms}</Button>
+          {!allRowsValid && (
+            <Button variant="outline-secondary" onClick={downloadErrors}>
+              <i className="bi bi-download" aria-hidden="true" />
+              {text.downloadErrors}
+            </Button>
+          )}
+        </div>
+      </Card>
+    );
+  }
+
+  function showSuccess() {
+    const successMessage = (importedCount === 1 ? text.importedOne : text.importedCount)
+      .replace('{count}', numberFormat.format(importedCount));
+
+    return (
+      <ContentPage language={language} activePage="importExport" title={text.importComplete} actionError={actionError}>
+        {showSteps()}
+        <Card>
+          <div className="bookit-empty d-flex flex-column align-items-center gap-1 py-5 px-4 text-center">
+            <span className="bookit-tile is-success">
+              <i className="bi bi-check-lg" aria-hidden="true" />
+            </span>
+            <h2>{successMessage}</h2>
+            <p className="bookit-empty-text"><bdi>{selectedFile?.name}</bdi></p>
+            <div className="admin-form-actions d-flex flex-wrap justify-content-center gap-3">
+              <Link className="btn btn-primary" to="/admin/rooms">{text.viewRooms}</Link>
+              <Button variant="outline-secondary" onClick={chooseAnotherFile}>{text.importAnother}</Button>
+            </div>
           </div>
-          <Table
-            caption={text.validation}
-            columns={[
-              { label: text.row, className: 'is-number' },
-              { label: text.name },
-              { label: text.capacity, className: 'is-number' },
-              { label: text.type },
-              { label: text.location },
-              { label: text.validation },
-            ]}
-          >
-            {checkedRows.map((row) => (
-              <TableRow key={row.row}>
-                <TableCell label={text.row} kind="number">{row.row}</TableCell>
-                <TableCell label={text.name}>
-                  <strong><bdi>{row.name || '—'}</bdi></strong>
-                </TableCell>
-                <TableCell label={text.capacity} kind="number">{row.capacity || '—'}</TableCell>
-                <TableCell label={text.type}>{row.type || '—'}</TableCell>
-                <TableCell label={text.location}>
-                  <bdi>{row.location || '—'}</bdi>
-                </TableCell>
-                <TableCell label={text.validation}>
-                  {row.issues.length ? (
-                    <ul className="list-unstyled p-0 m-0 small text-danger" role="list">
-                      {row.issues.map((issue) => <li key={issue}>{text[issue]}</li>)}
-                    </ul>
-                  ) : (
-                    <StatusBadge tone="success">{text.valid}</StatusBadge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </Table>
-          <div className="admin-card-footer">
-            <Button disabled={!allRowsValid} loading={isBusy} onClick={importValidRooms}>{text.importRooms}</Button>
-            {!allRowsValid && (
-              <Button variant="outline-secondary" onClick={downloadErrors}>
-                <i className="bi bi-download" aria-hidden="true" />
-                {text.downloadErrors}
-              </Button>
-            )}
-          </div>
+          <div className="admin-card-footer d-flex flex-wrap align-items-center justify-content-center gap-3 border-top">{showExportButtons()}</div>
         </Card>
-      )}
+      </ContentPage>
+    );
+  }
+
+  if (isImportDone) return showSuccess();
+
+  return (
+    <ContentPage
+      language={language}
+      activePage="importExport"
+      title={text.importExport}
+      description={text.importDescription}
+      actionError={actionError}
+    >
+      {showSteps()}
+      {showUpload()}
+
+      {checkedRows.length > 0 && showCheckResult()}
 
       <Card
         title={text.exportRooms}
-        action={<div className="admin-form-actions d-flex flex-wrap gap-3">{exportButtons}</div>}
+        action={<div className="admin-form-actions d-flex flex-wrap gap-3">{showExportButtons()}</div>}
       />
     </ContentPage>
   );

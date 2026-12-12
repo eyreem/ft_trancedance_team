@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert, Button, Card, Checkbox, ConfirmDialog, Input, StatusBadge, TableCell, TableRow } from '../../../components';
 import { apiKeysPath, createApiKey, revokeApiKey, type ApiKey, type ApiScope } from '../../../api/admin/apiKeys';
 import { apiUrl } from '../../../api/http';
@@ -34,6 +34,19 @@ export default function ApiAccess({ language }: PageProps) {
   const [actionError, setActionError] = useState('');
 
   const canCreate = Boolean(newKeyName.trim() && newKeyScopes.length && newKeyExpiry && newKeyExpiry >= today);
+
+  function openCreateForm() {
+    setIsCreating(true);
+  }
+
+  function closeCreateForm() {
+    setIsCreating(false);
+  }
+
+  function submitForm(event: FormEvent) {
+    event.preventDefault();
+    void createKey();
+  }
 
   function toggleScope(scope: ApiScope, isChecked: boolean) {
     setNewKeyScopes(isChecked ? [...newKeyScopes, scope] : newKeyScopes.filter((value) => value !== scope));
@@ -92,7 +105,102 @@ export default function ApiAccess({ language }: PageProps) {
     setCopyResult('');
   }
 
-  if (createdSecret) {
+  function showCreateButton() {
+    return (
+      <Button disabled={isBusy || apiKeysRequest.isFirstLoad} onClick={openCreateForm}>
+        <i className="bi bi-plus-lg" aria-hidden="true" />
+        {text.createKey}
+      </Button>
+    );
+  }
+
+  function showDocumentation() {
+    return (
+      <div className="w-100">
+        <h2>{text.documentation}</h2>
+        <p>{text.authHint}</p>
+        <pre className="bg-body-tertiary p-3 rounded" dir="ltr">
+          <code>{`curl '${apiBaseUrl}/rooms' \\
+      Authorization: Bearer YOUR_API_KEY'`}</code>
+        </pre>
+        <a className="btn btn-outline-primary" href={apiUrl('api/docs') + '#/public-api'} target="_blank" rel="noreferrer">
+          {text.openSwagger}
+        </a>
+        <p className="form-text mb-0">{text.swaggerHint}</p>
+
+      </div>
+    );
+  }
+
+  function showRevokeDialog() {
+    return (
+      <ConfirmDialog
+        open={keyToRevoke !== null}
+        title={text.revokeKey}
+        onCancel={() => setKeyToRevoke(null)}
+        onConfirm={revokeKey}
+        busy={isBusy}
+        error={errorText(actionError, language)}
+        confirmLabel={text.revokeKey}
+        cancelLabel={text.cancel}
+        closeLabel={text.close}
+      >
+        <p>
+          <strong><bdi>{keyToRevoke?.name}</bdi></strong>
+        </p>
+      </ConfirmDialog>
+    );
+  }
+
+  function showKeyRow(apiKey: ApiKey) {
+    const isExpired = apiKey.expiresAt !== null && Date.parse(apiKey.expiresAt) <= now;
+    let statusLabel = text.active;
+    if (apiKey.revokedAt) statusLabel = text.revoked;
+    else if (isExpired) statusLabel = text.expired;
+    return (
+      <TableRow key={apiKey.id}>
+        <TableCell label={text.keyName} kind="main">
+          <div className="d-flex align-items-center gap-3 text-break">
+            <span className="bookit-tile">
+              <i className="bi bi-key" aria-hidden="true" />
+            </span>
+            <span className="d-grid">
+              <strong><bdi>{apiKey.name}</bdi></strong>
+            </span>
+          </div>
+        </TableCell>
+        <TableCell label={text.permissions}>
+          <ul className="d-flex flex-wrap gap-2 list-unstyled p-0 m-0" role="list">
+            {apiKey.scopes.map((scope) => (
+              <li className="badge bg-secondary-subtle text-secondary-emphasis" key={scope}>{text[scopeLabels[scope]] || scope}</li>
+            ))}
+          </ul>
+        </TableCell>
+        <TableCell label={text.expires}>
+          {apiKey.expiresAt ? formatDate(apiKey.expiresAt, language) : text.noExpiry}
+        </TableCell>
+        <TableCell label={text.lastUsed}>
+          {apiKey.lastUsedAt ? formatDate(apiKey.lastUsedAt, language) : text.never}
+        </TableCell>
+        <TableCell label={text.status}>
+          <StatusBadge tone={apiKey.revokedAt || isExpired ? 'secondary' : 'success'}>{statusLabel}</StatusBadge>
+        </TableCell>
+        <TableCell label={text.actions} kind="actions">
+          <div className="admin-row-actions d-flex gap-2">
+            <Button
+              variant="outline-danger"
+              disabled={Boolean(apiKey.revokedAt) || isBusy}
+              onClick={() => setKeyToRevoke(apiKey)}
+            >
+              {text.revokeKey}
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    );
+  }
+
+  function showSecret() {
     return (
       <ContentPage language={language} activePage="apiAccess" title={text.keyCreated}>
         <Card>
@@ -113,7 +221,7 @@ export default function ApiAccess({ language }: PageProps) {
     );
   }
 
-  if (isCreating) {
+  function showCreateForm() {
     return (
       <ContentPage
         language={language}
@@ -123,10 +231,7 @@ export default function ApiAccess({ language }: PageProps) {
       >
         <Card>
           <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void createKey();
-            }}
+            onSubmit={submitForm}
           >
             <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
               <div className="admin-fields">
@@ -165,7 +270,7 @@ export default function ApiAccess({ language }: PageProps) {
               <Alert variant="warning">{text.secretWarning}</Alert>
               <div className="admin-form-actions d-flex flex-wrap gap-3">
                 <Button type="submit" loading={isBusy} disabled={!canCreate}>{text.createKey}</Button>
-                <Button variant="outline-secondary" onClick={() => setIsCreating(false)}>{text.cancel}</Button>
+                <Button variant="outline-secondary" onClick={closeCreateForm}>{text.cancel}</Button>
               </div>
             </fieldset>
           </form>
@@ -177,6 +282,10 @@ export default function ApiAccess({ language }: PageProps) {
     );
   }
 
+  if (createdSecret) return showSecret();
+
+  if (isCreating) return showCreateForm();
+
   return (
     <TablePage
       language={language}
@@ -186,12 +295,7 @@ export default function ApiAccess({ language }: PageProps) {
       error={apiKeysRequest.error}
       onRetry={apiKeysRequest.reload}
       actionError={actionError}
-      actions={
-        <Button disabled={isBusy || apiKeysRequest.isFirstLoad} onClick={() => setIsCreating(true)}>
-          <i className="bi bi-plus-lg" aria-hidden="true" />
-          {text.createKey}
-        </Button>
-      }
+      actions={showCreateButton()}
       columns={[
         { label: text.keyName, className: 'is-main' },
         { label: text.permissions },
@@ -203,84 +307,10 @@ export default function ApiAccess({ language }: PageProps) {
       isEmpty={apiKeys.length === 0}
       emptyIcon="key"
       emptyTitle={text.noResults}
-      footer={<div className="w-100">
-        <h2>{text.documentation}</h2>
-        <p>{text.authHint}</p>
-        <pre className="bg-body-tertiary p-3 rounded" dir="ltr">
-          <code>{`curl '${apiBaseUrl}/rooms' \\
-  -H 'Authorization: Bearer YOUR_API_KEY'`}</code>
-        </pre>
-        <a className="btn btn-outline-primary" href={apiUrl('api/docs') + '#/public-api'} target="_blank" rel="noreferrer">
-          {text.openSwagger}
-        </a>
-        <p className="form-text mb-0">{text.swaggerHint}</p>
-
-      </div>}
-      dialogs={
-        <ConfirmDialog
-          open={keyToRevoke !== null}
-          title={text.revokeKey}
-          onCancel={() => setKeyToRevoke(null)}
-          onConfirm={revokeKey}
-          busy={isBusy}
-          error={errorText(actionError, language)}
-          confirmLabel={text.revokeKey}
-          cancelLabel={text.cancel}
-          closeLabel={text.close}
-        >
-          <p>
-            <strong><bdi>{keyToRevoke?.name}</bdi></strong>
-          </p>
-        </ConfirmDialog>
-      }
+      footer={showDocumentation()}
+      dialogs={showRevokeDialog()}
     >
-      {apiKeys.map((apiKey) => {
-        const isExpired = apiKey.expiresAt !== null && Date.parse(apiKey.expiresAt) <= now;
-        let statusLabel = text.active;
-        if (apiKey.revokedAt) statusLabel = text.revoked;
-        else if (isExpired) statusLabel = text.expired;
-        return (
-          <TableRow key={apiKey.id}>
-            <TableCell label={text.keyName} kind="main">
-              <div className="d-flex align-items-center gap-3 text-break">
-                <span className="bookit-tile">
-                  <i className="bi bi-key" aria-hidden="true" />
-                </span>
-                <span className="d-grid">
-                  <strong><bdi>{apiKey.name}</bdi></strong>
-                </span>
-              </div>
-            </TableCell>
-            <TableCell label={text.permissions}>
-              <ul className="d-flex flex-wrap gap-2 list-unstyled p-0 m-0" role="list">
-                {apiKey.scopes.map((scope) => (
-                  <li className="badge bg-secondary-subtle text-secondary-emphasis" key={scope}>{text[scopeLabels[scope]] || scope}</li>
-                ))}
-              </ul>
-            </TableCell>
-            <TableCell label={text.expires}>
-              {apiKey.expiresAt ? formatDate(apiKey.expiresAt, language) : text.noExpiry}
-            </TableCell>
-            <TableCell label={text.lastUsed}>
-              {apiKey.lastUsedAt ? formatDate(apiKey.lastUsedAt, language) : text.never}
-            </TableCell>
-            <TableCell label={text.status}>
-              <StatusBadge tone={apiKey.revokedAt || isExpired ? 'secondary' : 'success'}>{statusLabel}</StatusBadge>
-            </TableCell>
-            <TableCell label={text.actions} kind="actions">
-              <div className="admin-row-actions d-flex gap-2">
-                <Button
-                  variant="outline-danger"
-                  disabled={Boolean(apiKey.revokedAt) || isBusy}
-                  onClick={() => setKeyToRevoke(apiKey)}
-                >
-                  {text.revokeKey}
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        );
-      })}
+      {apiKeys.map((apiKey) => showKeyRow(apiKey))}
     </TablePage>
   );
 }

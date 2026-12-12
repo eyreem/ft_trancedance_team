@@ -552,7 +552,7 @@
 
   .home-float-slot {
     top: 66%;
-    inset-inline-start: calc(50% - 520px);
+    inset-inline-start: calc(50% - 590px);
     animation-delay: -2.5s;
   }
 
@@ -715,34 +715,6 @@
   text-decoration: underline;
 }
 
-<<<<<<< HEAD
-/* Legal pages */
-
-.legal-page {
-  padding-block: 64px 80px;
-  width: min(100% - 2 * var(--site-gutter), 720px);
-}
-
-.legal-page h1 {
-  margin: 0 0 24px;
-}
-
-.legal-page section {
-  max-width: 72ch;
-  margin-block-end: 28px;
-}
-
-.legal-page h2 {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
-}
-
-/* ------------------------------------------------------------------ */
-/* Responsive                                                          */
-/* ------------------------------------------------------------------ */
-
-=======
->>>>>>> origin
 /* The public header keeps its section links and account buttons inline only
    when the longest combination (French, signed-in student) fits. */
 @media (min-width: 1200px) {

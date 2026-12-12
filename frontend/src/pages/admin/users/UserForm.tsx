@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Alert, Avatar, Button, Card, ConfirmDialog, Input, Select, StatusBadge, statusTone } from '../../../components';
 import { deleteUser, getUser, reactivateUser, saveUser, suspendUser, type AdminUser, type UserInput } from '../../../api/admin/users';
@@ -65,6 +65,44 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
 
   const goBack = () => navigate('/admin/users');
 
+  function changeName(name: string) {
+    setFormValues({ ...formValues, name });
+  }
+
+  function changeEmail(email: string) {
+    setFormValues({ ...formValues, email });
+  }
+
+  function changeRole(role: string) {
+    setFormValues({ ...formValues, role: role as UserInput['role'] });
+  }
+
+  function changePassword(password: string) {
+    setFormValues({ ...formValues, password });
+  }
+
+  function askToSuspend() {
+    setPendingConfirmation('suspend');
+  }
+
+  function askToReactivate() {
+    setPendingConfirmation('reactivate');
+  }
+
+  function askToDelete() {
+    setPendingConfirmation('delete');
+  }
+
+  function closeDialog() {
+    setPendingConfirmation(null);
+  }
+
+  function submitForm(event: FormEvent) {
+    event.preventDefault();
+    submit();
+  }
+
+
   async function save() {
     if (isBusy || !canSave) return;
     setIsBusy(true);
@@ -106,131 +144,99 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
     }
   }
 
-  return (
-    <ContentPage
-      language={language}
-      back
-      activePage="users"
-      title={user ? text.editUser : text.createUser}
-      actionError={actionError}
-    >
-      <Card title={text.userDetails}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
-            {user && (
-              <div className="d-flex align-items-center gap-3 text-break">
-                <Avatar name={user.name} size={56} />
-                <span className="d-grid">
-                  <strong>
-                    <bdi>{user.name}</bdi>
-                  </strong>
-                  <small className="text-body-secondary">
-                    <bdi>{user.email}</bdi>
-                  </small>
-                </span>
-              </div>
-            )}
-            <div className="admin-fields">
-              <Input
-                id="user-name"
-                label={text.name}
-                required
-                maxLength={120}
-                value={formValues.name}
-                onChange={(event) => setFormValues({ ...formValues, name: event.target.value })}
-              />
-              <Input
-                id="user-email"
-                label={text.email}
-                type="email"
-                required
-                maxLength={254}
-                value={formValues.email}
-                onChange={(event) => setFormValues({ ...formValues, email: event.target.value })}
-              />
-              <div>
-                <Select
-                  disabled={isOwnAccount || isPrimaryAdmin}
-                  id="user-role"
-                  label={text.role}
-                  value={formValues.role}
-                  onChange={(event) => setFormValues({ ...formValues, role: event.target.value as UserInput['role'] })}
-                >
-                  <option value="student">{text.student}</option>
-                  {user?.role === 'admin' && <option value="admin">{text.admin}</option>}
-                  <option value="moderator" disabled={Boolean(user && user.status !== 'approved')}>
-                    {text.moderator}
-                  </option>
-                </Select>
-                {user && user.status !== 'approved' && <p className="form-text">{text.approvedRoleHint}</p>}
-              </div>
-              <div>
-                <p className="form-label">{text.status}</p>
-                <p className="admin-readonly d-flex align-items-center m-0">
-                  <StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>
-                </p>
-              </div>
-              {!user && (
-                <div className="is-full">
-                  <PasswordInput
-                    id="user-password"
-                    label={text.password}
-                    required
-                    maxLength={72}
-                    error={password && !passwordIsValid ? text.passwordHint : undefined}
-                    autoComplete="new-password"
-                    hint={text.passwordHint}
-                    showPassword={authText[language].showPassword}
-                    hidePassword={authText[language].hidePassword}
-                    value={formValues.password}
-                    onChange={(event) => setFormValues({ ...formValues, password: event.target.value })}
-                  />
-                </div>
-              )}
-            </div>
-            {roleChanged && <Alert variant="warning">{text.permissionWarning}</Alert>}
-            <div className="admin-form-actions d-flex flex-wrap gap-3">
-              <Button type="submit" loading={isBusy} disabled={!canSave}>
-                {text.save}
-              </Button>
-              <Button variant="outline-secondary" disabled={isBusy} onClick={goBack}>
-                {text.cancel}
-              </Button>
-            </div>
-          </fieldset>
-        </form>
-        {user && !isOwnAccount && !isPrimaryAdmin && (
-          <div className="d-flex flex-wrap gap-2 border-top mt-4 pt-4">
-            {user.status === 'approved' && (
-              <Button variant="outline-secondary" disabled={isBusy} onClick={() => setPendingConfirmation('suspend')}>
-                <i className="bi bi-pause-circle" aria-hidden="true" />
-                {text.suspendAccount}
-              </Button>
-            )}
-            {user.status === 'suspended' && (
-              <Button variant="outline-secondary" disabled={isBusy} onClick={() => setPendingConfirmation('reactivate')}>
-                <i className="bi bi-play-circle" aria-hidden="true" />
-                {text.reactivateAccount}
-              </Button>
-            )}
-            <Button variant="outline-danger" disabled={isBusy} onClick={() => setPendingConfirmation('delete')}>
-              <i className="bi bi-trash3" aria-hidden="true" />
-              {text.deleteUser}
-            </Button>
+  function showFields() {
+    return (
+      <div className="admin-fields">
+        <Input
+          id="user-name"
+          label={text.name}
+          required
+          maxLength={120}
+          value={formValues.name}
+          onChange={(event) => changeName(event.target.value)}
+        />
+        <Input
+          id="user-email"
+          label={text.email}
+          type="email"
+          required
+          maxLength={254}
+          value={formValues.email}
+          onChange={(event) => changeEmail(event.target.value)}
+        />
+        <div>
+          <Select
+            disabled={isOwnAccount || isPrimaryAdmin}
+            id="user-role"
+            label={text.role}
+            value={formValues.role}
+            onChange={(event) => changeRole(event.target.value)}
+          >
+            <option value="student">{text.student}</option>
+            {user?.role === 'admin' && <option value="admin">{text.admin}</option>}
+            <option value="moderator" disabled={Boolean(user && user.status !== 'approved')}>
+              {text.moderator}
+            </option>
+          </Select>
+          {user && user.status !== 'approved' && <p className="form-text">{text.approvedRoleHint}</p>}
+        </div>
+        <div>
+          <p className="form-label">{text.status}</p>
+          <p className="admin-readonly d-flex align-items-center m-0">
+            <StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>
+          </p>
+        </div>
+        {!user && (
+          <div className="is-full">
+            <PasswordInput
+              id="user-password"
+              label={text.password}
+              required
+              maxLength={72}
+              error={password && !passwordIsValid ? text.passwordHint : undefined}
+              autoComplete="new-password"
+              hint={text.passwordHint}
+              showPassword={authText[language].showPassword}
+              hidePassword={authText[language].hidePassword}
+              value={formValues.password}
+              onChange={(event) => changePassword(event.target.value)}
+            />
           </div>
         )}
-        {!user && <p className="m-0 small text-body-secondary">{text.accountHint}</p>}
-      </Card>
+      </div>
+    );
+  }
+
+  function showAccountButtons(user: AdminUser) {
+    return (
+      <div className="d-flex flex-wrap gap-2 border-top mt-4 pt-4">
+        {user.status === 'approved' && (
+          <Button variant="outline-secondary" disabled={isBusy} onClick={askToSuspend}>
+            <i className="bi bi-pause-circle" aria-hidden="true" />
+            {text.suspendAccount}
+          </Button>
+        )}
+        {user.status === 'suspended' && (
+          <Button variant="outline-secondary" disabled={isBusy} onClick={askToReactivate}>
+            <i className="bi bi-play-circle" aria-hidden="true" />
+            {text.reactivateAccount}
+          </Button>
+        )}
+        <Button variant="outline-danger" disabled={isBusy} onClick={askToDelete}>
+          <i className="bi bi-trash3" aria-hidden="true" />
+          {text.deleteUser}
+        </Button>
+      </div>
+    );
+  }
+
+  function showConfirmDialog() {
+    return (
       <ConfirmDialog
         open={pendingConfirmation !== null}
         title={confirmationTitle}
         tone={pendingConfirmation === 'delete' || pendingConfirmation === 'suspend' ? 'danger' : 'primary'}
-        onCancel={() => setPendingConfirmation(null)}
+        onCancel={closeDialog}
         onConfirm={confirmPending}
         busy={isBusy}
         error={errorText(actionError, language)}
@@ -249,6 +255,51 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
         {pendingConfirmation === 'suspend' && <p>{text.suspendHint}</p>}
         {pendingConfirmation === 'save' && <p>{text.permissionWarning}</p>}
       </ConfirmDialog>
+    );
+  }
+
+  return (
+    <ContentPage
+      language={language}
+      back
+      activePage="users"
+      title={user ? text.editUser : text.createUser}
+      actionError={actionError}
+    >
+      <Card title={text.userDetails}>
+        <form
+          onSubmit={submitForm}
+        >
+          <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
+            {user && (
+              <div className="d-flex align-items-center gap-3 text-break">
+                <Avatar name={user.name} size={56} />
+                <span className="d-grid">
+                  <strong>
+                    <bdi>{user.name}</bdi>
+                  </strong>
+                  <small className="text-body-secondary">
+                    <bdi>{user.email}</bdi>
+                  </small>
+                </span>
+              </div>
+            )}
+            {showFields()}
+            {roleChanged && <Alert variant="warning">{text.permissionWarning}</Alert>}
+            <div className="admin-form-actions d-flex flex-wrap gap-3">
+              <Button type="submit" loading={isBusy} disabled={!canSave}>
+                {text.save}
+              </Button>
+              <Button variant="outline-secondary" disabled={isBusy} onClick={goBack}>
+                {text.cancel}
+              </Button>
+            </div>
+          </fieldset>
+        </form>
+        {user && !isOwnAccount && !isPrimaryAdmin && showAccountButtons(user)}
+        {!user && <p className="m-0 small text-body-secondary">{text.accountHint}</p>}
+      </Card>
+      {showConfirmDialog()}
     </ContentPage>
   );
 }

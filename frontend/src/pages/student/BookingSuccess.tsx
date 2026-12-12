@@ -2,7 +2,6 @@ import { Link } from 'react-router';
 import { Alert, Button, Card, EmptyState, Spinner, StatusBadge } from '../../components';
 import { bookingText } from '../../i18n/bookings';
 import { studentText } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';
@@ -13,12 +12,12 @@ type BookingSuccessProps = StudentPageProps & {
 };
 
 export default function BookingSuccess({ reservation, clock, ...props }: BookingSuccessProps) {
-  const { language, setLanguage } = useLanguage(props.language, props.onLanguageChange);
+  const { language, onLanguageChange } = props;
   const text = bookingText[language];
   const student = studentText[language];
 
   return (
-    <StudentLayout activePage="bookings" language={language} onLanguageChange={setLanguage}
+    <StudentLayout activePage="bookings" language={language} onLanguageChange={onLanguageChange}
       unreadNotifications={props.unreadNotifications}>
       <section className="student-booking-success" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {props.error ? (

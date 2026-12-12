@@ -1,7 +1,6 @@
 import { Alert, BarChart, Button, Card, EmptyState, ProgressBar, Spinner, StatCard } from '../../components';
 import { engagementText } from '../../i18n/studentEngagement';
 import { locales } from '../../i18n/languages';
-import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { formatBookingDate } from './bookingHelpers';
 import type { StudentActivityData, StudentPageProps } from './studentTypes';
@@ -13,7 +12,7 @@ type MyActivityProps = StudentPageProps & {
 
 export default function MyActivity(properties: MyActivityProps) {
   const {
-    language: providedLanguage,
+    language,
     onLanguageChange,
     unreadNotifications,
     data,
@@ -22,7 +21,6 @@ export default function MyActivity(properties: MyActivityProps) {
     error,
     onRetry,
   } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
   const text = engagementText[language];
   const preferredTotal = data?.preferredRoomTypes.reduce((total, item) => total + item.count, 0) ?? 0;
   const lastIncludedDate = data && new Date(Date.parse(data.to) - 1).toISOString();
@@ -36,7 +34,7 @@ export default function MyActivity(properties: MyActivityProps) {
     <StudentLayout
       activePage="activity"
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       unreadNotifications={unreadNotifications}
     >
       <section className="student-activity" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>

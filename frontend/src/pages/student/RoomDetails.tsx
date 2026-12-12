@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { Alert, Button, Card, EmptyState, Spinner, StatusBadge } from '../../components';
 import { locales } from '../../i18n/languages';
 import { studentText, type StudentLanguage } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
 import { formatBookingDate, formatDuration, formatInterval } from './bookingHelpers';
 import StudentLayout from './StudentLayout';
 import { addDays, campusDate, campusMonday, campusTimezone, canSelectInterval, roomDuration } from './studentAvailability';
@@ -48,7 +47,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
     room, date, clock, weekly, intervals = [], onDateChange, onReview,
     loading, error, onRetry, availabilityLoading, availabilityError, reconnecting,
   } = properties;
-  const { language, setLanguage } = useLanguage(properties.language, properties.onLanguageChange);
+  const { language, onLanguageChange } = properties;
   const text = studentText[language];
   const [selected, setSelected] = useState<string>();
   const now = Date.parse(clock);
@@ -76,7 +75,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
   }
 
   return (
-    <StudentLayout activePage="rooms" language={language} onLanguageChange={setLanguage}
+    <StudentLayout activePage="rooms" language={language} onLanguageChange={onLanguageChange}
       unreadNotifications={properties.unreadNotifications}>
       <section className="student-room-details" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {loading ? <Card><Spinner label={text.detailsLoading} /></Card> : error ? (

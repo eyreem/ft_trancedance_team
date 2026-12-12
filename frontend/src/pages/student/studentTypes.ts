@@ -90,8 +90,8 @@ export type StudentActivityData = {
 };
 
 export type StudentPageProps = {
-  language?: StudentLanguage;
-  onLanguageChange?: (language: StudentLanguage) => void;
+  language: StudentLanguage;
+  onLanguageChange: (language: StudentLanguage) => void;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;

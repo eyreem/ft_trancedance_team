@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { accountError, accountStatus, SessionContext } from '../../Session';
 import { Alert, Button, Spinner } from '../../components';
 import { apiErrorText } from '../../i18n/apiErrors';
@@ -12,6 +12,7 @@ export default function RequireStudent() {
   const { user, checking, error, refresh } = useContext(SessionContext)!;
   const { language } = useLanguage();
   const text = studentText[language];
+  const { pathname } = useLocation();
   const status = accountStatus(user) ?? accountError(error);
 
   if (checking && !user) return <Spinner label={text.loading} />;
@@ -24,7 +25,10 @@ export default function RequireStudent() {
   }
   if (!user) return <Navigate to="/auth/login" replace />;
   if (user.status !== 'APPROVED') return <AccountStatus kind="forbidden" />;
-  if (roomAndBookingManagers.includes(user.role)) return <Navigate to={managementHome(user.role)} replace />;
+  if (roomAndBookingManagers.includes(user.role)) {
+    const adminPage = pathname.startsWith('/rooms') ? '/admin/rooms' : managementHome(user.role);
+    return <Navigate to={adminPage} replace />;
+  }
 
   return <>
     {checking && <Spinner label={text.loading} />}

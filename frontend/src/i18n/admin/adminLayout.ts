@@ -1,6 +1,5 @@
 const en = {
 
-  skipToContent: 'Skip to content',
   more: 'More',
   clearFilters: 'Clear filters',
   closeMenu: 'Close menu',
@@ -8,7 +7,6 @@ const en = {
   administrator: 'Admin',
   moderator: 'Moderator',
   apiAccess: 'API Access',
-  campusWorkspace: 'Campus workspace',
   footer: 'BookIt · Campus room reservations',
   imports: 'Imports',
   loadError: 'Could not load this page.',
@@ -23,7 +21,6 @@ const en = {
   page: 'Page',
   previous: 'Previous',
   showing: 'Showing {from}–{to} of {count}',
-  tools: 'Tools',
   workspace: 'Workspace',
 };
 
@@ -31,7 +28,6 @@ type AdminLayoutText = typeof en;
 
 const fr: AdminLayoutText = {
 
-  skipToContent: 'Aller au contenu',
   more: 'Plus',
   clearFilters: 'Effacer les filtres',
   closeMenu: 'Fermer le menu',
@@ -39,7 +35,6 @@ const fr: AdminLayoutText = {
   administrator: 'Admin',
   moderator: 'Modérateur',
   apiAccess: 'Accès API',
-  campusWorkspace: 'Espace du campus',
   footer: 'BookIt · Réservation de salles du campus',
   imports: 'Imports',
   loadError: 'Impossible de charger cette page.',
@@ -54,13 +49,11 @@ const fr: AdminLayoutText = {
   page: 'Page',
   previous: 'Précédent',
   showing: '{from}–{to} sur {count}',
-  tools: 'Outils',
   workspace: 'Espace de travail',
 };
 
 const ar: AdminLayoutText = {
 
-  skipToContent: 'انتقل إلى المحتوى',
   more: 'المزيد',
   clearFilters: 'مسح عوامل التصفية',
   closeMenu: 'إغلاق القائمة',
@@ -68,7 +61,6 @@ const ar: AdminLayoutText = {
   administrator: 'مسؤول',
   moderator: 'مشرف',
   apiAccess: 'الوصول إلى API',
-  campusWorkspace: 'مساحة الحرم',
   footer: 'BookIt · حجز غرف الحرم',
   imports: 'الاستيراد',
   loadError: 'تعذر تحميل هذه الصفحة.',
@@ -83,7 +75,6 @@ const ar: AdminLayoutText = {
   page: 'الصفحة',
   previous: 'السابق',
   showing: 'عرض {from}–{to} من {count}',
-  tools: 'الأدوات',
   workspace: 'مساحة العمل',
 };
 

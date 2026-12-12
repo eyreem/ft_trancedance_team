@@ -38,6 +38,10 @@ export default function Home() {
         }
       }
       setVisibleSection(current);
+      if (window.location.pathname === '/' || window.location.pathname === '/home') {
+        const address = current === 'home' ? '/' : '/home?section=' + current;
+        window.history.replaceState(window.history.state, '', address);
+      }
     }
     window.addEventListener('scroll', updateSection);
     return () => window.removeEventListener('scroll', updateSection);

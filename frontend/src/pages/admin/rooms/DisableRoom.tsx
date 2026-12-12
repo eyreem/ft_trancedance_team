@@ -44,6 +44,10 @@ export default function DisableRoom({ language }: PageProps) {
   );
   const actionName = room.active ? text.disableRoom : text.enableRoom;
 
+  function goBack() {
+    navigate('/admin/rooms');
+  }
+
   async function confirm() {
     if (isBusy || !room) return;
     setIsBusy(true);
@@ -51,12 +55,26 @@ export default function DisableRoom({ language }: PageProps) {
     try {
       if (room.active) await disableRoom(room.id);
       else await enableRoom(room.id);
-      navigate('/admin/rooms');
+      goBack();
     } catch (error) {
       setActionError(errorCode(error, text.actionError));
     } finally {
       setIsBusy(false);
     }
+  }
+
+  function showAffectedBookings() {
+    if (affectedBookings.length === 0) return <EmptyState icon="calendar-check" title={text.noAffectedBookings} />;
+    return (
+      <ul className="list-unstyled p-0 m-0" role="list">
+        {affectedBookings.map((booking) => (
+          <li key={booking.id} className="d-flex align-items-center justify-content-between gap-3 py-3 border-top">
+            <When start={booking.startsAt} end={booking.endsAt} language={language} />
+            <bdi>{booking.user?.name || booking.user?.email}</bdi>
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   return (
@@ -73,23 +91,12 @@ export default function DisableRoom({ language }: PageProps) {
       <Card title={text.affectedBookings}>
         <div className="admin-form d-grid gap-4">
           {room.active && <Alert variant="warning">{text.disableHint}</Alert>}
-          {affectedBookings.length === 0 ? (
-            <EmptyState icon="calendar-check" title={text.noAffectedBookings} />
-          ) : (
-            <ul className="list-unstyled p-0 m-0" role="list">
-              {affectedBookings.map((booking) => (
-                <li key={booking.id} className="d-flex align-items-center justify-content-between gap-3 py-3 border-top">
-                  <When start={booking.startsAt} end={booking.endsAt} language={language} />
-                  <bdi>{booking.user?.name || booking.user?.email}</bdi>
-                </li>
-              ))}
-            </ul>
-          )}
+          {showAffectedBookings()}
           <div className="admin-form-actions d-flex flex-wrap gap-3">
             <Button variant={room.active ? 'danger' : 'primary'} loading={isBusy} onClick={confirm}>
               {text.confirm} · {actionName}
             </Button>
-            <Button variant="outline-secondary" disabled={isBusy} onClick={() => navigate('/admin/rooms')}>
+            <Button variant="outline-secondary" disabled={isBusy} onClick={goBack}>
               {text.cancel}
             </Button>
           </div>

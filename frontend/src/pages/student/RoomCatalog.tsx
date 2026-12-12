@@ -17,7 +17,6 @@ import {
 } from '../../components';
 import { locales } from '../../i18n/languages';
 import { studentText } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
 import StudentLayout from './StudentLayout';
 import { SessionContext } from '../../Session';
 import type { RoomType, StudentPageProps, StudentRoom } from './studentTypes';
@@ -27,8 +26,7 @@ const pageSize = 6;
 const loadRooms = (path: string, options: RequestInit) => collectPages<ApiRoom>(path, options);
 
 export default function RoomCatalog(properties: StudentPageProps) {
-  const { language: providedLanguage, onLanguageChange } = properties;
-  const { language, setLanguage } = useLanguage(providedLanguage, onLanguageChange);
+  const { language, onLanguageChange } = properties;
   const text = studentText[language];
   const number = new Intl.NumberFormat(locales[language]);
   const [query, setQuery] = useState('');
@@ -74,7 +72,7 @@ export default function RoomCatalog(properties: StudentPageProps) {
     <StudentLayout
       activePage="rooms"
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={onLanguageChange}
       unreadNotifications={properties.unreadNotifications}
     >
       <section className="student-catalog" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>

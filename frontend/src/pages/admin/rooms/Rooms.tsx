@@ -43,7 +43,7 @@ export default function Rooms({ language }: PageProps) {
     setType('');
   }
 
-  const exportCsv = () =>
+  function exportCsv() {
     downloadCsv(
       'bookit-rooms.csv',
       roomCsvColumns,
@@ -57,8 +57,9 @@ export default function Rooms({ language }: PageProps) {
         JSON.stringify(room.availableHours),
       ]),
     );
+  }
 
-  const exportJson = () =>
+  function exportJson() {
     downloadJson(
       'bookit-rooms.json',
       filteredRooms.map((room) => ({
@@ -71,49 +72,45 @@ export default function Rooms({ language }: PageProps) {
         availableHours: room.availableHours,
       })),
     );
+  }
 
-  return (
-    <TablePage
-      language={language}
-      activePage="rooms"
-      title={text.rooms}
-      loading={roomsRequest.isFirstLoad}
-      error={roomsRequest.error}
-      onRetry={roomsRequest.reload}
-      actions={
-        <Link className="btn btn-primary" to="/admin/rooms/new">
-          <i className="bi bi-plus-lg" aria-hidden="true" />
-          {text.addRoom}
-        </Link>
-      }
-      filters={
-        <>
-          <Input
-            id="rooms-search"
-            type="search"
-            label={text.search}
-            placeholder={`${text.name} / ${text.location}`}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <Select id="rooms-status" label={text.status} value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">{text.allStatuses}</option>
-            <option value="active">{text.active}</option>
-            <option value="disabled">{text.disabled}</option>
-          </Select>
-          <Select id="rooms-type" label={text.type} value={type} onChange={(event) => setType(event.target.value)}>
-            <option value="">{text.allTypes}</option>
-            <option value="study">{text.study}</option>
-            <option value="meeting">{text.meeting}</option>
-          </Select>
-        </>
-      }
-      columns={[text.name, text.capacity, text.type, text.status, text.actions]}
-      isEmpty={filteredRooms.length === 0}
-      emptyIcon="door-closed"
-      emptyTitle={text.noResults}
-      onClearFilters={hasFilters ? clearFilters : undefined}
-      footer={canTransfer && <>
+  function showAddButton() {
+    return (
+      <Link className="btn btn-primary" to="/admin/rooms/new">
+        <i className="bi bi-plus-lg" aria-hidden="true" />
+        {text.addRoom}
+      </Link>
+    );
+  }
+
+  function showFilters() {
+    return (
+      <>
+        <Input
+          id="rooms-search"
+          type="search"
+          label={text.search}
+          placeholder={`${text.name} / ${text.location}`}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Select id="rooms-status" label={text.status} value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="">{text.allStatuses}</option>
+          <option value="active">{text.active}</option>
+          <option value="disabled">{text.disabled}</option>
+        </Select>
+        <Select id="rooms-type" label={text.type} value={type} onChange={(event) => setType(event.target.value)}>
+          <option value="">{text.allTypes}</option>
+          <option value="study">{text.study}</option>
+          <option value="meeting">{text.meeting}</option>
+        </Select>
+      </>
+    );
+  }
+
+  function showImportExport() {
+    return (
+      canTransfer && <>
         <Link className="btn btn-outline-secondary" to="/admin/importExport">
           <i className="bi bi-upload" aria-hidden="true" />
           {text.importRooms}
@@ -126,7 +123,26 @@ export default function Rooms({ language }: PageProps) {
           <i className="bi bi-download" aria-hidden="true" />
           {text.exportJson}
         </Button>
-      </>}
+      </>
+    );
+  }
+
+  return (
+    <TablePage
+      language={language}
+      activePage="rooms"
+      title={text.rooms}
+      loading={roomsRequest.isFirstLoad}
+      error={roomsRequest.error}
+      onRetry={roomsRequest.reload}
+      actions={showAddButton()}
+      filters={showFilters()}
+      columns={[text.name, text.capacity, text.type, text.status, text.actions]}
+      isEmpty={filteredRooms.length === 0}
+      emptyIcon="door-closed"
+      emptyTitle={text.noResults}
+      onClearFilters={hasFilters ? clearFilters : undefined}
+      footer={showImportExport()}
     >
       {filteredRooms.map((room) => (
         <RoomRow key={room.id} room={room} text={text} number={number} />
