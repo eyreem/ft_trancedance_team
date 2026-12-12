@@ -48,7 +48,7 @@ export class InitialAdminService {
       const passwordHash = await bcrypt.hash(password, 12);
       await transaction.user.create({
         data: {
-          name: "BookIt",
+          name: "Meryem Mahamou",
           email,
           passwordHash,
           role: "ADMIN",

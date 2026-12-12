@@ -13,6 +13,7 @@ import RequireStudent from './pages/student/RequireStudent';
 
 const AdminRoutes = lazy(() => import('./pages/admin/AdminRoutes'));
 const LegalPage = lazy(() => import('./pages/public/LegalPage'));
+const ApiDemo = lazy(() => import('./pages/public/ApiDemo'));
 const StudentWorkspace = lazy(() => import('./pages/student/StudentWorkspace'));
 
 const loadingLabel = { en: 'Loading page…', fr: 'Chargement de la page…', ar: 'جارٍ تحميل الصفحة…' };
@@ -34,6 +35,7 @@ export default function App() {
         <Route element={<Suspense fallback={loading}><Outlet /></Suspense>}>
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
           <Route path="/terms" element={<LegalPage kind="terms" />} />
+          <Route path="/api-demo" element={<ApiDemo />} />
         </Route>
         <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/register" element={<Register />} />

@@ -8,7 +8,6 @@ const en = {
   aboutRoom: 'About this room',
   active: 'Active',
   allCapacities: 'Any capacity',
-  allEquipment: 'Any equipment',
   allRoomTypes: 'All room types',
   availability: 'Availability',
   availabilityLoading: "Loading the schedule…",
@@ -21,7 +20,6 @@ const en = {
   date: 'Reservation date',
   detailsErrorTitle: 'Unable to load room details',
   detailsLoading: 'Loading room details…',
-  equipment: 'Equipment',
   errorDescription: 'We could not load the room catalog. Try again.',
   errorTitle: 'Unable to load rooms',
   filters: 'Room filters',
@@ -86,7 +84,6 @@ const fr: StudentText = {
   aboutRoom: 'À propos de cette salle',
   active: 'Active',
   allCapacities: 'Toutes les capacités',
-  allEquipment: 'Tous les équipements',
   allRoomTypes: 'Tous les types de salles',
   availability: 'Disponibilité',
   availabilityLoading: "Chargement des créneaux…",
@@ -99,7 +96,6 @@ const fr: StudentText = {
   date: 'Date de réservation',
   detailsErrorTitle: 'Chargement de la salle impossible',
   detailsLoading: 'Chargement des détails de la salle…',
-  equipment: 'Équipement',
   errorDescription: 'Impossible de charger le catalogue des salles. Réessayez.',
   errorTitle: 'Chargement des salles impossible',
   filters: 'Filtres des salles',
@@ -162,7 +158,6 @@ const ar: StudentText = {
   aboutRoom: 'حول هذه القاعة',
   active: 'متاحة',
   allCapacities: 'كل السعات',
-  allEquipment: 'كل التجهيزات',
   allRoomTypes: 'كل أنواع القاعات',
   availability: 'التوفر',
   availabilityLoading: "جارٍ تحميل جدول الفترات…",
@@ -175,7 +170,6 @@ const ar: StudentText = {
   date: 'تاريخ الحجز',
   detailsErrorTitle: 'تعذر تحميل تفاصيل القاعة',
   detailsLoading: 'جارٍ تحميل تفاصيل القاعة…',
-  equipment: 'التجهيزات',
   errorDescription: 'تعذر تحميل قائمة القاعات. حاول مرة أخرى.',
   errorTitle: 'تعذر تحميل القاعات',
   filters: 'مرشحات القاعات',
@@ -233,42 +227,3 @@ const ar: StudentText = {
 };
 
 export const studentText: Record<StudentLanguage, StudentText> = { en, fr, ar };
-
-export const equipmentText: Record<
-  StudentLanguage,
-  Record<'wifi' | 'whiteboard' | 'display' | 'quiet' | 'power' | 'conferenceScreen' | 'projector' | 'tables' | 'chairs', string>
-> = {
-  en: {
-    wifi: 'Wi-Fi',
-    whiteboard: 'Whiteboard',
-    display: 'Display',
-    quiet: 'Quiet',
-    power: 'Power',
-    conferenceScreen: 'Conference screen',
-    projector: 'Projector',
-    tables: 'Tables',
-    chairs: 'Chairs',
-  },
-  fr: {
-    wifi: 'Wi-Fi',
-    whiteboard: 'Tableau blanc',
-    display: 'Écran',
-    quiet: 'Calme',
-    power: 'Prises électriques',
-    conferenceScreen: 'Écran de conférence',
-    projector: 'Projecteur',
-    tables: 'Tables',
-    chairs: 'Chaises',
-  },
-  ar: {
-    wifi: 'واي فاي',
-    whiteboard: 'سبورة',
-    display: 'شاشة',
-    quiet: 'هادئة',
-    power: 'مقابس كهرباء',
-    conferenceScreen: 'شاشة مؤتمرات',
-    projector: 'جهاز عرض',
-    tables: 'طاولات',
-    chairs: 'كراسي',
-  },
-};

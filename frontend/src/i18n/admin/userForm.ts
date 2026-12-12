@@ -32,7 +32,6 @@ const en = {
   suspendAccount: 'Suspend account',
   suspended: 'Suspended',
   userDetails: 'Account details',
-  usersDescription: 'Find students, review access, and maintain secure accounts.',
 };
 
 type UserFormText = typeof en;
@@ -72,7 +71,6 @@ const fr: UserFormText = {
   suspendAccount: 'Suspendre le compte',
   suspended: 'Suspendu',
   userDetails: 'Détails du compte',
-  usersDescription: 'Gérez les comptes, les rôles et les accès.',
 };
 
 const ar: UserFormText = {
@@ -108,7 +106,6 @@ const ar: UserFormText = {
   suspendAccount: 'إيقاف الحساب',
   suspended: 'موقوف',
   userDetails: 'تفاصيل الحساب',
-  usersDescription: 'إدارة الحسابات والأدوار والوصول.',
 };
 
 export const userFormText = { en, fr, ar };

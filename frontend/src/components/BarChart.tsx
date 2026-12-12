@@ -10,7 +10,6 @@ type BarChartProps = {
   onSelect?: (index: number) => void;
 };
 
-/** Bars for one measure over time. Every value is written above its bar, so nothing depends on hover. */
 export default function BarChart(properties: BarChartProps) {
   const { title, badge, items, emptyMessage = '', formatValue = String, activeIndex, onSelect } = properties;
   const max = Math.max(1, ...items.map((item) => item.value));
@@ -19,7 +18,7 @@ export default function BarChart(properties: BarChartProps) {
     <figure className="bookit-chart">
       <figcaption>
         <span>{title}</span>
-        {badge && <span className="badge text-bg-secondary">{badge}</span>}
+        {badge && <span className="badge bg-secondary-subtle text-secondary-emphasis">{badge}</span>}
       </figcaption>
       {items.length === 0 ? (
         <EmptyState icon="bar-chart" title={emptyMessage} />

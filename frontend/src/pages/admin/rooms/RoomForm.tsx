@@ -1,52 +1,178 @@
-import { Button, Card, Checkbox, Input, ProgressBar, Select, StatusBadge } from '../../../components';
-import { type AdminRoom } from '../../../api/admin/rooms';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '../../../components';
+import { createRoom, removeRoomMedia, roomPath, updateRoom, uploadRoomMedia, type AdminRoom, type RoomInput } from '../../../api/admin/rooms';
 import { apiUrl } from '../../../api/http';
 import { deleteRoomText } from '../../../i18n/admin/deleteRoom';
 import { roomFormText } from '../../../i18n/admin/roomForm';
-import AdminLayout, { type PageProps } from '../AdminLayout';
-import Dropzone from '../ui/Dropzone';
+import type { Language } from '../../../i18n/languages';
+import { errorCode } from '../adminHelpers';
+import ContentPage, { type PageProps } from '../ContentPage';
+import FileInput from '../ui/FileInput';
+import { useAdminData } from '../useAdminData';
 import DeleteRoomDialog from './DeleteRoomDialog';
-import { useRoomForm, type RoomFormProps } from './useRoomForm';
-import { useRoomRecord } from './useRooms';
-
-const equipmentIcons: Record<string, string> = {
-  whiteboard: 'easel',
-  wifi: 'wifi',
-  power: 'plug',
-  screen: 'display',
-  projector: 'projector',
-};
 
 export default function RoomForm({ language }: PageProps) {
-  const { roomId, api, record } = useRoomRecord();
-  if (roomId && (api.error || !record)) {
+  const { roomId } = useParams();
+  const roomRequest = useAdminData<AdminRoom>(roomId ? roomPath(roomId) : '');
+  const room = roomRequest.data;
+
+  if (roomId && !room) {
     return (
-      <AdminLayout
+      <ContentPage
         language={language}
         back
         activePage="rooms"
         title={roomFormText[language].editRoom}
-        loading={api.loading && !api.data}
-        error={api.loading && !api.data ? undefined : api.error || '404'}
-        onRetry={api.reload}
+        loading={roomRequest.isFirstLoad}
+        error={roomRequest.error || '404'}
+        onRetry={roomRequest.reload}
       />
     );
   }
-  return <RoomFormContent key={roomId ?? 'new'} room={record} language={language} />;
+  return <RoomFormContent key={roomId ?? 'new'} room={room} language={language} />;
 }
 
-function RoomFormContent(properties: RoomFormProps) {
-  const form = useRoomForm(properties);
-  const { text, language, room } = form;
+function RoomFormContent({ language, room }: { language: Language; room?: AdminRoom }) {
+  const text = roomFormText[language];
+  const navigate = useNavigate();
+  const goBack = () => navigate('/admin/rooms');
+
+  const [name, setName] = useState(room?.name ?? '');
+  const [location, setLocation] = useState(room?.location ?? '');
+  const [capacity, setCapacity] = useState(String(room?.capacity ?? 4));
+  const [type, setType] = useState<AdminRoom['type']>(room?.type ?? 'study');
+  const [availableHours, setAvailableHours] = useState<number[]>(room?.availableHours ?? Array.from({ length: 24 }, (_, hour) => hour));
+
+  const [photo, setPhoto] = useState<File>();
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [pdf, setPdf] = useState<File>();
+  const [pdfPreview, setPdfPreview] = useState('');
+  const [savedMedia, setSavedMedia] = useState({ imageUrl: room?.imageUrl, pdfUrl: room?.pdfUrl, pdfName: room?.pdfName });
+  const [fileInputKeys, setFileInputKeys] = useState({ image: 0, pdf: 0 }); // a new key empties a FileInput
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+
+  const [savedRoomId, setSavedRoomId] = useState(room?.id); // set after the room is created, so a second Save updates it
+  const [isBusy, setIsBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [showMissingFields, setShowMissingFields] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+  useEffect(() => {
+    return () => {
+      if (pdfPreview) URL.revokeObjectURL(pdfPreview);
+    };
+  }, [pdfPreview]);
+
+  const photoUrl = photoPreview || (savedMedia.imageUrl ? apiUrl(savedMedia.imageUrl) : '');
+  const pdfUrl = pdfPreview || (savedMedia.pdfUrl ? apiUrl(savedMedia.pdfUrl) : '');
+
+  const capacityNumber = Number(capacity);
+  const isCapacityValid = Number.isSafeInteger(capacityNumber) && capacityNumber > 0 && capacityNumber <= 1000;
+  const missingFields = [
+    { id: 'room-name', label: text.name, isFilled: Boolean(name.trim()) },
+    { id: 'room-location', label: text.location, isFilled: Boolean(location.trim()) },
+    { id: 'room-capacity', label: `${text.capacity} (1–1000)`, isFilled: isCapacityValid },
+  ].filter((field) => !field.isFilled);
+  const isFieldMissing = (id: string) => showMissingFields && missingFields.some((field) => field.id === id);
+
+  function selectPhoto(file: File | undefined) {
+    setPhoto(file);
+    setPhotoPreview(file ? URL.createObjectURL(file) : '');
+  }
+
+  function selectPdf(file: File | undefined) {
+    setPdf(file);
+    setPdfPreview(file ? URL.createObjectURL(file) : '');
+  }
+
+  async function removeMedia(kind: 'image' | 'pdf') {
+    setIsBusy(true);
+    setActionError('');
+    try {
+      const hasSelection = kind === 'image' ? Boolean(photo) : Boolean(pdf);
+      const isSaved = kind === 'image' ? savedMedia.imageUrl : savedMedia.pdfUrl;
+      if (!hasSelection && savedRoomId && isSaved) await removeRoomMedia(savedRoomId, kind);
+      if (kind === 'image') {
+        selectPhoto(undefined);
+        if (!hasSelection) setSavedMedia({ ...savedMedia, imageUrl: null });
+      } else {
+        selectPdf(undefined);
+        if (!hasSelection) setSavedMedia({ ...savedMedia, pdfUrl: null, pdfName: null });
+      }
+      setFileInputKeys({ ...fileInputKeys, [kind]: fileInputKeys[kind] + 1 });
+    } catch (error) {
+      setActionError(errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  function toggleHour(hour: number) {
+    if (availableHours.includes(hour)) {
+      setAvailableHours(availableHours.filter((value) => value !== hour));
+    } else {
+      setAvailableHours([...availableHours, hour].sort((first, second) => first - second));
+    }
+  }
+
+  async function save() {
+    if (isBusy) return;
+    if (missingFields.length > 0) {
+      setShowMissingFields(true);
+      document.getElementById(missingFields[0].id)?.focus();
+      return;
+    }
+    const values: RoomInput = {
+      name: name.trim(),
+      location: location.trim(),
+      capacity: capacityNumber,
+      type,
+      active: room?.active ?? true,
+      availableHours,
+    };
+    setIsBusy(true);
+    setActionError('');
+    let isRoomSaved = false;
+    try {
+      const savedRoom = savedRoomId ? await updateRoom(savedRoomId, values) : await createRoom(values);
+      setSavedRoomId(savedRoom.id);
+      isRoomSaved = true;
+      if (photo) {
+        setIsUploading(true);
+        setUploadProgress(0);
+        await uploadRoomMedia(savedRoom.id, 'image', photo, setUploadProgress);
+        setSavedMedia((current) => ({ ...current, imageUrl: `/rooms/${savedRoom.id}/media/image` }));
+        setPhoto(undefined);
+      }
+      if (pdf) {
+        setIsUploading(true);
+        setUploadProgress(0);
+        await uploadRoomMedia(savedRoom.id, 'pdf', pdf, setUploadProgress);
+        setPdf(undefined);
+      }
+      goBack();
+    } catch (error) {
+      setActionError(isRoomSaved ? text.photoUploadError : errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+      setIsUploading(false);
+    }
+  }
 
   return (
-    <AdminLayout
+    <ContentPage
       language={language}
       back
       activePage="rooms"
       title={room ? `${text.editRoom}: ${room.name}` : text.addRoom}
-      description={text.roomsDescription}
-      actionError={form.actionError}
+      actionError={actionError}
     >
       <Card
         title={text.roomInformation}
@@ -64,12 +190,12 @@ function RoomFormContent(properties: RoomFormProps) {
             <div className="d-flex flex-wrap gap-2">
               <Button
                 variant={room.active ? 'outline-danger' : 'outline-secondary'}
-                disabled={form.busy}
-                onClick={() => form.navigate(`/admin/rooms/${room.id}/disable`)}
+                disabled={isBusy}
+                onClick={() => navigate(`/admin/rooms/${room.id}/disable`)}
               >
                 {room.active ? text.disableRoom : text.enableRoom}
               </Button>
-              <Button variant="outline-danger" disabled={form.busy} onClick={() => form.setDeleting(true)}>
+              <Button variant="outline-danger" disabled={isBusy} onClick={() => setIsDeleteDialogOpen(true)}>
                 <i className="bi bi-trash3" aria-hidden="true" />
                 {deleteRoomText[language].deleteRoom}
               </Button>
@@ -80,99 +206,102 @@ function RoomFormContent(properties: RoomFormProps) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            void form.save();
+            void save();
           }}
         >
-          <fieldset disabled={form.busy} className="admin-form">
-            <div className="admin-photo">
-              <img src={form.image} alt={text.photo} />
-              <Dropzone
-                key={form.mediaKey.image}
-                id="room-photo"
-                label={text.photo}
-                accept=".png,.jpg,.jpeg"
-                maxSizeMB={10}
-                disabled={form.busy}
-                onFileChange={form.selectPhoto}
-                helpText={text.photoHint}
-                errorMessages={{
-                  type: text.photoType,
-                  size: text.fileTooLarge,
-                }}
-              />
-              {(form.photo || form.media.imageUrl) && (
-                <Button variant="outline-danger" onClick={() => form.removeMedia('image')}>
-                  {text.deletePhoto}
-                </Button>
-              )}
-            </div>
-            <section className="border rounded p-3">
-              <Dropzone
-                key={form.mediaKey.pdf}
-                id="room-pdf"
-                label={text.instructions}
-                accept=".pdf"
-                maxSizeMB={10}
-                disabled={form.busy}
-                onFileChange={form.selectPdf}
-                helpText={text.pdfHint}
-                errorMessages={{ type: text.pdfType, size: text.fileTooLarge }}
-              />
-              {(form.pdfPreview || form.media.pdfUrl) && (
-                <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-                  <a
-                    className="btn btn-outline-secondary"
-                    href={form.pdfPreview || apiUrl(form.media.pdfUrl!)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {text.preview}: <bdi>{form.pdf?.name || form.media.pdfName}</bdi>
-                  </a>
-                  <Button variant="outline-danger" onClick={() => form.removeMedia('pdf')}>
-                    {text.deletePdf}
-                  </Button>
+          <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
+            <div className="row row-cols-1 row-cols-lg-2 g-3">
+              <section className="col">
+                <div className="border rounded p-3 h-100">
+                  <FileInput
+                    key={fileInputKeys.image}
+                    id="room-photo"
+                    label={text.photo}
+                    accept=".png,.jpg,.jpeg"
+                    maxSizeMB={10}
+                    disabled={isBusy}
+                    onFileChange={selectPhoto}
+                    helpText={text.photoHint}
+                    errorMessages={{ type: text.photoType, size: text.fileTooLarge }}
+                  />
+                  {photoUrl && (
+                    <div className="d-flex flex-wrap gap-2 mt-3">
+                      <a className="btn btn-outline-secondary" href={photoUrl} target="_blank" rel="noopener noreferrer">
+                        {text.preview}
+                      </a>
+                      <Button variant="outline-danger" onClick={() => removeMedia('image')}>
+                        {text.deletePhoto}
+                      </Button>
+                    </div>
+                  )}
                 </div>
-              )}
-            </section>
+              </section>
+              <section className="col">
+                <div className="border rounded p-3 h-100">
+                  <FileInput
+                    key={fileInputKeys.pdf}
+                    id="room-pdf"
+                    label={text.instructions}
+                    accept=".pdf"
+                    maxSizeMB={10}
+                    disabled={isBusy}
+                    onFileChange={selectPdf}
+                    helpText={text.pdfHint}
+                    errorMessages={{ type: text.pdfType, size: text.fileTooLarge }}
+                  />
+                  {!pdf && savedMedia.pdfName && <p className="form-text text-break mb-0">{savedMedia.pdfName}</p>}
+                  {pdfUrl && (
+                    <div className="d-flex flex-wrap gap-2 mt-3">
+                      <a className="btn btn-outline-secondary" href={pdfUrl} target="_blank" rel="noopener noreferrer">
+                        {text.preview}
+                      </a>
+                      <Button variant="outline-danger" onClick={() => removeMedia('pdf')}>
+                        {text.deletePdf}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
             <div className="admin-fields">
               <Input
                 id="room-name"
-                invalid={form.isMissing('room-name')}
+                invalid={isFieldMissing('room-name')}
                 label={text.name}
                 required
                 maxLength={120}
-                value={form.name}
-                onChange={(event) => form.setName(event.target.value)}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
               />
               <Select
                 id="room-type"
                 label={text.type}
-                value={form.type}
-                onChange={(event) => form.setType(event.target.value as AdminRoom['type'])}
+                value={type}
+                onChange={(event) => setType(event.target.value as AdminRoom['type'])}
               >
                 <option value="study">{text.study}</option>
                 <option value="meeting">{text.meeting}</option>
               </Select>
               <Input
                 id="room-location"
-                invalid={form.isMissing('room-location')}
+                invalid={isFieldMissing('room-location')}
                 label={text.location}
                 required
                 maxLength={200}
-                value={form.location}
-                onChange={(event) => form.setLocation(event.target.value)}
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
               />
               <Input
                 id="room-capacity"
-                invalid={form.isMissing('room-capacity')}
+                invalid={isFieldMissing('room-capacity')}
                 label={text.capacity}
                 type="number"
                 min={1}
                 max={1000}
                 step={1}
                 required
-                value={form.capacity}
-                onChange={(event) => form.setCapacity(event.target.value)}
+                value={capacity}
+                onChange={(event) => setCapacity(event.target.value)}
               />
             </div>
             <fieldset className="border rounded p-3">
@@ -181,10 +310,10 @@ function RoomFormContent(properties: RoomFormProps) {
                 {Array.from({ length: 24 }, (_, hour) => (
                   <div className="col" key={hour}>
                     <Button
-                      variant={form.availableHours.includes(hour) ? 'primary' : 'outline-secondary'}
+                      variant={availableHours.includes(hour) ? 'primary' : 'outline-secondary'}
                       className="w-100 px-1 rounded-2"
-                      aria-pressed={form.availableHours.includes(hour)}
-                      onClick={() => form.toggleHour(hour)}
+                      aria-pressed={availableHours.includes(hour)}
+                      onClick={() => toggleHour(hour)}
                     >
                       <bdi dir="ltr" className="small text-nowrap">
                         {String(hour).padStart(2, '0')}:00–{String((hour + 1) % 24).padStart(2, '0')}:00
@@ -196,57 +325,17 @@ function RoomFormContent(properties: RoomFormProps) {
               <p className="form-text mt-3 mb-0">{text.hoursHint}</p>
               <p className="form-text mb-0">{text.slotHint}</p>
             </fieldset>
-            <fieldset className="admin-equipment">
-              <legend>{text.equipment}</legend>
-              <div className="admin-chips">
-                {form.options.map((item, index) => (
-                  <Checkbox
-                    key={item}
-                    id={`equipment-${index}`}
-                    label={
-                      <>
-                        <i className={`bi bi-${equipmentIcons[item] ?? 'plus-square'}`} aria-hidden="true" />
-                        {form.equipmentLabels[item] || item}
-                      </>
-                    }
-                    checked={form.equipment.includes(item)}
-                    onChange={(event) => form.toggleEquipment(item, event.target.checked)}
-                  />
-                ))}
-              </div>
-              <div className="admin-add">
-                <Input
-                  id="extra-equipment"
-                  label={text.extraEquipment}
-                  value={form.newEquipment}
-                  maxLength={50}
-                  onChange={(event) => form.setNewEquipment(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' || !form.newEquipment.trim() || form.equipment.length >= 20) return;
-                    event.preventDefault();
-                    form.addEquipment();
-                  }}
-                />
-                <Button
-                  variant="outline-secondary"
-                  disabled={!form.newEquipment.trim() || form.equipment.length >= 20}
-                  onClick={form.addEquipment}
-                >
-                  {text.addEquipment}
-                </Button>
-              </div>
-            </fieldset>
-            {form.showMissing && form.missing.length > 0 && (
+            {showMissingFields && missingFields.length > 0 && (
               <p className="bookit-field-error" role="alert">
-                {text.missingFields} {form.missing.map((field) => field.label).join(language === 'ar' ? '، ' : ', ')}
+                {text.missingFields} {missingFields.map((field) => field.label).join(language === 'ar' ? '، ' : ', ')}
               </p>
             )}
-            {form.uploading && <ProgressBar label={text.uploading} value={form.progress} />}
-            <div className="admin-form-actions">
-              <Button type="submit" loading={form.busy}>
+            {isUploading && <ProgressBar label={text.uploading} value={uploadProgress} />}
+            <div className="admin-form-actions d-flex flex-wrap gap-3">
+              <Button type="submit" loading={isBusy}>
                 {text.save}
               </Button>
-              <Button variant="outline-secondary" disabled={form.busy} onClick={form.onBack}>
+              <Button variant="outline-secondary" disabled={isBusy} onClick={goBack}>
                 {text.cancel}
               </Button>
             </div>
@@ -257,11 +346,11 @@ function RoomFormContent(properties: RoomFormProps) {
         <DeleteRoomDialog
           language={language}
           room={room}
-          open={form.deleting}
-          onClose={() => form.setDeleting(false)}
-          onDeleted={form.onBack}
+          open={isDeleteDialogOpen}
+          onClose={() => setIsDeleteDialogOpen(false)}
+          onDeleted={goBack}
         />
       )}
-    </AdminLayout>
+    </ContentPage>
   );
 }

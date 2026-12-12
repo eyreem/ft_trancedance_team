@@ -1,7 +1,5 @@
 import { Transform, Type } from "class-transformer";
 import {
-  ArrayMaxSize,
-  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -65,19 +63,6 @@ export class RoomQueryDto extends PageQueryDto {
   @IsString()
   @MaxLength(200)
   location?: string;
-
-  @ApiPropertyOptional({
-    description: "Comma-separated equipment names; all must match",
-  })
-  @ValidateIf((_, v) => v !== undefined)
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.split(",").map((s) => s.trim()) : value,
-  )
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  @MaxLength(50, { each: true })
-  equipment?: string[];
 
   @ApiPropertyOptional({ description: "Admin-only filter" })
   @ValidateIf((_, v) => v !== undefined)

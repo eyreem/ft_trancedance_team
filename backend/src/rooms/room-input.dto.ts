@@ -64,16 +64,6 @@ export class CreateRoomDto {
   @Min(0, { each: true })
   @Max(23, { each: true })
   availableHours?: number[];
-
-  @ApiPropertyOptional({ type: [String], example: ["wifi", "whiteboard"] })
-  @ValidateIf((_, value) => value !== undefined)
-  @IsArray()
-  @ArrayMaxSize(20)
-  @ArrayUnique()
-  @IsString({ each: true })
-  @MinLength(1, { each: true })
-  @MaxLength(50, { each: true })
-  equipment?: string[];
 }
 
 export class UpdateRoomDto extends PartialType(CreateRoomDto, {
@@ -111,17 +101,4 @@ export class ReplaceRoomDto extends PickType(CreateRoomDto, [
   @IsDefined()
   @IsBoolean()
   active!: boolean;
-
-  @ApiProperty({
-    type: [String],
-    description: "Required; provide the complete equipment list.",
-  })
-  @IsDefined()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @ArrayUnique()
-  @IsString({ each: true })
-  @MinLength(1, { each: true })
-  @MaxLength(50, { each: true })
-  equipment!: string[];
 }

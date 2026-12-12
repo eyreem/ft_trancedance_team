@@ -9,7 +9,6 @@ import { NotificationsService } from "../notifications/notifications.service.js"
 import { PrismaService } from "../prisma.service.js";
 import { AppException } from "../common/errors/app.exception.js";
 import { ErrorCode } from "../common/errors/error-codes.js";
-import { normalizeEquipment } from "./room-equipment.js";
 import type { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
 import type { RoomQueryDto } from "./room-query.dto.js";
 
@@ -80,7 +79,6 @@ export class RoomsService {
     dto: CreateRoomDto,
     id?: string,
   ): Promise<RoomMutation> {
-    const equipment = normalizeEquipment(dto.equipment ?? []);
     let active = dto.active ?? true;
     if (
       dto.type === "study" &&
@@ -97,7 +95,6 @@ export class RoomsService {
         location: dto.location,
         active,
         availableHours: dto.availableHours,
-        equipment,
       },
     });
     const recipients = await this.notifications.notifyStaff(tx, {
@@ -130,7 +127,6 @@ export class RoomsService {
         );
       active = false;
     }
-    const equipment = normalizeEquipment(dto.equipment ?? before.equipment);
     const now = this.clock.now();
     const availableHours = dto.availableHours;
     if (active && availableHours !== undefined) {
@@ -200,7 +196,6 @@ export class RoomsService {
         location: dto.location,
         active,
         availableHours: dto.availableHours,
-        equipment,
       },
     });
     const action = before.active && !active ? "disabled" : "updated";
@@ -351,9 +346,6 @@ export class RoomsService {
       location: query.location
         ? { contains: query.location, mode: "insensitive" }
         : undefined,
-      equipment: query.equipment
-        ? { hasEvery: normalizeEquipment(query.equipment) }
-        : undefined,
       OR: query.q
         ? [
             { name: { contains: query.q, mode: "insensitive" } },
@@ -399,7 +391,6 @@ export class RoomsService {
       type: room.type,
       location: room.location,
       capacity: room.capacity,
-      equipment: room.equipment,
       availableHours: room.availableHours,
       active: room.active,
       available: room.active,

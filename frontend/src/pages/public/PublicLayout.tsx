@@ -13,7 +13,7 @@ import ThemeSwitcher from '../../components/ThemeSwitcher';
 type PublicLayoutProps = {
   language: PublicLanguage;
   onLanguageChange?: (language: PublicLanguage) => void;
-  activePage: 'home' | 'privacy' | 'terms';
+  activePage: 'home' | 'privacy' | 'terms' | 'apiDemo';
   homeSection?: 'home' | 'how-it-works' | 'spaces';
   children: ReactNode;
 };
@@ -76,9 +76,9 @@ export default function PublicLayout(properties: PublicLayoutProps) {
     ));
   }
 
-  function accountActions(size: 'site-btn-header' | 'site-btn-block') {
-    const primary = `btn btn-primary site-btn ${size}`;
-    const secondary = `btn site-btn site-btn-secondary ${size}`;
+  function accountActions(size: '' | 'w-100') {
+    const primary = `btn btn-primary text-nowrap ${size}`;
+    const secondary = `btn btn-outline-secondary text-nowrap ${size}`;
     let actions: ReactNode;
 
     if (session.checking) {
@@ -87,7 +87,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
       actions = <Link className={secondary} to={'/account/' + status} onClick={closeMenu}>{auth.accountAccess}</Link>;
     } else if (session.error) {
       actions = (
-        <Button variant="outline-secondary" className={`site-btn site-btn-secondary ${size}`} onClick={session.refresh}>
+        <Button variant="outline-secondary" className={`text-nowrap ${size}`} onClick={session.refresh}>
           {student.retrySession}
         </Button>
       );
@@ -115,7 +115,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
         {user && !session.checking && (
           <Button
             variant="outline-secondary"
-            className={`site-btn site-btn-secondary ${size}`}
+            className={`text-nowrap ${size}`}
             loading={signingOut}
             onClick={() => void signOut()}
           >
@@ -139,7 +139,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
           <>
             <ThemeSwitcher language={language} />
             <LanguageSwitcher language={language} onChange={onLanguageChange} />
-            <div className="site-header-account">{accountActions('site-btn-header')}</div>
+            <div className="site-header-account">{accountActions('')}</div>
           </>
         }
         menu={{
@@ -151,7 +151,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
           drawer: (
             <>
               <nav className="site-drawer-nav" aria-label={text.homeNavigation}>{sectionLinks('site-drawer-link')}</nav>
-              <div className="site-drawer-actions">{accountActions('site-btn-block')}</div>
+              <div className="site-drawer-actions">{accountActions('w-100')}</div>
             </>
           ),
         }}
@@ -164,7 +164,7 @@ export default function PublicLayout(properties: PublicLayoutProps) {
         )}
         {children}
       </main>
-      <SiteFooter language={language} current={activePage === 'home' ? undefined : activePage} />
+      <SiteFooter language={language} current={activePage === 'privacy' || activePage === 'terms' ? activePage : undefined} />
     </div>
   );
 }

@@ -1,16 +1,27 @@
-// To add a theme: add its name here, then add :root[data-theme='name'] in index.css.
-export const themes = ['blue', 'brown', 'green', 'coral', 'dark'] as const;
+export type Theme = 'blue' | 'brown' | 'green' | 'coral' | 'dark';
 
-export type Theme = (typeof themes)[number];
+export const themes: Theme[] = ['blue', 'brown', 'green', 'coral', 'dark'];
 
-export function savedTheme(): Theme {
+export function savedTheme(): Theme
+{
   const value = localStorage.getItem('bookit-theme');
-  return themes.find((theme) => theme === value) ?? 'blue';
+
+  for (let i = 0; i < themes.length; i++)
+  {
+    if (themes[i] === value)
+      return themes[i];
+  }
+  return 'blue';
 }
 
-export function applyTheme(theme: Theme) {
+export function applyTheme(theme: Theme): void
+{
   document.documentElement.dataset.theme = theme;
-  // Bootstrap needs this to draw its own icons (select arrows, close buttons) in dark mode.
-  document.documentElement.dataset.bsTheme = theme === 'dark' ? 'dark' : 'light';
+
+  if (theme === 'dark')
+    document.documentElement.dataset.bsTheme = 'dark';
+  else
+    document.documentElement.dataset.bsTheme = 'light';
+
   localStorage.setItem('bookit-theme', theme);
 }

@@ -26,6 +26,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
     }
 
+    // Chrome prints every 4xx response as a console error. Our web app asks for
+    // 200 instead and reads the real status from a header. Other clients
+    // (public API, Swagger, scripts) still get the normal HTTP status.
+    const fromWebApp = res.req.get("x-bookit-client") === "web";
+    if (fromWebApp && body.statusCode < 500) {
+      res.setHeader("X-BookIt-Status", body.statusCode);
+      res.status(200).json(body);
+      return;
+    }
+
     res.status(body.statusCode).json(body);
   }
 

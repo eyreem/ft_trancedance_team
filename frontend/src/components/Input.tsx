@@ -5,7 +5,6 @@ type InputProps = ComponentPropsWithoutRef<'input'> & {
   label: string;
   error?: string;
   hint?: string;
-  /** Marks the field invalid without an inline message, e.g. when a form-level alert explains why. */
   invalid?: boolean;
 };
 

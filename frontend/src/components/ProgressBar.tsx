@@ -12,11 +12,13 @@ export default function ProgressBar(properties: ProgressBarProps)
 
   return (
     <div>
-      <div className="bookit-progress-heading">
-        <label htmlFor={id}><bdi>{label}</bdi></label>
+      <div className="bookit-progress-heading d-flex align-items-baseline justify-content-between gap-3 mb-2">
+        <span id={id}><bdi>{label}</bdi></span>
         {showValue && <strong>{text ?? `${Math.round(progress)}%`}</strong>}
       </div>
-      <progress id={id} className="bookit-progress" max={100} value={progress} />
+      <div className="progress" role="progressbar" aria-labelledby={id} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+        <div className="progress-bar" style={{ width: `${progress}%` }} />
+      </div>
     </div>
   );
 }

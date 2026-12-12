@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** The colour of every status shown in the admin pages, in one place. */
 export const statusTone = {
   pending: 'warning',
   approved: 'success',
@@ -17,5 +16,5 @@ type StatusBadgeProps = {
 };
 
 export default function StatusBadge({ tone, children }: StatusBadgeProps) {
-  return <span className={`badge bookit-status text-bg-${tone}`}>{children}</span>;
+  return <span className={`badge bookit-status rounded-pill d-inline-flex align-items-center gap-2 bg-${tone}-subtle text-${tone}-emphasis`}>{children}</span>;
 }

@@ -4,24 +4,11 @@ import { campusDate, campusTimezone, campusMonday, addDays } from './studentAvai
 import { apiUrl } from '../../api/http';
 import studyImage from '../../assets/rooms/study-room.jpg';
 import meetingImage from '../../assets/rooms/meeting-room.jpg';
+import studentGuide from '../../assets/rooms/student-guide.pdf';
 import type { StudentActivityData, StudentActivityEvent, StudentReservation, StudentRoom, WeeklyAvailability, BookingAvailabilityReason } from './studentTypes';
 
 function sameText(value: string) {
   return { en: value, fr: value, ar: value };
-}
-
-const equipmentAliases: Record<string, string> = {
-  'wi-fi': 'wifi',
-  'power sockets': 'power',
-  screen: 'display',
-  'conference screen': 'conferenceScreen',
-  conferencescreen: 'conferenceScreen',
-};
-
-function equipmentKey(value: string) {
-  const key = value.trim().toLowerCase();
-  if (Object.hasOwn(equipmentAliases, key)) return equipmentAliases[key];
-  return ['wifi', 'whiteboard', 'display', 'quiet', 'power', 'projector', 'tables', 'chairs'].includes(key) ? key : value;
 }
 
 export function toStudentRoom(room: ApiRoom): StudentRoom {
@@ -29,9 +16,9 @@ export function toStudentRoom(room: ApiRoom): StudentRoom {
     ...room,
     name: sameText(room.name),
     location: sameText(room.location),
-    equipment: Array.from(new Set(room.equipment.map(equipmentKey))),
     image: room.imageUrl ? apiUrl(room.imageUrl) : room.type === 'study' ? studyImage : meetingImage,
-    pdfUrl: room.pdfUrl ? apiUrl(room.pdfUrl) : null,
+    pdfUrl: room.pdfUrl ? apiUrl(room.pdfUrl) : studentGuide,
+    pdfName: room.pdfUrl ? room.pdfName : 'student-guide.pdf',
   };
 }
 

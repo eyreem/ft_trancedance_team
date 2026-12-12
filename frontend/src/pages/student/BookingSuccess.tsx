@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
+import { Alert, Button, Card, EmptyState, Spinner, StatusBadge } from '../../components';
 import { bookingText } from '../../i18n/bookings';
 import { studentText } from '../../i18n/student';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -31,9 +31,9 @@ export default function BookingSuccess({ reservation, clock, ...props }: Booking
         ) : (
           <Card className="student-success-card">
             <h1>{reservation.room.name[language]}</h1>
-            <p><span className={`badge text-bg-${reservation.status === 'cancelled' ? 'secondary' : 'success'}`}>
+            <p><StatusBadge tone={reservation.status === 'cancelled' ? 'secondary' : 'success'}>
               {text[reservation.status]}
-            </span></p>
+            </StatusBadge></p>
             <p>{reservation.room.location[language]} · {reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom}</p>
             <p><bdi>{formatInterval(reservation, language, true)}</bdi> · {bookingDuration(reservation, language)}</p>
             <p>{text.timezoneSession}</p>

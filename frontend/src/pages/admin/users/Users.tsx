@@ -1,189 +1,221 @@
-import { Alert, Avatar, Button, Card, Checkbox, ConfirmDialog, EmptyState, Input, Select, StatusBadge, statusTone, Table } from '../../../components';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { adminLayoutText } from '../../../i18n/admin/adminLayout';
-import { apiErrorMessage } from '../../../i18n/apiErrors';
-import { formatDate } from '../adminHelpers';
-import AdminLayout, { type PageProps } from '../AdminLayout';
+import { Avatar, Button, Checkbox, ConfirmDialog, Input, Select, StatusBadge, statusTone, TableCell, TableRow } from '../../../components';
+import { approveUser, rejectUser, toAdminUser, usersPath, type AdminUser, type ApiUser } from '../../../api/admin/users';
+import { usersText } from '../../../i18n/admin/users';
+import { errorCode, errorText, formatDate } from '../adminHelpers';
+import type { PageProps } from '../ContentPage';
+import TablePage from '../TablePage';
 import Pagination from '../ui/Pagination';
-import { useUsers } from './useUsers';
+import { useAdminData } from '../useAdminData';
 
+const usersPerPage = 10;
 
 export default function Users({ language }: PageProps) {
-  const page = useUsers(language);
-  const { text } = page;
+  const text = usersText[language];
+
+  const usersRequest = useAdminData<{ users: ApiUser[] }>(usersPath);
+  const allUsers = usersRequest.data?.users.map(toAdminUser) ?? [];
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pendingReview, setPendingReview] = useState<{ user: AdminUser; action: 'approve' | 'reject' } | null>(null);
+  const [eligibilityChecked, setEligibilityChecked] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  const searchWords = search.trim().toLocaleLowerCase(language);
+  const matchingUsers = allUsers.filter((user) => {
+    const matchesSearch = `${user.name} ${user.email}`.toLocaleLowerCase(language).includes(searchWords);
+    const matchesStatus = statusFilter === '' || user.status === statusFilter;
+    const matchesRole = roleFilter === '' || user.role === roleFilter;
+    return matchesSearch && matchesStatus && matchesRole;
+  });
+  const lastPage = Math.max(1, Math.ceil(matchingUsers.length / usersPerPage));
+  const currentPage = Math.min(pageNumber, lastPage);
+  const visibleUsers = matchingUsers.slice((currentPage - 1) * usersPerPage, currentPage * usersPerPage);
+  const hasFilters = Boolean(search || statusFilter || roleFilter);
+  const isLocked = isBusy || usersRequest.loading;
+  const isApproving = pendingReview?.action === 'approve';
+
+  function changeFilter(change: () => void) {
+    change();
+    setPageNumber(1);
+  }
+
+  function clearFilters() {
+    changeFilter(() => {
+      setSearch('');
+      setStatusFilter('');
+      setRoleFilter('');
+    });
+  }
+
+  function askToReview(user: AdminUser, action: 'approve' | 'reject') {
+    setPendingReview({ user, action });
+    setEligibilityChecked(false);
+    setActionError('');
+  }
+
+  async function confirmReview() {
+    if (isLocked || !pendingReview) return;
+    if (isApproving && !eligibilityChecked) return;
+    setIsBusy(true);
+    setActionError('');
+    try {
+      if (isApproving) await approveUser(pendingReview.user.id);
+      else await rejectUser(pendingReview.user.id);
+      setPendingReview(null);
+      usersRequest.reload();
+    } catch (error) {
+      setActionError(errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
+  }
 
   return (
-    <AdminLayout
+    <TablePage
       language={language}
       activePage="users"
       title={text.users}
-      description={text.usersDescription}
-      loading={page.api.loading && !page.api.data}
-      error={page.api.error}
-      onRetry={page.api.reload}
+      loading={usersRequest.isFirstLoad}
+      error={usersRequest.error}
+      onRetry={usersRequest.reload}
       actions={
         <Link className="btn btn-primary" to="/admin/users/new">
           <i className="bi bi-plus-lg" aria-hidden="true" />
           {text.createUser}
         </Link>
       }
-    >
-      <Card flush>
-        <div className="admin-filters">
-          <div className="admin-search is-wide">
-            <Input
-              id="users-search"
-              type="search"
-              label={text.search}
-              placeholder={text.searchHint}
-              value={page.query}
-              onChange={(event) => {
-                page.setQuery(event.target.value);
-                page.setPage(1);
-              }}
-            />
-          </div>
+      filters={
+        <>
+          <Input
+            id="users-search"
+            type="search"
+            label={text.search}
+            placeholder={text.searchHint}
+            value={search}
+            onChange={(event) => changeFilter(() => setSearch(event.target.value))}
+          />
           <Select
             id="users-status"
             label={text.status}
-            value={page.status}
-            onChange={(event) => {
-              page.setSearchParams(event.target.value ? { status: event.target.value } : {});
-              page.setPage(1);
-            }}
+            value={statusFilter}
+            onChange={(event) => changeFilter(() => setStatusFilter(event.target.value))}
           >
             <option value="">{text.allStatuses}</option>
-            {(['pending', 'approved', 'rejected', 'suspended'] as const).map((value) => (
-              <option key={value} value={value}>
-                {text[value]}
-              </option>
+            {(['pending', 'approved', 'rejected', 'suspended'] as const).map((status) => (
+              <option key={status} value={status}>{text[status]}</option>
             ))}
           </Select>
           <Select
             id="users-role"
             label={text.role}
-            value={page.role}
-            onChange={(event) => {
-              page.setRole(event.target.value);
-              page.setPage(1);
-            }}
+            value={roleFilter}
+            onChange={(event) => changeFilter(() => setRoleFilter(event.target.value))}
           >
             <option value="">{text.allRoles}</option>
             <option value="student">{text.student}</option>
             <option value="admin">{text.admin}</option>
             <option value="moderator">{text.moderator}</option>
           </Select>
-        </div>
-        {page.rows.length === 0 ? (
-          <EmptyState
-            icon="people"
-            title={text.noResults}
-            action={
-              page.hasFilters && (
-                <Button variant="outline-secondary" onClick={page.clearFilters}>
-                  {adminLayoutText[language].clearFilters}
+        </>
+      }
+      columns={[text.name, text.role, text.status, text.submitted, text.actions]}
+      isEmpty={visibleUsers.length === 0}
+      emptyIcon="people"
+      emptyTitle={text.noResults}
+      onClearFilters={hasFilters ? clearFilters : undefined}
+      pagination={matchingUsers.length > 0 && (
+        <Pagination
+          language={language}
+          page={currentPage}
+          pageSize={usersPerPage}
+          total={matchingUsers.length}
+          onChange={setPageNumber}
+        />
+      )}
+      dialogs={
+        <ConfirmDialog
+          open={pendingReview !== null}
+          title={isApproving ? text.approve : text.reject}
+          tone={isApproving ? 'primary' : 'danger'}
+          onCancel={() => setPendingReview(null)}
+          onConfirm={confirmReview}
+          busy={isBusy}
+          error={errorText(actionError, language)}
+          confirmDisabled={isLocked || (isApproving && !eligibilityChecked)}
+          confirmLabel={isApproving ? text.approve : text.reject}
+          cancelLabel={text.cancel}
+          closeLabel={text.close}
+        >
+          <p>
+            <strong><bdi>{pendingReview?.user.name}</bdi></strong>
+            <br />
+            <bdi>{pendingReview?.user.email}</bdi>
+          </p>
+          {isApproving && (
+            <>
+              <p>{text.eligibilityHint}</p>
+              <Checkbox
+                id="users-eligibility"
+                label={text.eligibility}
+                checked={eligibilityChecked}
+                disabled={isBusy}
+                onChange={(event) => setEligibilityChecked(event.target.checked)}
+              />
+            </>
+          )}
+        </ConfirmDialog>
+      }
+    >
+      {visibleUsers.map((user) => (
+        <TableRow key={user.id}>
+          <TableCell label={text.name} kind="main">
+            <div className="d-flex align-items-center gap-3 text-break">
+              <Avatar name={user.name} size={44} />
+              <span className="d-grid">
+                <Link className="fw-bold text-body text-decoration-none" to={`/admin/users/${user.id}/edit`}>
+                  <bdi>{user.name}</bdi>
+                </Link>
+                <small className="text-body-secondary"><bdi>{user.email}</bdi></small>
+              </span>
+            </div>
+          </TableCell>
+          <TableCell label={text.role}>{text[user.role]}</TableCell>
+          <TableCell label={text.status}>
+            <StatusBadge tone={statusTone[user.status]}>{text[user.status]}</StatusBadge>
+          </TableCell>
+          <TableCell label={text.submitted}>
+            <span className="m-0 small text-body-secondary">{formatDate(user.createdAt.slice(0, 10), language)}</span>
+          </TableCell>
+          <TableCell label={text.actions} kind="actions">
+            <div className="admin-row-actions d-flex gap-2">
+              {user.role === 'student' && (user.status === 'pending' || user.status === 'rejected') && (
+                <Button disabled={isLocked} onClick={() => askToReview(user, 'approve')}>{text.approve}</Button>
+              )}
+              {user.role === 'student' && user.status === 'pending' && (
+                <Button variant="outline-danger" disabled={isLocked} onClick={() => askToReview(user, 'reject')}>
+                  {text.reject}
                 </Button>
-              )
-            }
-          />
-        ) : (
-          <Table caption={text.users} columns={[text.name, text.role, text.status, text.submitted, text.actions]}>
-            {page.rows.map((user) => (
-              <tr key={user.id} role="row">
-                <td role="cell" className="is-main" data-label={text.name}>
-                  <div className="admin-person">
-                    <Avatar name={user.name} size={44} />
-                    <span>
-                      <Link className="admin-row-link" to={`/admin/users/${user.id}/edit`}>
-                        <bdi>{user.name}</bdi>
-                      </Link>
-                      <small>
-                        <bdi>{user.email}</bdi>
-                      </small>
-                    </span>
-                  </div>
-                </td>
-                <td role="cell" data-label={text.role}>
-                  {text[user.role]}
-                </td>
-                <td role="cell" data-label={text.status}>
-                  <StatusBadge tone={statusTone[user.status]}>{text[user.status]}</StatusBadge>
-                </td>
-                <td role="cell" data-label={text.submitted}>
-                  <span className="admin-muted">{formatDate(user.createdAt.slice(0, 10), language)}</span>
-                </td>
-                <td role="cell" className="is-actions" data-label={text.actions}>
-                  <div className="admin-row-actions">
-                    {user.role === 'student' && (user.status === 'pending' || user.status === 'rejected') && (
-                      <Button disabled={page.locked} onClick={() => page.review(user, 'approve')}>
-                        {text.approve}
-                      </Button>
-                    )}
-                    {user.role === 'student' && user.status === 'pending' && (
-                      <Button variant="outline-danger" disabled={page.locked} onClick={() => page.review(user, 'reject')}>
-                        {text.reject}
-                      </Button>
-                    )}
-                    <Link className="btn btn-soft" to={`/admin/users/${user.id}/edit`}>
-                      <i className="bi bi-pencil" aria-hidden="true" />
-                      {text.edit}
-                    </Link>
-                    {user.status !== 'pending' && (
-                      <Link className="btn btn-soft" to={`/admin/users/${user.id}/activity`}>
-                        <i className="bi bi-activity" aria-hidden="true" />
-                        {text.activity}
-                      </Link>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        )}
-        {page.filtered.length > 0 && (
-          <Pagination
-            language={language}
-            page={page.currentPage}
-            pageSize={page.pageSize}
-            total={page.filtered.length}
-            onChange={page.setPage}
-          />
-        )}
-      </Card>
-      <Alert variant="info">{text.accessHint}</Alert>
-      <ConfirmDialog
-        open={page.confirmation !== null}
-        title={page.confirmation?.action === 'approve' ? text.approve : text.reject}
-        tone={page.confirmation?.action === 'approve' ? 'primary' : 'danger'}
-        onCancel={() => page.setConfirmation(null)}
-        onConfirm={page.confirmReview}
-        busy={page.busy}
-        error={apiErrorMessage(page.actionError, language) || page.actionError}
-        confirmDisabled={page.locked || (page.confirmation?.action === 'approve' && !page.verified)}
-        confirmLabel={page.confirmation?.action === 'approve' ? text.approve : text.reject}
-        cancelLabel={text.cancel}
-        closeLabel={text.close}
-      >
-        <p>
-          <strong>
-            <bdi>{page.confirmation?.user.name}</bdi>
-          </strong>
-          <br />
-          <bdi>{page.confirmation?.user.email}</bdi>
-        </p>
-        {page.confirmation?.action === 'approve' && (
-          <>
-            <p>{text.eligibilityHint}</p>
-            <Checkbox
-              id="users-eligibility"
-              label={text.eligibility}
-              checked={page.verified}
-              disabled={page.busy}
-              onChange={(event) => page.setVerified(event.target.checked)}
-            />
-          </>
-        )}
-      </ConfirmDialog>
-    </AdminLayout>
+              )}
+              <Link className="btn btn-soft" to={`/admin/users/${user.id}/edit`}>
+                <i className="bi bi-pencil" aria-hidden="true" />
+                {text.edit}
+              </Link>
+              {user.status !== 'pending' && (
+                <Link className="btn btn-soft" to={`/admin/users/${user.id}/activity`}>
+                  <i className="bi bi-activity" aria-hidden="true" />
+                  {text.activity}
+                </Link>
+              )}
+            </div>
+          </TableCell>
+        </TableRow>
+      ))}
+    </TablePage>
   );
 }

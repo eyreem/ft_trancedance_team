@@ -1,19 +1,38 @@
+*This project has been created as part of the 42 curriculum by memahamo, yofouzi, aschalh, hlamhans.*
+
 # BookIt Campus
 
-BookIt is a campus room reservation application. The existing React student and admin frontends run behind Caddy. NestJS serves the API and Socket.IO, and Prisma connects the API to PostgreSQL.
+## Description
 
-## Start BookIt
+BookIt is a web application for reserving study rooms and meeting rooms on a campus. Students find a free hour and book it; administrators manage rooms, accounts and reservations. Several people can use it at the same time and see changes live.
+
+Key features:
+
+- Account registration with administrator approval; Student, Moderator and Administrator roles.
+- Room catalog with search, filters, sorting and pagination.
+- Hourly booking (study room 4 hours, meeting room 1 hour) with daily and weekly limits that the administrator can change.
+- Live updates and notifications over Socket.IO.
+- Admin dashboard with statistics, date ranges and report export.
+- Room photo and PDF upload, CSV/JSON import and export.
+- Secured public API with API keys, rate limiting and Swagger documentation.
+- English, French and Arabic (right-to-left), several color themes, desktop and mobile layouts.
+- Privacy Policy and Terms of Service pages.
+- Monitoring, status page, scheduled backups and a recovery procedure.
+
+## Instructions
+
+### Prerequisites and start
 
 Use Docker with Docker Compose v2 and GNU Make. Create a private root `.env` from the example and edit it before the first launch. Compose uses the files in `devops/env/` to pass each service the settings it needs.
 
 ```sh
 (umask 077; cp -n .env.example .env)
-# Generate a different value for each password you set.
-openssl rand -hex 24
+openssl rand -hex 24   # run once for each password you need
+# edit .env: fill every empty value and put the database password in DATABASE_URL
 make
 ```
 
-Set the initial admin email and password for a fresh database. Set `GRAFANA_ADMIN_PASSWORD` and `POSTGRES_EXPORTER_PASSWORD` to separate generated values of at least 16 characters. Set a strong `POSTGRES_PASSWORD` for new deployments and match it in `DATABASE_URL`. An existing PostgreSQL volume retains its original credentials. Keep `.env` private.
+`.env.example` contains no passwords. If `.env` is missing, `make` creates it and stops so you can fill it. Set `INITIAL_ADMIN_EMAIL` and an `INITIAL_ADMIN_PASSWORD` of at least 8 characters for a fresh database. Set `GRAFANA_ADMIN_PASSWORD` and `POSTGRES_EXPORTER_PASSWORD` to separate generated values of at least 16 characters. Set a strong `POSTGRES_PASSWORD` and use the same value in `DATABASE_URL`. An existing PostgreSQL volume keeps its original credentials. Keep `.env` private.
 
 | Entry point | Default URL |
 | --- | --- |
@@ -99,3 +118,130 @@ Run outage and restore demonstrations on a disposable Compose project with indep
 4. Stop the isolated backend and confirm `/status` reports the outage. Watch **BookIt Alerting Overview** for Pending, then Firing. Start the backend and watch the status logs for the resolved notice. Repeat with either exporter to demonstrate its one-minute scrape alert.
 5. Check two scheduled archive names with `make backups`, then take a manual backup. Verify the backup timestamp in Grafana.
 6. Restore the selected archive into the isolated recovery volume and compare users, rooms, reservations and uploaded files with the source fixture.
+
+## Team Information
+
+| Member | 42 login | Role | Responsibilities |
+| --- | --- | --- | --- |
+| Meryem Mahamou | memahamo | Project Manager, developer | Planning and coordination; administration frontend, shared components and styles, database. |
+| Youssef Fouzi | yofouzi | Product Owner, developer | Product priorities; student, public and authentication frontend; monitoring and backups. |
+| Assia Chalh | aschalh | Technical Lead, developer | Architecture decisions; authentication, permissions, public API and notifications. |
+| Hamza Lamhansal | hlamhans | Developer | Rooms and bookings backend, realtime, analytics and files. |
+
+## Project Management
+
+- Work was split by area (administration frontend, student frontend, authentication and API, bookings and realtime).
+- Each area was developed on its own Git branch and merged into `main` through GitHub pull requests.
+- Commit history shows the contributions of every member.
+
+## Technical Stack
+
+| Part | Technology | Why |
+| --- | --- | --- |
+| Frontend | React, TypeScript, Vite, React Router, Bootstrap 5 | Reusable components, type checking, responsive grid with right-to-left support. |
+| Backend | NestJS, TypeScript | Clear modules, guards for permissions, input validation and generated API documentation. |
+| Realtime | Socket.IO | Reconnection handling and server push over the same HTTPS entry point. |
+| Database | PostgreSQL | Bookings need relations, transactions and constraints so that two users cannot take the same slot. |
+| ORM | Prisma | Typed queries and versioned migrations. |
+| Security | bcrypt, server sessions in HttpOnly cookies | Passwords are salted and hashed; sessions can be revoked. |
+| Deployment | Docker Compose, Caddy | One command starts everything; Caddy serves HTTPS. |
+| Monitoring | Prometheus, Alertmanager, Grafana | Metrics, alerts and dashboards. |
+
+## Database Schema
+
+The schema is in [backend/prisma/schema.prisma](backend/prisma/schema.prisma) and its migrations in [backend/migrations](backend/migrations).
+
+```mermaid
+erDiagram
+    User ||--o{ Session : has
+    User |o--o{ ApiKey : creates
+    User |o--o{ Booking : makes
+    User ||--o{ Notification : receives
+    Room ||--o{ Booking : receives
+    ApiKey |o--o{ Booking : creates
+```
+
+| Table | Key fields (type) | Purpose |
+| --- | --- | --- |
+| User | id (uuid), email (unique text), passwordHash (text), role (enum), status (enum) | Accounts and permissions. |
+| Session | id (uuid), userId (FK), tokenHash (unique text), expiresAt (timestamp) | Logged-in sessions. |
+| ApiKey | id (uuid), userId (FK), keyHash (unique text), scopes (text[]), revokedAt (timestamp) | Public API access. |
+| Room | id (uuid), name (text), type (enum), capacity (int), availableHours (int[]), image / pdf (bytes) | Bookable rooms and their files. |
+| Booking | id (uuid), userId (FK), roomId (FK), startsAt / endsAt (timestamptz), status (enum) | Reservations and their history. |
+| Notification | id (uuid), userId (FK), type (text), data (json), isRead (boolean) | Messages for each user. |
+| BookingLimits | id (int, single row), daily (int), weekly (int) | Booking limits set by the administrator. |
+| RateLimitBucket | key (text), startedAt (timestamp), count (int) | Request rate limiting. |
+
+## Features List
+
+| Feature | Description | Members |
+| --- | --- | --- |
+| Authentication and accounts | Registration, login, approval, suspension, roles | aschalh (API), yofouzi and memahamo (screens) |
+| Room management | Create, edit, disable, delete, available hours | hlamhans (API), memahamo (screens) |
+| Booking | Availability, reservation, cancellation, limits | hlamhans (API), yofouzi (student), memahamo (admin) |
+| Live updates and notifications | Changes appear without reloading | hlamhans (realtime), aschalh (notifications), yofouzi and memahamo (screens) |
+| Dashboard and activity | Statistics, charts, date range, export | hlamhans (API), memahamo (screens), yofouzi (student activity) |
+| Files, import and export | Room photo and PDF, CSV and JSON | hlamhans (API), memahamo (screens) |
+| Public API | Keys, scopes, rate limit, documentation, demo page | aschalh, memahamo (demo and key screens) |
+| Languages, themes, responsive design | EN, FR, AR, right-to-left | memahamo, yofouzi |
+| Legal pages | Privacy Policy and Terms of Service | yofouzi, memahamo |
+| Monitoring and recovery | Metrics, alerts, status page, backups | yofouzi |
+
+## Modules
+
+Major = 2 points, Minor = 1 point.
+
+| Module | Type | Pts | Why we chose it and how it works | Members |
+| --- | --- | --- | --- | --- |
+| Frontend and backend frameworks | Major | 2 | A maintainable base: React and NestJS. | all |
+| Realtime features | Major | 2 | Availability must stay current: Socket.IO broadcasts changes and handles reconnection. | hlamhans |
+| Public API | Major | 2 | Lets other tools use room data: API key, rate limit, Swagger, GET/POST/PUT/DELETE under `/api/public`. | aschalh |
+| Advanced permissions | Major | 2 | A campus needs roles: user management, role guards and views per role. | aschalh, memahamo |
+| Advanced analytics dashboard | Major | 2 | Shows how rooms are used: interactive daily bar chart, status pie chart, room utilization, live refresh, date range, CSV/JSON export. | hlamhans, memahamo |
+| ORM | Minor | 1 | Prisma for typed access and migrations. | hlamhans, aschalh |
+| Notification system | Minor | 1 | Users are told about creations, updates and deletions that concern them. | aschalh, yofouzi, memahamo |
+| Advanced search | Minor | 1 | Text search, type and capacity filters, sorting, pagination. | hlamhans, yofouzi |
+| Custom design system | Minor | 1 | Shared colors, type and spacing scale, icons, and more than 10 components in `frontend/src/components`. | memahamo |
+| Multiple languages | Minor | 1 | English, French, Arabic with a language switcher. | memahamo, yofouzi |
+| Right-to-left languages | Minor | 1 | The whole layout is mirrored for Arabic. | memahamo, yofouzi |
+| Additional browsers | Minor | 1 | See Browser support below. | memahamo |
+| Data import and export | Minor | 1 | CSV and JSON, validation before import, bulk import. | hlamhans, memahamo |
+| User activity analytics | Minor | 1 | Per-user activity and insights. | hlamhans, memahamo, yofouzi |
+| File upload and management | Minor | 1 | PNG, JPEG and PDF, checked in browser and server, protected access, preview, progress, delete. | hlamhans, memahamo |
+| Monitoring with Prometheus and Grafana | Major | 2 | Operate the application: exporters, dashboards, alert rules, authenticated Grafana. | yofouzi |
+| Health checks, status page and backups | Minor | 1 | Detect failures and recover data: health endpoints, status page, scheduled backups, restore procedure. | yofouzi |
+
+**Total: 6 Major (12) + 11 Minor (11) = 23 points** (14 required).
+
+### Browser support
+
+Chrome is the reference browser. The main journeys (public pages, administrator pages, room creation with photo, CSV import, student booking, Arabic mobile layout) were run automatically in Firefox 159 and WebKit 27 (the engine of Safari) on Linux.
+
+Known limitations:
+
+- The local HTTPS certificate must be accepted or trusted in each browser.
+- The date picker and file chooser use each browser's own appearance, and their language follows the browser settings.
+- WebKit was tested on Linux, not in Safari on macOS.
+- WebKit reports requests interrupted by a full page navigation as "access control checks" errors.
+
+## Individual Contributions
+
+- **memahamo:** administration pages and layout, shared components and design scale, themes and Arabic layout, admin translations, moderator role, room available hours, permanent room deletion, booking limits, public API demo page.
+- **yofouzi:** public, authentication and student pages, student API integration, routing, monitoring, status page, backups and disaster recovery.
+- **aschalh:** NestJS setup, registration, login and sessions, account approval and suspension, roles, admin user management, notifications, public API, keys, rate limiting, OpenAPI documentation, security hardening.
+- **hlamhans:** database models and constraints for rooms and bookings, safe concurrent booking, room search, import and export, Socket.IO, usage reports, private room files, tests.
+
+Challenges and how they were solved:
+
+- Two users booking the same slot: database constraints and transactions.
+- Keeping screens current: the server announces changes over Socket.IO and the page reloads its data.
+- Browser console messages on expected errors: the web client receives the real status in an `X-BookIt-Status` header (see [API contract](docs/API_CONTRACT.md)).
+
+## Resources
+
+- [React](https://react.dev/), [React Router](https://reactrouter.com/), [Bootstrap](https://getbootstrap.com/docs/5.3/)
+- [NestJS](https://docs.nestjs.com/), [Prisma](https://www.prisma.io/docs), [PostgreSQL](https://www.postgresql.org/docs/)
+- [Socket.IO](https://socket.io/docs/v4/), [Caddy](https://caddyserver.com/docs/), [Docker Compose](https://docs.docker.com/compose/)
+- [Prometheus](https://prometheus.io/docs/), [Grafana](https://grafana.com/docs/)
+- [MDN Web Docs](https://developer.mozilla.org/), [OWASP Cheat Sheets](https://cheatsheetseries.owasp.org/)
+- Project documents: [API contract](docs/API_CONTRACT.md), [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md), [Disaster recovery](docs/disaster-recovery.md), [Student guide](frontend/src/assets/rooms/student-guide.pdf)

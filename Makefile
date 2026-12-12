@@ -17,7 +17,9 @@ db: .env
 	$(COMPOSE) up -d db
 
 .env:
-	cp .env.example .env
+	@cp .env.example .env
+	@echo "Created .env: fill the empty passwords and DATABASE_URL, then run make again."
+	@exit 1
 
 clean:
 	$(COMPOSE) down
