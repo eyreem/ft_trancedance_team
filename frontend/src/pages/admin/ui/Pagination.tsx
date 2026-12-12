@@ -1,3 +1,4 @@
+import { Button } from '../../../components';
 import { adminLayoutText } from '../../../i18n/admin/adminLayout';
 import { locales } from '../../../i18n/languages';
 import type { Language } from '../../../i18n/languages';
@@ -21,22 +22,22 @@ export default function Pagination({ language, page, pageSize, total, disabled =
     .replace('{count}', number.format(total));
 
   return (
-    <div className="admin-pagination">
+    <div className="admin-pagination d-flex flex-wrap align-items-center justify-content-between gap-3 border-top text-body-secondary small">
       <span>{showing}</span>
       {pages > 1 && (
-        <nav aria-label={text.page}>
-          <button type="button" disabled={disabled || page === 1} onClick={() => onChange(page - 1)}>
+        <nav className="d-flex align-items-center gap-1" aria-label={text.page}>
+          <Button variant="link" className="px-3 py-0 text-decoration-none" aria-label={text.previous} disabled={disabled || page === 1} onClick={() => onChange(page - 1)}>
             <i className="bi bi-chevron-left" aria-hidden="true" />
-            <span>{text.previous}</span>
-          </button>
-          <span className="admin-pagination-page">
+            <span className="d-none d-sm-inline">{text.previous}</span>
+          </Button>
+          <span className="admin-pagination-page fw-bold text-center">
             <span className="visually-hidden">{text.page} </span>
             <span dir="ltr">{number.format(page)} / {number.format(pages)}</span>
           </span>
-          <button type="button" disabled={disabled || page >= pages} onClick={() => onChange(page + 1)}>
-            <span>{text.next}</span>
+          <Button variant="link" className="px-3 py-0 text-decoration-none" aria-label={text.next} disabled={disabled || page >= pages} onClick={() => onChange(page + 1)}>
+            <span className="d-none d-sm-inline">{text.next}</span>
             <i className="bi bi-chevron-right" aria-hidden="true" />
-          </button>
+          </Button>
         </nav>
       )}
     </div>

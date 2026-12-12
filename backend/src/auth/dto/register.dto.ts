@@ -1,4 +1,4 @@
-import { Transform } from "class-transformer";
+import { Transform, type TransformFnParams } from "class-transformer";
 import {
   Equals,
   IsByteLength,
@@ -10,20 +10,34 @@ import {
 } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
+export function normalizeEmail(value: string): string;
+export function normalizeEmail(value: unknown): unknown;
+export function normalizeEmail(value: unknown): unknown {
+  return typeof value === "string" ? value.trim().toLowerCase() : value;
+}
+
+export function normalizeName(value: unknown): unknown {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value;
+}
+
+export function transformEmail({ value }: TransformFnParams): unknown {
+  return normalizeEmail(value);
+}
+
+export function transformName({ value }: TransformFnParams): unknown {
+  return normalizeName(value);
+}
+
 export class RegisterDto {
   @ApiProperty({ example: "Amina Example", maxLength: 120 })
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value,
-  )
+  @Transform(transformName)
   @IsString()
   @MinLength(1)
   @MaxLength(120)
   fullName: string;
 
   @ApiProperty({ example: "student@example.com", maxLength: 254 })
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().toLowerCase() : value,
-  )
+  @Transform(transformEmail)
   @IsEmail()
   @MaxLength(254)
   email: string;

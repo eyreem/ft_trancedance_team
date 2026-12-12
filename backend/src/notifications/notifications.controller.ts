@@ -1,31 +1,13 @@
-import {
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Query,
-  Req,
-  UseGuards,
-} from "@nestjs/common";
-import {
-  ApiCookieAuth,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
-import { CurrentUser } from "../auth/decorators.js";
+import { Controller, Delete, Get, Param, Patch, Query, Req, UseGuards } from "@nestjs/common";
+import { ApiCookieAuth, ApiNotFoundResponse, ApiOkResponse, ApiOperation,
+  ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
+import { CurrentUser } from "../auth/auth.decorators.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { PageQueryDto } from "../rooms/room-query.dto.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import type { Request } from "express";
-import {
-  NotificationResponse,
-  NotificationsService,
-} from "./notifications.service.js";
+import { NotificationResponse, NotificationsService } from "./notifications.service.js";
 
 @ApiTags("notifications")
 @Controller("notifications")

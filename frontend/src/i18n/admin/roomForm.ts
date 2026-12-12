@@ -4,7 +4,7 @@ const en = {
   roomActions: "Room actions",
 
   instructions: 'Room instructions (optional PDF)',
-  pdfHint: 'One PDF, up to 10 MB. Uploading a new file replaces the previous one.',
+  pdfHint: 'One PDF, up to 10 MB. The student guide is shown when no PDF is uploaded.',
   pdfType: 'Choose a PDF document.',
   fileTooLarge: 'Maximum file size: 10 MB.',
   preview: 'Preview',
@@ -17,8 +17,6 @@ const en = {
   photoUploadError: 'The room was saved, but the file upload failed. Save again to retry without creating another room.',
   actionError: 'The action failed. Please try again.',
   missingFields: 'To save, complete:',
-  extraEquipment: 'Other equipment',
-  addEquipment: 'Add',
 
   active: 'Active',
   addRoom: 'Add room',
@@ -28,21 +26,14 @@ const en = {
   disabled: 'Disabled',
   editRoom: 'Edit room',
   enableRoom: 'Enable room',
-  equipment: 'Equipment',
   location: 'Location',
   meeting: 'Meeting',
   name: 'Name',
-  power: 'Power sockets',
-  projector: 'Projector',
   roomInformation: 'Room information',
-  roomsDescription: 'Keep room details accurate and availability trustworthy.',
   save: 'Save changes',
-  screen: 'Screen',
   slotHint: "Study: one place for four consecutive available hours, starting on any full hour. Meetings: the whole room for one hour. All times: Africa/Casablanca.",
   study: 'Study',
   type: 'Room type',
-  whiteboard: 'Whiteboard',
-  wifi: 'Wi-Fi',
 };
 
 type RoomFormText = typeof en;
@@ -53,7 +44,7 @@ const fr: RoomFormText = {
   roomActions: "Actions de la salle",
 
   instructions: 'Consignes de la salle (PDF facultatif)',
-  pdfHint: 'Un PDF de 10 Mo maximum. Un nouveau fichier remplace le précédent.',
+  pdfHint: 'Un PDF de 10 Mo maximum. Sans PDF, le guide étudiant est affiché.',
   pdfType: 'Choisissez un document PDF.',
   fileTooLarge: 'Taille maximale : 10 Mo.',
   preview: 'Aperçu',
@@ -66,8 +57,6 @@ const fr: RoomFormText = {
   photoUploadError: 'La salle est enregistrée, mais le fichier n’a pas été envoyé. Enregistrez à nouveau pour réessayer sans créer une autre salle.',
   actionError: 'Échec de l’action. Veuillez réessayer.',
   missingFields: 'Pour enregistrer, complétez :',
-  extraEquipment: 'Autre équipement',
-  addEquipment: 'Ajouter',
 
   active: 'Active',
   addRoom: 'Ajouter une salle',
@@ -77,21 +66,14 @@ const fr: RoomFormText = {
   disabled: 'Désactivée',
   editRoom: 'Modifier la salle',
   enableRoom: 'Activer la salle',
-  equipment: 'Équipements',
   location: 'Emplacement',
   meeting: 'Réunion',
   name: 'Nom',
-  power: 'Prises électriques',
-  projector: 'Projecteur',
   roomInformation: 'Informations de la salle',
-  roomsDescription: 'Gérez les informations, la disponibilité et les fichiers des salles.',
   save: 'Enregistrer',
-  screen: 'Écran',
   slotHint: "Étude : une place pendant quatre heures disponibles consécutives, à partir de toute heure pleine. Réunion : toute la salle pendant une heure. Fuseau : Africa/Casablanca.",
   study: 'Étude',
   type: 'Type de salle',
-  whiteboard: 'Tableau blanc',
-  wifi: 'Wi-Fi',
 };
 
 const ar: RoomFormText = {
@@ -100,7 +82,7 @@ const ar: RoomFormText = {
   roomActions: "إجراءات الغرفة",
 
   instructions: 'تعليمات الغرفة (PDF اختياري)',
-  pdfHint: 'ملف PDF واحد حتى 10 ميغابايت. الملف الجديد يعوض السابق.',
+  pdfHint: 'ملف PDF واحد حتى 10 ميغابايت. يظهر دليل الطالب عند عدم رفع ملف.',
   pdfType: 'اختر ملف PDF.',
   fileTooLarge: 'الحد الأقصى لحجم الملف: 10 ميغابايت.',
   preview: 'معاينة',
@@ -113,8 +95,6 @@ const ar: RoomFormText = {
   photoUploadError: 'حُفظت الغرفة، لكن رفع الملف فشل. احفظ مجدداً لإعادة المحاولة دون إنشاء غرفة أخرى.',
   actionError: 'تعذر تنفيذ العملية. حاول مجدداً.',
   missingFields: 'لحفظ الغرفة، أكمل:',
-  extraEquipment: 'تجهيز إضافي',
-  addEquipment: 'إضافة',
 
   active: 'مفعلة',
   addRoom: 'إضافة غرفة',
@@ -124,21 +104,14 @@ const ar: RoomFormText = {
   disabled: 'معطلة',
   editRoom: 'تعديل الغرفة',
   enableRoom: 'تفعيل الغرفة',
-  equipment: 'التجهيزات',
   location: 'الموقع',
   meeting: 'اجتماع',
   name: 'الاسم',
-  power: 'مقابس كهربائية',
-  projector: 'جهاز عرض',
   roomInformation: 'معلومات الغرفة',
-  roomsDescription: 'إدارة معلومات الغرف وتوفرها وملفاتها.',
   save: 'حفظ التغييرات',
-  screen: 'شاشة',
   slotHint: "الدراسة: بلاصة واحدة لأربع ساعات متتابعة متاحة، تبدأ عند أي ساعة كاملة. الاجتماع: الغرفة كاملة لمدة ساعة. التوقيت: Africa/Casablanca.",
   study: 'دراسة',
   type: 'نوع الغرفة',
-  whiteboard: 'سبورة',
-  wifi: 'Wi-Fi',
 };
 
 export const roomFormText = { en, fr, ar };

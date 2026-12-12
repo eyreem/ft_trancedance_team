@@ -7,6 +7,7 @@ import {
   ConfirmDialog,
   EmptyState,
   Spinner,
+  StatusBadge,
 } from '../../components';
 import { Link } from 'react-router';
 import { studentText } from '../../i18n/student';
@@ -193,7 +194,7 @@ function BookingCard(properties: {
     <Card className="student-booking-card">
       {reservation.room.image && <img src={reservation.room.image} alt="" />}
       <div className="student-booking-card-main">
-        <span className={`badge bookit-status text-bg-${badgeVariant}`}>{text[reservation.status]}</span>
+        <StatusBadge tone={badgeVariant}>{text[reservation.status]}</StatusBadge>
         <h2>{reservation.room.name[language]}</h2>
         <p>{reservation.room.type === 'study' ? student.studyRoom : student.meetingRoom} · {bookingDuration(reservation, language)}</p>
         <p><bdi>{formatInterval(reservation, language, true)}</bdi></p>

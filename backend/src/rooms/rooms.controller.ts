@@ -1,4 +1,4 @@
-import { roomAndBookingManagers } from "../auth/permissions.js";
+import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
 import {
   Body,
   Controller,
@@ -25,10 +25,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
 import type { Response } from "express";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
-import { CurrentUser, Roles } from "../auth/decorators.js";
+import { CurrentUser, Roles } from "../auth/auth.decorators.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
@@ -38,12 +38,12 @@ import { AvailabilityQueryDto } from "../bookings/dto/booking.dto.js";
 import { RoomsService } from "./rooms.service.js";
 import { RoomResponseDto } from "./room-response.dto.js";
 import { RoomSearchResponseDto } from "./room-search-response.dto.js";
-import { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
+import { CreateRoomDto, UpdateRoomDto } from "./room-mutation.dto.js";
 import { ExportRoomsDto, RoomQueryDto } from "./room-query.dto.js";
 import {
   MAX_IMPORT_BYTES,
-  RoomTransferService,
-} from "./room-transfer.service.js";
+  RoomImportExportService,
+} from "./room-import-export.service.js";
 
 @ApiTags("rooms")
 @ApiCookieAuth()
@@ -53,7 +53,7 @@ export class RoomsController {
   constructor(
     private readonly rooms: RoomsService,
     private readonly bookings: BookingsService,
-    private readonly transfer: RoomTransferService,
+    private readonly transfer: RoomImportExportService,
   ) {}
 
   @Get()

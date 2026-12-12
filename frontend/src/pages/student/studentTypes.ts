@@ -5,16 +5,6 @@ export type StudentSection = 'rooms' | 'bookings' | 'notifications' | 'activity'
 export type StudentPage = StudentSection | 'review' | 'success';
 
 export type RoomType = 'study' | 'meeting';
-export type RoomEquipment =
-  | 'wifi'
-  | 'whiteboard'
-  | 'display'
-  | 'quiet'
-  | 'power'
-  | 'conferenceScreen'
-  | 'projector'
-  | 'tables'
-  | 'chairs';
 
 type LocalizedText = Record<StudentLanguage, string>;
 
@@ -25,7 +15,6 @@ export type StudentRoom = {
   capacity: number;
   type: RoomType;
   active: boolean;
-  equipment: string[];
   image?: string;
   pdfUrl?: string | null;
   pdfName?: string | null;

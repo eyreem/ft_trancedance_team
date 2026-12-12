@@ -17,13 +17,9 @@ db: .env
 	$(COMPOSE) up -d db
 
 .env:
-	@umask 077; cp .env.example .env
-	@sed -i 's/^BOOTSTRAP_ADMIN_EMAIL=$$/BOOTSTRAP_ADMIN_EMAIL=admin@bookit.test/' .env
-	@for variable in BOOTSTRAP_ADMIN_PASSWORD GRAFANA_ADMIN_PASSWORD POSTGRES_EXPORTER_PASSWORD; do \
-		password=$$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n'); \
-		sed -i "s/^$$variable=$$/$$variable=$$password/" .env; \
-	done
-	@printf 'Created .env. Administrator and monitoring credentials are stored in that local file.\n'
+	@cp .env.example .env
+	@echo "Created .env: fill the empty passwords and DATABASE_URL, then run make again."
+	@exit 1
 
 clean:
 	$(COMPOSE) down

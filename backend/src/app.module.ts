@@ -1,9 +1,8 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 
-import { AppController } from "./app.controller.js";
-import { ReadyController } from "./ready.controller.js";
+import { HealthController } from "./health/health.controller.js";
 import { PrismaModule } from "./prisma.module.js";
-import { PrismaService } from "./prisma.service.js";
 
 import { AuthModule } from "./auth/auth.module.js";
 import { AuthController } from "./auth/auth.controller.js";
@@ -15,12 +14,12 @@ import { SessionCleanupService } from "./auth/session-cleanup.service.js";
 
 import { RoomsController } from "./rooms/rooms.controller.js";
 import { RoomsService } from "./rooms/rooms.service.js";
-import { RoomTransferService } from "./rooms/room-transfer.service.js";
-import { RoomMediaController } from "./files/room-media.controller.js";
+import { RoomImportExportService } from "./rooms/room-import-export.service.js";
+import { RoomMediaController } from "./rooms/room-media.controller.js";
 
 import { BookingsController } from "./bookings/bookings.controller.js";
 import { BookingsService } from "./bookings/bookings.service.js";
-import { CampusChangesModule } from "./common/campus-changes.js";
+import { CampusChangesModule } from "./shared/events/campus-changes.js";
 
 import { NotificationsController } from "./notifications/notifications.controller.js";
 import { RealtimeModule } from "./realtime/realtime.module.js";
@@ -30,7 +29,8 @@ import { AnalyticsService } from "./analytics/analytics.service.js";
 import { ApiKeysController } from "./api-keys/api-keys.controller.js";
 import { ApiKeysService } from "./api-keys/api-keys.service.js";
 import { ApiKeyGuard } from "./api-keys/api-key.guard.js";
-import { ApiKeyRateLimitService } from "./api-keys/rate-limit.service.js";
+import { ApiKeyRateLimitService } from "./api-keys/api-key-rate-limit.service.js";
+import { IpRateLimitGuard } from "./shared/rate-limiting/ip-rate-limit.guard.js";
 import { PublicApiController } from "./public-api/public-api.controller.js";
 
 @Module({
@@ -44,31 +44,27 @@ import { PublicApiController } from "./public-api/public-api.controller.js";
     RoomMediaController,
     AnalyticsController,
     BookingsController,
-    AppController,
     AuthController,
     AdminController,
     NotificationsController,
     ApiKeysController,
-    ReadyController,
+    HealthController,
     RoomsController,
     PublicApiController,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: IpRateLimitGuard },
     AnalyticsService,
     SessionCleanupService,
     BookingsService,
-    RoomTransferService,
+    RoomImportExportService,
     SessionGuard,
     RolesGuard,
     AccountStatusGuard,
     ApiKeysService,
     ApiKeyGuard,
+    ApiKeyRateLimitService,
     RoomsService,
-    {
-      provide: ApiKeyRateLimitService,
-      inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => new ApiKeyRateLimitService(prisma),
-    },
   ],
 })
 export class AppModule {}

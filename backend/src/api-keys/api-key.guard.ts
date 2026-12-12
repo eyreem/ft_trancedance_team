@@ -1,10 +1,10 @@
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
+import { AppException } from '../shared/errors/app.exception.js';
+import { ErrorCode } from '../shared/errors/error-codes.js';
 import { ApiKeysService } from './api-keys.service.js';
-import { ApiKeyRateLimitService } from './rate-limit.service.js';
+import { ApiKeyRateLimitService } from './api-key-rate-limit.service.js';
 
 const API_KEY_SCOPES_KEY = 'api-key-scopes';
 export const ApiKeyScopes = (...scopes: string[]) =>

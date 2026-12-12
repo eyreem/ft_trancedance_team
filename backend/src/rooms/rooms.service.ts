@@ -1,16 +1,15 @@
-import { roomAndBookingManagers } from "../auth/permissions.js";
+import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Room, type UserRole } from "@prisma/client";
-import { CampusChanges } from "../common/campus-changes.js";
-import { Clock } from "../common/clock.service.js";
+import { CampusChanges } from "../shared/events/campus-changes.js";
+import { Clock } from "../shared/time/clock.service.js";
 import { hasStudyHours, withinRoomHours } from "../bookings/booking-time.js";
 import { maximumOccupancy } from "../bookings/booking-policy.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { PrismaService } from "../prisma.service.js";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
-import { normalizeEquipment } from "./room-equipment.js";
-import type { CreateRoomDto, UpdateRoomDto } from "./room-input.dto.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
+import type { CreateRoomDto, UpdateRoomDto } from "./room-mutation.dto.js";
 import type { RoomQueryDto } from "./room-query.dto.js";
 
 export type RoomMutation = {
@@ -80,7 +79,6 @@ export class RoomsService {
     dto: CreateRoomDto,
     id?: string,
   ): Promise<RoomMutation> {
-    const equipment = normalizeEquipment(dto.equipment ?? []);
     let active = dto.active ?? true;
     if (
       dto.type === "study" &&
@@ -97,7 +95,6 @@ export class RoomsService {
         location: dto.location,
         active,
         availableHours: dto.availableHours,
-        equipment,
       },
     });
     const recipients = await this.notifications.notifyStaff(tx, {
@@ -130,7 +127,6 @@ export class RoomsService {
         );
       active = false;
     }
-    const equipment = normalizeEquipment(dto.equipment ?? before.equipment);
     const now = this.clock.now();
     const availableHours = dto.availableHours;
     if (active && availableHours !== undefined) {
@@ -200,7 +196,6 @@ export class RoomsService {
         location: dto.location,
         active,
         availableHours: dto.availableHours,
-        equipment,
       },
     });
     const action = before.active && !active ? "disabled" : "updated";
@@ -215,14 +210,9 @@ export class RoomsService {
     return { room, cancelled, recipients };
   }
 
-  /**
-   * Deletes a room for good: upcoming bookings are cancelled, its files are erased
-   * and it disappears from the site. Past bookings keep pointing at the hidden row.
-   */
   async remove(id: string, actorId: string) {
     const result = await this.prisma.$transaction(
       async (tx): Promise<RoomMutation> => {
-        // Same lock as booking creation, so no booking can slip in while deleting.
         await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${id} FOR UPDATE`;
         const before = await tx.room.findUnique({
           where: { id, deletedAt: null },
@@ -351,9 +341,6 @@ export class RoomsService {
       location: query.location
         ? { contains: query.location, mode: "insensitive" }
         : undefined,
-      equipment: query.equipment
-        ? { hasEvery: normalizeEquipment(query.equipment) }
-        : undefined,
       OR: query.q
         ? [
             { name: { contains: query.q, mode: "insensitive" } },
@@ -399,7 +386,6 @@ export class RoomsService {
       type: room.type,
       location: room.location,
       capacity: room.capacity,
-      equipment: room.equipment,
       availableHours: room.availableHours,
       active: room.active,
       available: room.active,

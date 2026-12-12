@@ -8,8 +8,8 @@ Caddy still listens on the existing HTTP and HTTPS ports. It serves the React ap
 | --- | --- |
 | `compose.yaml` | Containers, networks, volumes, start dependencies and Docker health checks |
 | `frontend/Caddyfile` | The routes that are available over HTTPS |
-| `backend/src/monitoring/metrics.ts` | Express middleware, the Prometheus registry and the dedicated listener on port 9464 |
-| `backend/src/ready.controller.ts` | Process liveness, a real PostgreSQL readiness query and a read-only reservation probe |
+| `backend/src/monitoring/prometheus-metrics.ts` | Express middleware, the Prometheus registry and the dedicated listener on port 9464 |
+| `backend/src/health/health.controller.ts` | Process liveness, a real PostgreSQL readiness query and a read-only reservation probe |
 | `devops/exporters/` | PostgreSQL role grants, Blackbox probe definitions and the Docker Stats exporter |
 | `devops/prometheus/` | Scrape targets, the application and systems rule groups, and rule tests |
 | `devops/grafana/` | Prometheus and Alertmanager data sources, the dashboard provider and six dashboard definitions |

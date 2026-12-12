@@ -1,31 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import {
-  IsByteLength,
-  IsEmail,
-  IsEnum,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-  Matches,
-} from "class-validator";
+import { IsByteLength, IsEmail, IsEnum, IsOptional,
+  IsString, MaxLength, MinLength, Matches } from "class-validator";
 import { UserRole } from "@prisma/client";
+import { transformEmail, transformName } from "./register.dto.js";
 
 export class CreateAdminUserDto {
   @ApiProperty({ example: "Amina Example", maxLength: 120 })
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value,
-  )
+  @Transform(transformName)
   @IsString()
   @MinLength(1)
   @MaxLength(120)
   name: string;
 
   @ApiProperty({ example: "student@example.com" })
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().toLowerCase() : value,
-  )
+  @Transform(transformEmail)
   @IsEmail()
   email: string;
 

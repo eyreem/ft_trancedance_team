@@ -1,28 +1,11 @@
-import {
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Body,
-  HttpCode,
-  UseGuards,
-} from "@nestjs/common";
-import {
-  ApiBadRequestResponse,
-  ApiCookieAuth,
-  ApiCreatedResponse,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
+import { Controller, Delete, Get, Param, Post, Body, HttpCode, UseGuards } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiCookieAuth, ApiCreatedResponse,
+  ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation,
+  ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
-import { Roles } from "../auth/decorators.js";
+import { Roles } from "../auth/auth.decorators.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { ApiKeysService, type ApiKeyMetadata } from "./api-keys.service.js";
 import { CreateApiKeyDto } from "./dto/create-api-key.dto.js";

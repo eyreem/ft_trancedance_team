@@ -1,28 +1,117 @@
-import { Alert, BarChart, Button, Card, EmptyState, Input, ProgressBar, Select, StatCard, StatusBadge, statusTone, Table } from '../../../components';
+import { useContext, useState } from 'react';
+import { Alert, BarChart, Button, Card, EmptyState, Input, PieChart, ProgressBar, Select, StatCard, StatusBadge, statusTone, Table, TableCell, TableRow } from '../../../components';
+import { campusReportPath, reportExportUrl, type CampusReport } from '../../../api/admin/analytics';
+import { bookingsPath, type ApiBooking } from '../../../api/admin/reservations';
+import { roomsPath, type AdminRoom } from '../../../api/admin/rooms';
 import { adminLayoutText } from '../../../i18n/admin/adminLayout';
-import { apiErrorMessage } from '../../../i18n/apiErrors';
-import { formatDate } from '../adminHelpers';
-import AdminLayout, { type PageProps } from '../AdminLayout';
+import { dashboardText } from '../../../i18n/admin/dashboard';
+import { locales } from '../../../i18n/languages';
+import { SessionContext } from '../../../Session';
+import { campusMidnight, campusTimezone, formatDate, pageSize } from '../adminHelpers';
+import ContentPage, { type PageProps } from '../ContentPage';
+import LoadError from '../ui/LoadError';
 import Pagination from '../ui/Pagination';
 import Skeleton from '../ui/Skeleton';
-import { useDashboard } from './useDashboard';
-
+import { useAdminData } from '../useAdminData';
 
 export default function Dashboard({ language }: PageProps) {
-  const page = useDashboard(language);
-  const { text } = page;
+  const labels = dashboardText[language];
+  const locale = locales[language];
+  const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+  const dayFormat = new Intl.DateTimeFormat(locale, { timeZone: campusTimezone, day: 'numeric', month: 'short' });
+  const isSocketConnected = useContext(SessionContext)?.connected ?? false;
+
+  const [selectedDates, setSelectedDates] = useState({ start: '', end: '' });
+  const [selectedType, setSelectedType] = useState('');
+  const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [clickedDay, setClickedDay] = useState('');
+  const [tablePage, setTablePage] = useState(1);
+  const isRangeInvalid = Boolean(selectedDates.start && selectedDates.end && selectedDates.start > selectedDates.end);
+
+  const reportQuery = new URLSearchParams();
+  if (selectedDates.start) reportQuery.set('from', campusMidnight(selectedDates.start));
+  if (selectedDates.end || selectedDates.start) reportQuery.set('to', campusMidnight(selectedDates.end || selectedDates.start, 1));
+  if (selectedType) reportQuery.set('type', selectedType);
+  if (selectedRoomId) reportQuery.set('roomId', selectedRoomId);
+  const reportRequest = useAdminData<CampusReport>(isRangeInvalid ? '' : campusReportPath(reportQuery));
+  const reportFromApi = reportRequest.data;
+
+  const roomsRequest = useAdminData<AdminRoom[]>(roomsPath);
+  const roomsFromApi = roomsRequest.data ?? [];
+
+  const reportPeriodQuery = new URLSearchParams(reportQuery);
+  if (reportFromApi) {
+    reportPeriodQuery.set('from', reportFromApi.from);
+    reportPeriodQuery.set('to', reportFromApi.to);
+  }
+
+  const reportDays = reportFromApi?.daily.map((item) => item.date) ?? [];
+  const selectedDay = reportDays.includes(clickedDay) ? clickedDay : '';
+  const hasNoDates = !selectedDates.start && !selectedDates.end;
+  const isShowingUpcoming = hasNoDates && !selectedDay;
+  const bookingsQuery = new URLSearchParams(reportPeriodQuery);
+  if (isShowingUpcoming) {
+    bookingsQuery.delete('from');
+    bookingsQuery.delete('to');
+    bookingsQuery.set('period', 'upcoming');
+  }
+  if (selectedDay) {
+    const dayStart = campusMidnight(selectedDay);
+    const dayEnd = campusMidnight(selectedDay, 1);
+    if (reportFromApi && reportFromApi.from < dayStart) bookingsQuery.set('from', dayStart);
+    if (reportFromApi && reportFromApi.to > dayEnd) bookingsQuery.set('to', dayEnd);
+  }
+  bookingsQuery.set('statuses', isShowingUpcoming ? 'confirmed' : 'confirmed,cancelled');
+  bookingsQuery.set('page', String(tablePage));
+  const bookingsRequest = useAdminData<{ items: ApiBooking[]; total: number }>(
+    reportFromApi && !isRangeInvalid ? bookingsPath(bookingsQuery) : '',
+  );
+  const bookingsFromApi = bookingsRequest.data?.items ?? [];
+
+  const apiError = reportRequest.error || roomsRequest.error || bookingsRequest.error;
+  const occupancyPercent = reportFromApi ? percentFormat.format(reportFromApi.utilization) : '—';
+  const chartBars = (reportFromApi?.daily ?? []).map((item) => ({
+    date: item.date,
+    label: dayFormat.format(new Date(`${item.date}T12:00:00Z`)),
+    value: item.bookings,
+  }));
+  let tableTitle = isShowingUpcoming ? labels.upcomingReservations : labels.reservations;
+  if (selectedDay) tableTitle = `${labels.selectedDay}: ${formatDate(selectedDay, language)}`;
+
+  function resetTable() {
+    setClickedDay('');
+    setTablePage(1);
+  }
+
+  function selectDay(day: string) {
+    setClickedDay(day);
+    setTablePage(1);
+  }
+
+  function refreshData() {
+    reportRequest.reload();
+    roomsRequest.reload();
+    bookingsRequest.reload();
+  }
+
+  function exportReport(format: 'csv' | 'json') {
+    const link = document.createElement('a');
+    link.href = reportExportUrl(format, reportPeriodQuery.toString());
+    link.download = `campus.${format}`;
+    link.click();
+  }
 
   return (
-    <AdminLayout
+    <ContentPage
       language={language}
       activePage="dashboard"
-      title={text.title}
-      description={text.description}
-      actionError={page.report ? page.failure : undefined}
+      title={labels.title}
+      actionError={reportFromApi ? apiError : undefined}
       actions={
-        <Button variant="outline-secondary" onClick={page.refresh}>
+        <Button variant="outline-secondary" onClick={refreshData}>
           <i className="bi bi-arrow-clockwise" aria-hidden="true" />
-          {text.refresh}
+          {labels.refresh}
         </Button>
       }
     >
@@ -30,214 +119,195 @@ export default function Dashboard({ language }: PageProps) {
         <div className="admin-filters">
           <Input
             id="dashboard-start"
-            label={`${text.date} · ${text.from}`}
+            label={`${labels.date} · ${labels.from}`}
             type="date"
-            value={page.range.start}
+            value={selectedDates.start}
             onChange={(event) => {
               const start = event.target.value;
-              page.setRange({
-                start,
-                end: page.range.end && start <= page.range.end ? page.range.end : start,
-              });
-              page.setSelectedDay('');
-              page.setDetailPage(1);
+              const keepEnd = selectedDates.end && start <= selectedDates.end;
+              setSelectedDates({ start, end: keepEnd ? selectedDates.end : start });
+              resetTable();
             }}
           />
           <Input
             id="dashboard-end"
-            label={`${text.date} · ${text.to}`}
+            label={`${labels.date} · ${labels.to}`}
             type="date"
-            value={page.range.end}
-            min={page.range.start || undefined}
-            error={page.invalidRange ? text.dateError : undefined}
+            value={selectedDates.end}
+            min={selectedDates.start || undefined}
+            error={isRangeInvalid ? labels.dateError : undefined}
             onChange={(event) => {
-              page.setRange({
-                ...page.range,
-                end: event.target.value,
-              });
-              page.setSelectedDay('');
-              page.setDetailPage(1);
+              setSelectedDates({ ...selectedDates, end: event.target.value });
+              resetTable();
             }}
           />
           <Select
             id="dashboard-type"
-            label={text.type}
-            value={page.type}
+            label={labels.type}
+            value={selectedType}
             onChange={(event) => {
-              page.setType(event.target.value);
-              page.setRoomId('');
-              page.setSelectedDay('');
-              page.setDetailPage(1);
+              setSelectedType(event.target.value);
+              setSelectedRoomId('');
+              resetTable();
             }}
           >
-            <option value="">{text.allTypes}</option>
-            <option value="study">{text.study}</option>
-            <option value="meeting">{text.meeting}</option>
+            <option value="">{labels.allTypes}</option>
+            <option value="study">{labels.study}</option>
+            <option value="meeting">{labels.meeting}</option>
           </Select>
           <Select
             id="dashboard-room"
-            label={text.room}
-            value={page.roomId}
+            label={labels.room}
+            value={selectedRoomId}
             onChange={(event) => {
-              page.setRoomId(event.target.value);
-              page.setSelectedDay('');
-              page.setDetailPage(1);
+              setSelectedRoomId(event.target.value);
+              resetTable();
             }}
           >
-            <option value="">{text.all}</option>
-            {page.rooms
-              .filter((room) => !page.type || room.type === page.type)
+            <option value="">{labels.all}</option>
+            {roomsFromApi
+              .filter((room) => !selectedType || room.type === selectedType)
               .map((room) => (
-                <option value={room.id} key={room.id}>
-                  {room.name}
-                </option>
+                <option value={room.id} key={room.id}>{room.name}</option>
               ))}
           </Select>
         </div>
-        {!page.range.start && !page.range.end && (
+        {hasNoDates && (
           <div className="admin-card-footer">
-            <p className="admin-muted">{text.defaultRangeHint}</p>
+            <p className="m-0 small text-body-secondary">{labels.defaultRangeHint}</p>
           </div>
         )}
       </Card>
 
-      {!page.connected && !page.failure && (
-        <p className="admin-live" role="status">
-          {text.reconnecting}
-        </p>
+      {!isSocketConnected && !apiError && (
+        <p className="admin-live" role="status">{labels.reconnecting}</p>
       )}
 
-      {!page.report && page.reportApi.loading && <Skeleton label={adminLayoutText[language].loading} />}
-      {!page.report && !page.reportApi.loading && page.failure && (
-        <div className="card card-body admin-failure" role="alert">
-          <span className="bookit-tile is-danger">
-            <i className="bi bi-exclamation-circle" aria-hidden="true" />
-          </span>
-          <h2>{adminLayoutText[language].loadError}</h2>
-          <p>{apiErrorMessage(page.failure, language) || page.failure}</p>
-          <Button onClick={page.refresh}>{adminLayoutText[language].retry}</Button>
-        </div>
+      {!reportFromApi && reportRequest.loading && <Skeleton label={adminLayoutText[language].loading} />}
+      {!reportFromApi && !reportRequest.loading && apiError && (
+        <LoadError language={language} error={apiError} onRetry={refreshData} />
       )}
-      {page.invalidRange && <Alert variant="warning">{text.dateError}</Alert>}
+      {isRangeInvalid && <Alert variant="warning">{labels.dateError}</Alert>}
 
-      {page.report && (
+      {reportFromApi && (
         <>
           <div className="admin-stats">
-            <StatCard label={text.reservations} value={page.number.format(page.bookings)} hint={text.selectedRange} />
+            <StatCard label={labels.reservations} value={numberFormat.format(reportFromApi.bookings)} hint={labels.selectedRange} />
             <StatCard
-              label={text.cancellations}
-              value={page.number.format(page.cancellations)}
-              hint={page.percent.format(page.cancellationRate)}
+              label={labels.cancellations}
+              value={numberFormat.format(reportFromApi.cancelled)}
+              hint={percentFormat.format(reportFromApi.cancellationRate)}
             />
-            <StatCard label={text.bookedHours} value={page.number.format(page.bookedHours)} hint={text.excludesCancelled} />
-            <StatCard label={text.occupancy} value={page.occupancy} hint={text.occupancyHint} />
+            <StatCard label={labels.bookedHours} value={numberFormat.format(reportFromApi.occupiedHours)} hint={labels.excludesCancelled} />
+            <StatCard label={labels.occupancy} value={occupancyPercent} hint={labels.occupancyHint} />
           </div>
-          <div className="admin-split is-stretch">
-            <Card>
-              <BarChart
-                title={text.dailyBookings}
-                emptyMessage={text.noActivity}
-                formatValue={(value) => page.number.format(value)}
-                items={page.daily}
-                activeIndex={page.daily.findIndex((item) => item.date === page.activeDay)}
-                onSelect={(index) => {
-                  page.setSelectedDay(page.daily[index].date);
-                  page.setDetailPage(1);
-                }}
-              />
-            </Card>
-            <Card title={text.roomUsage}>
-              {page.report.byRoom.length === 0 ? (
-                <EmptyState icon="door-closed" title={text.noActivity} />
+
+          <div className="admin-split">
+            <div className="d-grid gap-3 align-content-start">
+              <Card>
+                <BarChart
+                  title={labels.dailyBookings}
+                  emptyMessage={labels.noActivity}
+                  formatValue={(value) => numberFormat.format(value)}
+                  items={chartBars}
+                  activeIndex={chartBars.findIndex((bar) => bar.date === selectedDay)}
+                  onSelect={(index) => selectDay(chartBars[index].date)}
+                />
+              </Card>
+              <Card>
+                <PieChart
+                  title={labels.statusShare}
+                  emptyMessage={labels.noActivity}
+                  formatValue={(value) => numberFormat.format(value)}
+                  items={[
+                    { label: labels.confirmed, value: reportFromApi.bookings - reportFromApi.cancelled, color: 'var(--color-success)' },
+                    { label: labels.cancelled, value: reportFromApi.cancelled, color: 'var(--color-danger)' },
+                  ]}
+                />
+              </Card>
+            </div>
+            <Card title={labels.roomUsage}>
+              {reportFromApi.byRoom.length === 0 ? (
+                <EmptyState icon="door-closed" title={labels.noActivity} />
               ) : (
                 <div className="bookit-meters">
-                  {page.report.byRoom.map((room) => (
+                  {reportFromApi.byRoom.map((room) => (
                     <ProgressBar
                       key={room.id}
                       label={room.name}
                       value={room.utilization * 100}
-                      text={page.percent.format(room.utilization)}
+                      text={percentFormat.format(room.utilization)}
                     />
                   ))}
                 </div>
               )}
             </Card>
           </div>
+
           <Card
             flush
-            title={page.detailTitle}
+            title={tableTitle}
             action={
               <div className="admin-inline-field">
                 <Select
                   id="dashboard-day"
-                  label={text.selectDay}
-                  value={page.activeDay}
-                  onChange={(event) => {
-                    page.setSelectedDay(event.target.value);
-                    page.setDetailPage(1);
-                  }}
+                  label={labels.selectDay}
+                  value={selectedDay}
+                  onChange={(event) => selectDay(event.target.value)}
                 >
-                  <option value="">{!page.range.start && !page.range.end ? text.upcomingReservations : text.allDates}</option>
-                  {page.daily.map((item) => (
-                    <option key={item.date} value={item.date}>
-                      {formatDate(item.date, language)}
-                    </option>
+                  <option value="">{hasNoDates ? labels.upcomingReservations : labels.allDates}</option>
+                  {chartBars.map((bar) => (
+                    <option key={bar.date} value={bar.date}>{formatDate(bar.date, language)}</option>
                   ))}
                 </Select>
               </div>
             }
           >
-            {page.bookingsApi.loading && !page.snapshot ? (
+            {bookingsRequest.isFirstLoad ? (
               <Skeleton label={adminLayoutText[language].loading} />
-            ) : (page.snapshot?.items ?? []).length === 0 ? (
-              <EmptyState icon="calendar-event" title={text.noResults} />
+            ) : bookingsFromApi.length === 0 ? (
+              <EmptyState icon="calendar-event" title={labels.noResults} />
             ) : (
-              <Table caption={text.reservations} columns={[{ label: text.room, className: 'is-main' }, { label: text.start }, { label: text.status }]}>
-                {(page.snapshot?.items ?? []).map((booking) => (
-                  <tr key={booking.id} role="row">
-                    <td role="cell" className="is-main" data-label={text.room}>
-                      <div className="admin-cell">
-                        <strong>
-                          <bdi>{booking.room.name}</bdi>
-                        </strong>
-                        <span className="admin-code" title={booking.id}>
-                          {booking.id.slice(0, 8)}
-                        </span>
-                      </div>
-                    </td>
-                    <td role="cell" data-label={text.start}>
-                      {formatDate(booking.startsAt, language)}
-                    </td>
-                    <td role="cell" data-label={text.status}>
-                      <StatusBadge tone={statusTone[booking.status]}>{text[booking.status]}</StatusBadge>
-                    </td>
-                  </tr>
+              <Table
+                caption={labels.reservations}
+                columns={[{ label: labels.room, className: 'is-main' }, { label: labels.start }, { label: labels.status }]}
+              >
+                {bookingsFromApi.map((booking) => (
+                  <TableRow key={booking.id}>
+                    <TableCell label={labels.room} kind="main">
+                      <strong><bdi>{booking.room.name}</bdi></strong>
+                    </TableCell>
+                    <TableCell label={labels.start}>{formatDate(booking.startsAt, language)}</TableCell>
+                    <TableCell label={labels.status}>
+                      <StatusBadge tone={statusTone[booking.status]}>{labels[booking.status]}</StatusBadge>
+                    </TableCell>
+                  </TableRow>
                 ))}
               </Table>
             )}
-            {page.snapshot && (page.detailPage > 1 || page.snapshot.total > 0) && (
+            {bookingsRequest.data && (tablePage > 1 || bookingsRequest.data.total > 0) && (
               <Pagination
                 language={language}
-                page={page.detailPage}
-                pageSize={20}
-                total={page.snapshot.total}
-                disabled={page.bookingsApi.loading}
-                onChange={page.setDetailPage}
+                page={tablePage}
+                pageSize={pageSize}
+                total={bookingsRequest.data.total}
+                disabled={bookingsRequest.loading}
+                onChange={setTablePage}
               />
             )}
             <div className="admin-card-footer">
-              <Button variant="outline-secondary" disabled={page.invalidRange || !page.report} onClick={() => page.exportReport('csv')}>
+              <Button variant="outline-secondary" disabled={isRangeInvalid} onClick={() => exportReport('csv')}>
                 <i className="bi bi-download" aria-hidden="true" />
-                {text.exportCsv}
+                {labels.exportCsv}
               </Button>
-              <Button variant="outline-secondary" disabled={page.invalidRange || !page.report} onClick={() => page.exportReport('json')}>
+              <Button variant="outline-secondary" disabled={isRangeInvalid} onClick={() => exportReport('json')}>
                 <i className="bi bi-download" aria-hidden="true" />
-                {text.exportJson}
+                {labels.exportJson}
               </Button>
             </div>
           </Card>
         </>
       )}
-    </AdminLayout>
+    </ContentPage>
   );
 }

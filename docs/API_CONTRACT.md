@@ -102,7 +102,10 @@ Invalidates the current database session when present, clears the `sid` cookie,
 and returns `{ "success": true }`. Logout is safe to repeat.
 
 The session lifetime is configured with `SESSION_TTL_DAYS` and defaults to
-seven days. `Secure` is enabled automatically when `NODE_ENV=production`.
+one day. Each valid authenticated HTTP request extends the server-side session
+and refreshes the `sid` cookie to expire 24 hours after the latest activity.
+Expired sessions are rejected. `Secure` is enabled automatically when
+`NODE_ENV=production`.
 
 ### 2.3 Frontend Requirements
 
@@ -353,9 +356,13 @@ Response body:
 - A successful login creates a new server-side session.
 - The session identifier is delivered through an HttpOnly cookie.
 - The backend must not reveal whether an email exists when credentials are invalid.
-- Failed credentials are limited per email and client IP: five failures are
-  allowed in a 15-minute window; subsequent attempts return `429
-RATE_LIMIT_EXCEEDED` until the window expires. Runtime counters are stored in PostgreSQL.
+- Failed credentials are limited per normalized email/IP pair: after five
+  failed attempts, further attempts are locked for 60 seconds. A successful
+  login resets that account/IP counter. The pair-based key prevents one source
+  IP from locking the account out for users on other IPs.
+- Login attempts are also limited to 20 per IP in 60 seconds. Both limits
+  return `429 RATE_LIMIT_EXCEEDED` with a one-minute wait message and
+  `Retry-After`; counters expire automatically.
 
 **Possible errors:**
 
@@ -433,7 +440,7 @@ Unauthenticated requests return `401 UNAUTHENTICATED`.
 `MODERATOR` is a third user role stored in the existing User table. An approved
 admin creates or assigns it through the existing user endpoints. Pending,
 rejected and suspended accounts cannot be promoted to MODERATOR.
-The platform has one ADMIN: the protected account created from the bootstrap
+The platform has one ADMIN: the protected account created from the initial admin
 environment settings. Creating or promoting another ADMIN returns
 `409 SINGLE_ADMIN_ONLY`. The UI offers Student and Moderator for other accounts.
 A partial unique database index also prevents concurrent ADMIN creation.
@@ -479,11 +486,18 @@ the same booking and notification rules as the admin form. Public booking
 operations are removed; student bookings still use the session API.
 Browser sessions are required to manage keys; public keys cannot manage keys.
 
-The default limit is 100 requests per 60-second fixed window per key, configured
-with `PUBLIC_API_RATE_LIMIT` and `PUBLIC_API_RATE_WINDOW_MS`. Runtime counters
-use atomic PostgreSQL `RateLimitBucket` updates, shared across backend instances.
-Authorized responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
-`Retry-After`; exhausted quotas return `429 RATE_LIMIT_EXCEEDED`.
+All backend HTTP routes are limited to 200 requests per IP in a 60-second
+fixed window by `IP_RATE_LIMIT` and `IP_RATE_WINDOW_MS`. Compose trusts one
+proxy hop from Caddy; Express `request.ip` therefore uses the forwarded client
+address rather than Caddy's address. Runtime counters use atomic PostgreSQL
+`RateLimitBucket` updates shared across backend instances. Exhausted quotas
+return `429 RATE_LIMIT_EXCEEDED` with `Retry-After` and reset automatically
+when the window expires.
+
+The public API also retains a per-key limit of 200 requests per 60-second
+window, configured with `PUBLIC_API_RATE_LIMIT` and
+`PUBLIC_API_RATE_WINDOW_MS`. Authorized responses include
+`X-RateLimit-Limit`, `X-RateLimit-Remaining` and `Retry-After`.
 
 Swagger is served at `/api/docs` directly and `/campus-api/api/docs` through Caddy;
 it selects the matching server prefix unless `SWAGGER_SERVER_URL` overrides it.
@@ -592,8 +606,8 @@ and list campus bookings.
 
 - `GET /rooms` returns a JSON array of room objects.
 - `GET /rooms/search` returns `{ "items": [...], "total": 0, "page": 1,
-"pageSize": 20 }`. `page` and `pageSize` are numbers; `pageSize` is at most 100. Search filters include `q`, `type`, `minCapacity`, `location`, and
-  comma-separated `equipment`. Admins may additionally filter `active`.
+"pageSize": 20 }`. `page` and `pageSize` are numbers; `pageSize` is at most 100. Search filters include `q`, `type`, `minCapacity`, and
+  `location`. Admins may additionally filter `active`.
 - `GET /rooms/:id` returns one room. Students receive `404` for inactive rooms.
 - `GET /rooms/:id/availability?date=YYYY-MM-DD` returns `{ roomId, date,
 timezone, slots, week, durationMinutes, usage }`; each slot includes ISO `startsAt`/`endsAt`, campus timestamps with offsets, `available` (physical room availability), `bookable` (student eligibility), and `reason` (an error code or null). Admins see physical availability and may supply `userId` to inspect an approved student; they cannot book as students. Dates outside the current campus week return no slots.
@@ -739,6 +753,11 @@ HTTP `400 Bad Request`
 }
 ```
 
+The web app sends `X-BookIt-Client: web`. For those requests only, a `4xx` error is
+answered with HTTP `200`, the real status is in the `X-BookIt-Status` header (and in
+`statusCode`), and the body is unchanged. This keeps the browser console free of
+errors. Clients that do not send the header get the normal HTTP status.
+
 ### 6.1 Error Fields
 
 | Field        | Type   | Description                              |
@@ -826,11 +845,10 @@ The following points must be confirmed before considering this contract final:
 1. **Password rules:** Are minimum 8 and maximum 72 UTF-8 bytes sufficient? Is additional complexity required?
 2. **Registration fields:** Is email and password sufficient, or do we also need first name, last name, or other information?
 3. **Account status:** Do we need a `REJECTED` status in addition to `PENDING`, `APPROVED`, and `SUSPENDED`?
-4. **Session expiration:** What should be the session lifetime and expiration policy?
-5. **CORS and cookie configuration:** Confirm frontend origin and deployment setup.
-6. **Additional endpoints:** What other endpoints does the frontend require?
-7. **Error format:** Confirm that the proposed error structure works for frontend error handling.
-8. **API base path:** Confirm whether the API should use `/` or a prefix such as `/api`.
+4. **CORS and cookie configuration:** Confirm frontend origin and deployment setup.
+5. **Additional endpoints:** What other endpoints does the frontend require?
+6. **Error format:** Confirm that the proposed error structure works for frontend error handling.
+7. **API base path:** Confirm whether the API should use `/` or a prefix such as `/api`.
 
 ---
 
@@ -852,7 +870,10 @@ The following points must be confirmed before considering this contract final:
 - Starts must be future full hours. Meetings last one elapsed hour; study sessions last four elapsed hours.
   The interval must end by midnight on the selected campus day. Midnight is an exclusive end,
   so a Sunday booking can finish exactly at the following Monday's midnight.
-- Each student may reserve each type once per campus day and three times per campus week.
+- Each student has a daily and a weekly limit per room type (default: 1 per campus day,
+  3 per campus week). The administrator changes them with `PUT /bookings/limits`
+  `{ "daily": 2, "weekly": 5 }` (ADMIN only; `weekly` cannot be lower than `daily`).
+  Existing bookings are kept when a limit is lowered.
   Completed, running and future confirmed bookings count. Late student cancellations
   of confirmed bookings (30 minutes or less before start) also count and block that day.
   The two types may be booked on the same day if their intervals do not overlap.
@@ -865,9 +886,6 @@ The following points must be confirmed before considering this contract final:
 
 Room rules:
 
-- Equipment is optional. Canonical inventory values for Wi-Fi and power sockets are `wifi` and `power`.
-  Known display labels such as `Wi-Fi` and `Power sockets` are normalized; other equipment labels are accepted.
-- Missing equipment never blocks saving or booking a room. Migration never invents equipment.
 - Deleting a room permanently while a confirmed booking is running returns `409 ROOM_HAS_ACTIVE_BOOKING`
   with no changes. A deleted room returns `404` everywhere and cannot be restored; importing its ID returns `400`.
 - Disabling a room keeps running bookings and cancels future confirmed bookings in the same transaction and notifies affected students.
@@ -875,9 +893,9 @@ Room rules:
 - Room type changes are refused while running/future confirmed bookings exist (`ROOM_TYPE_CONFLICT`).
   Historical bookings keep a type snapshot, so later room edits cannot reclassify old report counts.
 - Room imports identify existing rooms by `id`; names are not unique identifiers.
-  CSV columns: `id,name,type,capacity,location,active,equipment,availableHours`.
+  CSV columns: `id,name,type,capacity,location,active,availableHours`.
   Older CSV files without the schedule column remain accepted.
-  `equipment` and `availableHours` are JSON arrays inside their CSV cells. Import is atomic.
+  `availableHours` is a JSON array inside its CSV cell. Import is atomic.
 - Daily `availableHours` contains selected hour starts (integers 0–23); [] closes all slots.
   Study bookings may start on any full hour (for example, 09–13 or 10–14).
   Every hour of the four-hour interval must be enabled; the booking must end by midnight.

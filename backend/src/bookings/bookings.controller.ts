@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
@@ -19,17 +20,18 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
 import { SessionGuard } from "../auth/session.guard.js";
 import { AccountStatusGuard } from "../auth/account-status.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
-import { CurrentUser, Roles } from "../auth/decorators.js";
+import { CurrentUser, Roles } from "../auth/auth.decorators.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { BookingsService } from "./bookings.service.js";
 import {
   BookingQueryDto,
   CreateBookingDto,
   BookingUsageQueryDto,
+  BookingLimitsDto,
 } from "./dto/booking.dto.js";
 import {
   BookingPolicyDto,
@@ -65,6 +67,15 @@ export class BookingsController {
   @ApiOkResponse({ type: BookingPolicyDto })
   policy() {
     return this.bookings.policy();
+  }
+
+  @Put("limits")
+  @Roles("ADMIN")
+  @ApiOkResponse({ type: BookingPolicyDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiForbiddenResponse({ type: ApiErrorDto })
+  updateLimits(@Body() dto: BookingLimitsDto) {
+    return this.bookings.updateLimits(dto);
   }
 
   @Get("usage")

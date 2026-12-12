@@ -1,5 +1,10 @@
 const en = {
   unlinkedUser: 'No linked account',
+  bookingLimits: 'Booking limits',
+  dailyLimit: 'Bookings per day (each room type)',
+  weeklyLimit: 'Bookings per week (each room type)',
+  limitsHint: 'New limits apply to new bookings. Existing bookings are kept.',
+  save: 'Save',
   actions: 'Actions',
   all: 'All',
   allStatuses: 'All statuses',
@@ -15,7 +20,6 @@ const en = {
   from: 'From',
   noResults: 'No results found.',
   reservations: 'Reservations',
-  reservationsDescription: 'Review campus reservations in Africa/Casablanca time.',
   room: 'Room',
   status: 'Status',
   student: 'Student',
@@ -28,6 +32,11 @@ type ReservationsText = typeof en;
 
 const fr: ReservationsText = {
   unlinkedUser: 'Aucun compte associé',
+  bookingLimits: 'Limites de réservation',
+  dailyLimit: 'Réservations par jour (par type de salle)',
+  weeklyLimit: 'Réservations par semaine (par type de salle)',
+  limitsHint: 'Les nouvelles limites s’appliquent aux nouvelles réservations. Les réservations existantes sont conservées.',
+  save: 'Enregistrer',
   actions: 'Actions',
   all: 'Tous',
   allStatuses: 'Tous les statuts',
@@ -43,7 +52,6 @@ const fr: ReservationsText = {
   from: 'Du',
   noResults: 'Aucun résultat.',
   reservations: 'Réservations',
-  reservationsDescription: 'Consultez les réservations selon le fuseau Africa/Casablanca.',
   room: 'Salle',
   status: 'Statut',
   student: 'Étudiant',
@@ -54,6 +62,11 @@ const fr: ReservationsText = {
 
 const ar: ReservationsText = {
   unlinkedUser: 'لا يوجد حساب مرتبط',
+  bookingLimits: 'حدود الحجز',
+  dailyLimit: 'الحجوزات في اليوم (لكل نوع قاعة)',
+  weeklyLimit: 'الحجوزات في الأسبوع (لكل نوع قاعة)',
+  limitsHint: 'تُطبَّق الحدود الجديدة على الحجوزات الجديدة، وتبقى الحجوزات الحالية.',
+  save: 'حفظ',
   actions: 'الإجراءات',
   all: 'الكل',
   allStatuses: 'جميع الحالات',
@@ -69,7 +82,6 @@ const ar: ReservationsText = {
   from: 'من',
   noResults: 'لا توجد نتائج.',
   reservations: 'الحجوزات',
-  reservationsDescription: 'مراجعة الحجوزات حسب توقيت Africa/Casablanca.',
   room: 'الغرفة',
   status: 'الحالة',
   student: 'طالب',

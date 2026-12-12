@@ -17,7 +17,6 @@ type ConfirmDialogProps = {
   children?: ReactNode;
 };
 
-/** Asks before a change that is hard to undo. A bottom sheet on phones. */
 export default function ConfirmDialog(properties: ConfirmDialogProps) {
   const {
     open,
@@ -53,8 +52,8 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
         if (!busy) onCancel();
       }}
     >
-      <div className="bookit-modal-body">
-        <div className="bookit-modal-head">
+      <div className="bookit-modal-body d-grid gap-3">
+        <div className="d-flex align-items-start justify-content-between gap-3">
           <span className={`bookit-tile is-${tone}`}>
             <i className={tone === 'danger' ? 'bi bi-exclamation-triangle' : 'bi bi-shield-check'} aria-hidden="true" />
           </span>
@@ -72,7 +71,7 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
         <h2 id={titleId}>{title}</h2>
         <div className="bookit-modal-text">{children}</div>
         {error && <Alert variant="danger" role="alert">{error}</Alert>}
-        <div className="bookit-modal-actions">
+        <div className="bookit-modal-actions d-flex flex-wrap justify-content-end gap-3 mt-2">
           <Button variant="outline-secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
           <Button variant={tone} disabled={confirmDisabled} loading={busy} onClick={onConfirm}>{confirmLabel}</Button>
         </div>

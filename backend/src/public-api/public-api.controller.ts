@@ -1,37 +1,11 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Put,
-  Req,
-  UseGuards,
-} from "@nestjs/common";
-import {
-  ApiBadRequestResponse,
-  ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from "@nestjs/swagger";
-import {
-  ApiKeyGuard,
-  ApiKeyScopes,
-  type ApiKeyRequest,
-} from "../api-keys/api-key.guard.js";
-import { ApiErrorDto } from "../common/errors/api-error.dto.js";
+import { Body, Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { ApiBadRequestResponse, ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse,
+  ApiOkResponse, ApiOperation, ApiResponse, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
+import { ApiKeyGuard, ApiKeyScopes, type ApiKeyRequest } from "../api-keys/api-key.guard.js";
+import { ApiErrorDto } from "../shared/errors/api-error.dto.js";
 import { RoomResponseDto } from "../rooms/room-response.dto.js";
 import { RoomsService } from "../rooms/rooms.service.js";
-import {
-  CreateRoomDto,
-  ReplaceRoomDto,
-} from "../rooms/room-input.dto.js";
+import { CreateRoomDto, ReplaceRoomDto } from "../rooms/room-mutation.dto.js";
 
 @ApiTags("public-api")
 @ApiBearerAuth()
@@ -72,7 +46,6 @@ export class PublicApiController {
             capacity: 20,
             location: "First floor",
             active: true,
-            equipment: ["wifi", "power"],
             availableHours: [8, 9, 10, 14, 15],
             available: true,
           },
@@ -96,7 +69,6 @@ export class PublicApiController {
         capacity: 20,
         location: "First floor",
         active: true,
-        equipment: ["wifi", "power"],
         availableHours: [8, 9, 10, 14, 15],
         available: true,
       },

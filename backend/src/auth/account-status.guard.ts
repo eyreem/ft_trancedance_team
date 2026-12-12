@@ -1,10 +1,6 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-} from '@nestjs/common';
-import { AppException } from '../common/errors/app.exception.js';
-import { ErrorCode } from '../common/errors/error-codes.js';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { AppException } from '../shared/errors/app.exception.js';
+import { ErrorCode } from '../shared/errors/error-codes.js';
 import type { AuthenticatedRequest } from './session.guard.js';
 
 @Injectable()

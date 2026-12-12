@@ -222,7 +222,7 @@ export default function Register() {
 
           <SiteCallout tone="info" title={text.approvalTitle}>{text.approvalHint}</SiteCallout>
 
-          <Button className="site-btn site-btn-lg site-btn-block" type="submit" loading={busy}>
+          <Button className="w-100" type="submit" loading={busy}>
             {busy ? text.registerLoading : text.registerSubmit}
           </Button>
         </fieldset>

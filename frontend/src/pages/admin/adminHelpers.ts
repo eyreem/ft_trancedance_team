@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react';
 import type { RoomInput } from '../../api/admin/rooms';
+import { apiErrorMessage } from '../../i18n/apiErrors';
 import { locales, type Language } from '../../i18n/languages';
 
 import { campusTimezone } from '../../campusTime';
 export { campusDate as dateKey, campusTimezone, campusMidnight } from '../../campusTime';
 
-/** The message of a failed request, or the fallback text when the error has no message. */
-export function errorMessage(error: unknown, fallback: string)
+export const pageSize = 20;
+
+export function errorCode(error: unknown, fallback: string)
 {
   return error instanceof Error ? error.message : fallback;
+}
+
+export function errorText(code: string, language: Language)
+{
+  return apiErrorMessage(code, language) || code;
 }
 
 export function useNow()
@@ -156,8 +163,7 @@ export type CheckedRoom = {
   value?: RoomInput & { id?: string };
 };
 
-/** The CSV columns of a room, used by the export, the template and the import check. */
-export const roomCsvColumns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'equipment', 'availableHours'];
+export const roomCsvColumns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'availableHours'];
 
 export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
@@ -178,12 +184,6 @@ export function validateRoomsCsv(input: string): CheckedRoom[] {
     if (type !== 'study' && type !== 'meeting') issues.push('invalidType');
     if (id && ids.has(id)) issues.push('duplicateRoom');
     if (id) ids.add(id);
-    let equipment: string[] = [];
-    try {
-      const value: unknown = JSON.parse(read('equipment'));
-      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) issues.push('invalidCsv');
-      else equipment = value;
-    } catch { issues.push('invalidCsv'); }
     let availableHours: number[] | undefined;
     if (header.includes('availableHours')) {
       try {
@@ -196,7 +196,7 @@ export function validateRoomsCsv(input: string): CheckedRoom[] {
     const result: CheckedRoom = { row: index + 2, name, capacity, type, location, issues: [...new Set(issues)] };
     if (!issues.length) result.value = {
       ...(id ? { id } : {}), name, location, capacity: Number(capacity),
-      type: type as RoomInput['type'], active: active === 'true', equipment,
+      type: type as RoomInput['type'], active: active === 'true',
       ...(availableHours !== undefined ? { availableHours } : {}),
     };
     return result;

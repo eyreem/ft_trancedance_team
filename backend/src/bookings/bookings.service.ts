@@ -1,18 +1,18 @@
-import { roomAndBookingManagers } from "../auth/permissions.js";
-import { reservations } from "../monitoring/metrics.js";
+import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
+import { reservations } from "../monitoring/prometheus-metrics.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma, type Booking, type Room, type User } from "@prisma/client";
-import { CampusChanges } from "../common/campus-changes.js";
+import { CampusChanges } from "../shared/events/campus-changes.js";
 import type { AuthenticatedUser } from "../auth/authorization.types.js";
 import { PrismaService } from "../prisma.service.js";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 import { RoomsService } from "../rooms/rooms.service.js";
 import {
   NotificationsService,
   type NotificationDetails,
 } from "../notifications/notifications.service.js";
-import { Clock } from "../common/clock.service.js";
+import { Clock } from "../shared/time/clock.service.js";
 import {
   CAMPUS_TIMEZONE,
   bookingInterval,
@@ -25,6 +25,7 @@ import {
 } from "./booking-time.js";
 import {
   bookingPolicy,
+  readLimits,
   quotaWeekBookings,
   assertQuota,
   quotaReason,
@@ -32,6 +33,7 @@ import {
   remainingPlaces,
   type BookingPeriod,
 } from "./booking-policy.js";
+import type { BookingLimitsDto } from "./dto/booking.dto.js";
 import type { BookingQueryDto, CreateBookingDto } from "./dto/booking.dto.js";
 
 type BookingWithRoom = Booking & { room: Room };
@@ -63,7 +65,7 @@ export class BookingsService {
             now,
           );
           const weekly = await quotaWeekBookings(tx, actor.id, now);
-          assertQuota(weekly, room.type, startsAt);
+          assertQuota(weekly, room.type, startsAt, await readLimits(tx));
           await this.checkAvailability(tx, actor.id, room, {
             startsAt,
             endsAt,
@@ -251,8 +253,22 @@ export class BookingsService {
     return { ...booking, room: this.rooms.withMedia(booking.room) };
   }
 
-  policy() {
-    return bookingPolicy(this.clock.now());
+  async policy() {
+    return bookingPolicy(this.clock.now(), await readLimits(this.prisma));
+  }
+
+  async updateLimits(limits: BookingLimitsDto) {
+    if (limits.weekly < limits.daily)
+      throw new AppException(
+        400,
+        ErrorCode.VALIDATION_ERROR,
+        "The weekly limit cannot be lower than the daily limit",
+      );
+    await this.prisma.bookingLimits.update({
+      where: { id: 1 },
+      data: { daily: limits.daily, weekly: limits.weekly },
+    });
+    return this.policy();
   }
 
   async usage(actor: AuthenticatedUser, requestedUserId?: string) {
@@ -270,7 +286,7 @@ export class BookingsService {
       throw new AppException(404, ErrorCode.NOT_FOUND, "Student not found");
     const now = this.clock.now();
     const bookings = await quotaWeekBookings(this.prisma, studentId, now);
-    return { userId: studentId, ...studentUsage(bookings, now) };
+    return { userId: studentId, ...studentUsage(bookings, now, await readLimits(this.prisma)) };
   }
 
   async availability(
@@ -317,9 +333,10 @@ export class BookingsService {
         (tx) => this.readAvailability(tx, roomId, date, studentId, now),
         { isolationLevel: "RepeatableRead" },
       );
-    const policy = bookingPolicy(now);
+    const limits = await readLimits(this.prisma);
+    const policy = bookingPolicy(now, limits);
     const limitReason = candidates.length
-      ? quotaReason(quotaBookings, room.type, new Date(candidates[0].startsAt))
+      ? quotaReason(quotaBookings, room.type, new Date(candidates[0].startsAt), limits)
       : null;
     return {
       roomId,
@@ -332,7 +349,7 @@ export class BookingsService {
         date >= policy.week.startsOn && date <= policy.week.endsOn,
       userId: studentId ?? null,
       usage: studentId
-        ? { userId: studentId, ...studentUsage(quotaBookings, now) }
+        ? { userId: studentId, ...studentUsage(quotaBookings, now, limits) }
         : null,
       slots: candidates.map((slot) => {
         const startsAt = new Date(slot.startsAt),
@@ -564,5 +581,4 @@ export class BookingsService {
       error.message.includes("Booking_confirmed_room_period_excl")
     );
   }
-
 }

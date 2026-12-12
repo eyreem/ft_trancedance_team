@@ -1,10 +1,8 @@
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
 
 export const CAMPUS_TIMEZONE = "Africa/Casablanca";
 export const HOUR_MS = 3_600_000;
-export const DAILY_BOOKING_LIMIT = 1;
-export const WEEKLY_BOOKING_LIMIT = 3;
 export const BOOKING_HOURS = { meeting: 1, study: 4 } as const;
 export const LATE_CANCELLATION_MS = 30 * 60_000;
 

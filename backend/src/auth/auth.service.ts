@@ -2,9 +2,9 @@ import { Injectable } from "@nestjs/common";
 import { Prisma, type UserStatus } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { createHash, randomBytes } from "node:crypto";
-import { AppException } from "../common/errors/app.exception.js";
-import { ErrorCode } from "../common/errors/error-codes.js";
-import { UserResponseDto } from "../common/errors/user-response.dto.js";
+import { AppException } from "../shared/errors/app.exception.js";
+import { ErrorCode } from "../shared/errors/error-codes.js";
+import { UserResponseDto } from "../shared/errors/user-response.dto.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { CreateAdminUserDto } from "./dto/create-admin-user.dto.js";
@@ -15,17 +15,17 @@ import type { AuthenticatedUser } from "./authorization.types.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { LoginRateLimitService } from "./login-rate-limit.service.js";
 import { PageQueryDto } from "../rooms/room-query.dto.js";
-import { Clock } from "../common/clock.service.js";
-import { CampusChanges } from "../common/campus-changes.js";
+import { Clock } from "../shared/time/clock.service.js";
+import { CampusChanges } from "../shared/events/campus-changes.js";
 import { cancelFutureUserBookings } from "../bookings/account-bookings.js";
 
 const BCRYPT_ROUNDS = 12;
 export const SESSION_COOKIE_NAME = "sid";
-const sessionTtlDays = Number(process.env.SESSION_TTL_DAYS ?? "7");
+const sessionTtlDays = Number(process.env.SESSION_TTL_DAYS ?? "1");
 export const SESSION_TTL_MS =
   (Number.isInteger(sessionTtlDays) && sessionTtlDays > 0
     ? sessionTtlDays
-    : 7) * 86_400_000;
+    : 1) * 86_400_000;
 
 @Injectable()
 export class AuthService {
@@ -81,6 +81,7 @@ export class AuthService {
         "Invalid email or password",
       );
     }
+    this.assertApproved(user.status);
     await this.loginRateLimit.reset(dto.email, clientAddress);
     const token = randomBytes(32).toString("base64url");
     const current = await this.prisma.$transaction(async (tx) => {
@@ -111,12 +112,16 @@ export class AuthService {
     return { token, user: this.toUserResponse(current) };
   }
 
-  async getUserBySessionToken(token: string): Promise<AuthenticatedUser> {
+  async getUserBySessionToken(
+    token: string,
+    refreshExpiry = true,
+  ): Promise<AuthenticatedUser> {
+    const now = new Date();
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: this.hashToken(token) },
       include: { user: true },
     });
-    if (!session || session.expiresAt <= new Date()) {
+    if (!session || session.expiresAt <= now) {
       if (session)
         await this.prisma.session.deleteMany({ where: { id: session.id } });
       throw new AppException(
@@ -124,6 +129,19 @@ export class AuthService {
         ErrorCode.UNAUTHENTICATED,
         "Authentication required",
       );
+    }
+    if (refreshExpiry) {
+      const refreshed = await this.prisma.session.updateMany({
+        where: { id: session.id, expiresAt: { gt: now } },
+        data: { expiresAt: new Date(now.getTime() + SESSION_TTL_MS) },
+      });
+      if (refreshed.count !== 1) {
+        throw new AppException(
+          401,
+          ErrorCode.UNAUTHENTICATED,
+          "Authentication required",
+        );
+      }
     }
     return session.user;
   }
@@ -147,7 +165,7 @@ export class AuthService {
       throw new AppException(
         409,
         ErrorCode.SINGLE_ADMIN_ONLY,
-        "Only the bootstrap account can be an administrator",
+        "Only the initial admin account can be an administrator",
       );
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     try {
@@ -221,7 +239,7 @@ export class AuthService {
           throw new AppException(
             409,
             ErrorCode.SINGLE_ADMIN_ONLY,
-            "Only the bootstrap account can be an administrator",
+            "Only the initial admin account can be an administrator",
           );
         if (
           target.isPrimaryAdmin &&

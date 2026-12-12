@@ -1,11 +1,12 @@
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { AppException } from "./common/errors/app.exception.js";
-import { AllExceptionsFilter } from "./common/errors/all-exceptions.filter.js";
-import { ErrorCode } from "./common/errors/error-codes.js";
-import { toValidationDetails } from "./common/errors/validation-errors.js";
+import { AppException } from "./shared/errors/app.exception.js";
+import { AllExceptionsFilter } from "./shared/errors/all-exceptions.filter.js";
+import { ErrorCode } from "./shared/errors/error-codes.js";
+import { toValidationDetails } from "./shared/errors/validation-errors.js";
 import type { Request } from "express";
-import { observeHttp } from "./monitoring/metrics.js";
+import { observeHttp } from "./monitoring/prometheus-metrics.js";
+import { readSessionToken } from "./auth/session-cookie.js";
 
 export function configureApp(app: INestApplication): void {
   const trustProxyHops = Number.parseInt(
@@ -57,9 +58,7 @@ export function configureApp(app: INestApplication): void {
       const unsafe = !["GET", "HEAD", "OPTIONS"].includes(
         request.method.toUpperCase(),
       );
-      const hasSession = request.headers.cookie
-        ?.split(";")
-        .some((part) => part.trim().startsWith("sid="));
+      const hasSession = readSessionToken(request) !== undefined;
       const browserAuth =
         request.path === "/auth/login" || request.path === "/auth/register";
       if (unsafe && (hasSession || browserAuth)) {
