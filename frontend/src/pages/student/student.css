@@ -77,35 +77,41 @@
   font-weight: 700;
 }
 
-.student-notification-link {
+.student-header:has(.student-notifications-panel) {
+  z-index: 50;
+}
+
+.student-notifications {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  color: var(--color-text);
 }
 
-.student-notification-link:hover {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.student-unread-count {
+.student-notifications-unread {
   position: absolute;
-  top: 2px;
+  inset-block-start: 0;
   inset-inline-end: 0;
-  min-width: 17px;
-  padding: 1px 4px;
-  border: 2px solid var(--color-surface);
-  border-radius: 999px;
-  background: var(--color-primary);
-  color: var(--color-on-solid);
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
+}
+
+.student-notifications-panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  inline-size: min(320px, calc(100vw - var(--space-7)));
+  max-block-size: min(360px, calc(100dvh - 96px));
+  background: var(--color-surface);
+  box-shadow: 0 18px 36px -24px color-mix(in srgb, var(--color-shadow-base) 40%, transparent);
+  overscroll-behavior: contain;
+  scroll-padding-block-start: 64px;
+}
+
+.student-notifications-toolbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+.student-notifications-panel .btn[aria-disabled='true'] {
+  opacity: var(--bs-btn-disabled-opacity);
 }
 
 .student-main {
@@ -538,7 +544,6 @@
   }
 
   .student-desktop-nav,
-  .student-notification-link,
   .student-account,
   .student-footer {
     display: none;
@@ -547,6 +552,16 @@
   .student-header-actions {
     gap: 8px;
     margin-inline-start: auto;
+  }
+
+  .student-notifications {
+    position: static;
+  }
+
+  .student-notifications-panel {
+    inset-inline: var(--space-4);
+    inline-size: auto;
+    max-block-size: min(360px, calc(100dvh - 132px));
   }
 
   .student-main {

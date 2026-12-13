@@ -14,14 +14,13 @@ type StudentLayoutProps = {
   activePage: StudentSection;
   language: StudentLanguage;
   onLanguageChange?: (language: StudentLanguage) => void;
-  unreadNotifications?: number;
+  notifications: ReactNode;
   children: ReactNode;
 };
 
 const navigation: { id: StudentSection; icon: string }[] = [
   { id: 'rooms', icon: 'door-closed' },
   { id: 'bookings', icon: 'calendar-event' },
-  { id: 'notifications', icon: 'bell' },
   { id: 'activity', icon: 'bar-chart' },
 ];
 
@@ -30,7 +29,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
     activePage,
     language,
     onLanguageChange,
-    unreadNotifications = 0,
+    notifications,
     children,
   } = properties;
   const session = useContext(SessionContext);
@@ -52,13 +51,6 @@ export default function StudentLayout(properties: StudentLayoutProps) {
   const text = studentText[language];
   const accountText = authText[language];
 
-  const labels: Record<StudentSection, string> = {
-    rooms: text.rooms,
-    bookings: text.bookings,
-    notifications: text.notifications,
-    activity: text.activity,
-  };
-
   return (
     <div className="student-layout" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <a className="skip-link" href="#student-main" onClick={(event) => { event.preventDefault(); document.getElementById('student-main')?.focus(); }}>
@@ -78,7 +70,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
                 className={activePage === item.id ? 'active' : ''}
                 aria-current={activePage === item.id ? 'page' : undefined}
               >
-                {labels[item.id]}
+                {text[item.id]}
               </Link>
             ))}
           </nav>
@@ -99,18 +91,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
                 </Button>
               ))}
             </div>
-            <Link
-              className="student-notification-link"
-              to="/notifications"
-              aria-label={`${text.notifications} (${unreadNotifications})`}
-            >
-              <i className="bi bi-bell" aria-hidden="true" />
-              {unreadNotifications > 0 && (
-                <span className="student-unread-count" aria-hidden="true">
-                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
-                </span>
-              )}
-            </Link>
+            {notifications}
             {session?.user && (
               <div className="student-account">
                 <Avatar name={session.user.name || session.user.email} size={32} />
@@ -147,12 +128,7 @@ export default function StudentLayout(properties: StudentLayoutProps) {
             aria-current={activePage === item.id ? 'page' : undefined}
           >
             <i className={`bi bi-${item.icon}`} style={{ fontSize: 19 }} aria-hidden="true" />
-            <span>
-              {labels[item.id]}
-              {item.id === 'notifications' && unreadNotifications > 0
-                ? ` (${unreadNotifications})`
-                : ''}
-            </span>
+            <span>{text[item.id]}</span>
           </Link>
         ))}
       </nav>

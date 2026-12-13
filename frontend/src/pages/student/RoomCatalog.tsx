@@ -73,7 +73,7 @@ export default function RoomCatalog(properties: StudentPageProps) {
       activePage="rooms"
       language={language}
       onLanguageChange={onLanguageChange}
-      unreadNotifications={properties.unreadNotifications}
+      notifications={properties.notifications}
     >
       <section className="student-catalog" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <header className="student-page-header">

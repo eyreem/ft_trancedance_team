@@ -79,7 +79,7 @@ export default function RoomDetails(properties: RoomDetailsProps) {
 
   return (
     <StudentLayout activePage="rooms" language={language} onLanguageChange={onLanguageChange}
-      unreadNotifications={properties.unreadNotifications}>
+      notifications={properties.notifications}>
       <section className="student-room-details" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {loading ? <Card><Spinner label={text.detailsLoading} /></Card> : error ? (
           <Alert variant="danger" role="alert">

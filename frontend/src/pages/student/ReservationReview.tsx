@@ -83,7 +83,7 @@ export default function ReservationReview({ clock, onConfirm, ...props }: Reserv
 
   return (
     <StudentLayout activePage="rooms" language={language} onLanguageChange={onLanguageChange}
-      unreadNotifications={props.unreadNotifications}>
+      notifications={props.notifications}>
       <section className="student-booking-review" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {!draft ? (
           <Card><EmptyState title={text.missingSelection} description={text.missingHint}

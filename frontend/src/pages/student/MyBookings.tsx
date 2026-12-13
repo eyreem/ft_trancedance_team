@@ -89,7 +89,7 @@ export default function MyBookings(properties: MyBookingsProps) {
       activePage="bookings"
       language={language}
       onLanguageChange={onLanguageChange}
-      unreadNotifications={properties.unreadNotifications}
+      notifications={properties.notifications}
     >
       <section className="student-bookings" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <header className="student-page-header">

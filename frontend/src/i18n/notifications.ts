@@ -1,6 +1,39 @@
 import type { ApiNotification } from '../api/student';
 import type { Language } from './languages';
 
+export const studentNotificationLabels = {
+  en: {
+    title: 'Notifications',
+    unread: 'Notifications (unread)',
+    close: 'Close notifications',
+    loading: 'Loading notifications…',
+    empty: 'No notifications yet.',
+    markRead: 'Mark as read',
+    markAllRead: 'Mark all as read',
+    actionError: 'Some notifications could not be updated. Try again.',
+  },
+  fr: {
+    title: 'Notifications',
+    unread: 'Notifications (non lues)',
+    close: 'Fermer les notifications',
+    loading: 'Chargement des notifications…',
+    empty: 'Aucune notification.',
+    markRead: 'Marquer comme lu',
+    markAllRead: 'Tout marquer comme lu',
+    actionError: 'Certaines notifications n’ont pas pu être mises à jour. Réessayez.',
+  },
+  ar: {
+    title: 'الإشعارات',
+    unread: 'الإشعارات (غير مقروءة)',
+    close: 'إغلاق الإشعارات',
+    loading: 'جارٍ تحميل الإشعارات…',
+    empty: 'لا توجد إشعارات بعد.',
+    markRead: 'تعليم كمقروء',
+    markAllRead: 'تعليم الكل كمقروء',
+    actionError: 'تعذر تحديث بعض الإشعارات. حاول مجددًا.',
+  },
+};
+
 const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, string>> = {
   en: {
     'booking.confirmed': 'Booking confirmed',

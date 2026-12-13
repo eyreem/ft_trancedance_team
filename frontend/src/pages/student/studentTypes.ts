@@ -1,7 +1,7 @@
-import type { ApiNotification } from '../../api/student';
+import type { ReactNode } from 'react';
 import type { StudentLanguage } from '../../i18n/student';
 
-export type StudentSection = 'rooms' | 'bookings' | 'notifications' | 'activity';
+export type StudentSection = 'rooms' | 'bookings' | 'activity';
 export type StudentPage = StudentSection | 'review' | 'success';
 
 export type RoomType = 'study' | 'meeting';
@@ -67,8 +67,6 @@ export type StudentReservation = {
   cancellationReason?: string | null;
 };
 
-export type StudentNotification = ApiNotification;
-
 export type StudentActivityEvent = {
   id: string;
   kind: 'booked' | 'completed' | 'cancelled';
@@ -92,8 +90,8 @@ export type StudentActivityData = {
 export type StudentPageProps = {
   language: StudentLanguage;
   onLanguageChange: (language: StudentLanguage) => void;
+  notifications: ReactNode;
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
-  unreadNotifications?: number;
 };

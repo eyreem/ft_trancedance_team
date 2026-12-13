@@ -18,7 +18,7 @@ export default function BookingSuccess({ reservation, clock, ...props }: Booking
 
   return (
     <StudentLayout activePage="bookings" language={language} onLanguageChange={onLanguageChange}
-      unreadNotifications={props.unreadNotifications}>
+      notifications={props.notifications}>
       <section className="student-booking-success" lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         {props.error ? (
           <Alert variant="danger" role="alert">{props.error} <Button onClick={props.onRetry}>{text.retry}</Button></Alert>

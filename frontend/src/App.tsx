@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Outlet, Route, Routes } from 'react-router';
+import { Navigate, Outlet, Route, Routes } from 'react-router';
 import Spinner from './components/Spinner';
 import { useLanguage } from './i18n/useLanguage';
 import { SessionContext, useSession } from './Session';
@@ -46,7 +46,7 @@ export default function App() {
         <Route element={<Suspense fallback={loading}><RequireStudent /></Suspense>}>
           <Route path="/rooms/:roomId?" element={<StudentWorkspace page="rooms" />} />
           <Route path="/bookings" element={<StudentWorkspace page="bookings" />} />
-          <Route path="/notifications" element={<StudentWorkspace page="notifications" />} />
+          <Route path="/notifications" element={<Navigate to="/bookings" replace />} />
           <Route path="/activity" element={<StudentWorkspace page="activity" />} />
           <Route path="/booking/review" element={<StudentWorkspace page="review" />} />
           <Route path="/booking/success/:bookingId?" element={<StudentWorkspace page="success" />} />

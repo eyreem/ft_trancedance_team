@@ -13,7 +13,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import BookingSuccess from './BookingSuccess';
 import MyBookings from './MyBookings';
 import MyActivity from './MyActivity';
-import StudentNotifications from './StudentNotifications';
+import StudentNotificationDropdown from './StudentNotificationDropdown';
 import ReservationReview from './ReservationReview';
 import RoomCatalog from './RoomCatalog';
 import RoomDetails from './RoomDetails';
@@ -21,7 +21,7 @@ import { clearReservationDraft, saveReservationDraft, type ReservationDraft } fr
 import { campusDate, campusMonday } from './studentAvailability';
 import { toWeeklyAvailability, toStudentActivity, toStudentReservation, toStudentRoom } from './studentAdapters';
 import { SessionContext } from '../../Session';
-import type { StudentPage, StudentReservation } from './studentTypes';
+import type { StudentPage, StudentPageProps, StudentReservation } from './studentTypes';
 
 export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const navigate = useNavigate();
@@ -33,7 +33,6 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   const confirming = useRef(false);
   const showActivity = page === 'activity';
   const showBookings = page === 'bookings';
-  const showNotifications = page === 'notifications';
   const receiptId = bookingId ?? (typeof state?.bookingId === 'string' ? state.bookingId : undefined);
   const revision = session?.revision;
   const routeRevision = `${key}:${revision}`;
@@ -45,10 +44,8 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     showActivity ? 'bookings?status=confirmed&period=upcoming&pageSize=1' : '', undefined, routeRevision,
   );
   const notificationQuery = useApiQuery<{ notifications: ApiNotification[] }>(
-    'notifications', undefined, showNotifications ? routeRevision : revision,
+    'notifications', undefined, revision,
   );
-  const notifications = (notificationQuery.data?.notifications ?? []);
-  const unreadNotifications = notifications.filter((item) => !item.isRead).length;
   const refresh = session?.refresh;
   const reloadNotifications = notificationQuery.reload;
 
@@ -97,9 +94,10 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     }
   }
 
-  async function markRead(id: string) {
+  async function readNotifications(id?: string) {
     try {
-      await markNotificationRead(id);
+      if (id === undefined) await markAllNotificationsRead();
+      else await markNotificationRead(id);
     } catch (error) {
       refreshIfSessionError(error);
       throw error;
@@ -108,26 +106,19 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     }
   }
 
-  async function markAllRead() {
-    try {
-      await markAllNotificationsRead();
-    } catch (error) {
-      refreshIfSessionError(error);
-      throw error;
-    } finally {
-      reloadNotifications();
-    }
-  }
-
-
-
-  const shared = { language, onLanguageChange: setLanguage, unreadNotifications };
-  if (showNotifications) {
-    return <StudentNotifications {...shared} clock={clock} notifications={notifications}
-      loading={notificationQuery.loading && !notificationQuery.data}
-      error={notificationQuery.error && apiErrorText(notificationQuery.error, language)}
-      onRetry={reloadNotifications} onMarkRead={markRead} onMarkAllRead={markAllRead} />;
-  }
+  const shared = {
+    language,
+    onLanguageChange: setLanguage,
+    notifications: <StudentNotificationDropdown
+      language={language}
+      items={notificationQuery.data?.notifications}
+      loading={notificationQuery.loading}
+      connected={Boolean(session?.connected)}
+      error={notificationQuery.error}
+      onRetry={reloadNotifications}
+      onRead={readNotifications}
+    />,
+  };
   if (showActivity) {
     return <LiveActivity {...shared} clock={clock} upcoming={upcoming} />;
   }
@@ -158,11 +149,10 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
   return <RoomCatalog {...shared} />;
 }
 
-function LiveActivity({ clock, upcoming, ...props }: Pick<LiveRoomProps,
-  'language' | 'onLanguageChange' | 'unreadNotifications'> & {
-    clock: string;
-    upcoming: ReturnType<typeof useApiQuery<Page<BookingWithRoom>>>;
-  }) {
+function LiveActivity({ clock, upcoming, ...props }: StudentHeaderProps & {
+  clock: string;
+  upcoming: ReturnType<typeof useApiQuery<Page<BookingWithRoom>>>;
+}) {
   const today = campusDate(clock);
   const range = { from: campusMidnight(campusMonday(clock)), to: campusMidnight(today, 1) };
   const [retry, setRetry] = useState(0);
@@ -185,13 +175,12 @@ function LiveActivity({ clock, upcoming, ...props }: Pick<LiveRoomProps,
     onRetry={() => { setRetry((value) => value + 1); upcoming.reload(); }} />;
 }
 
-type LiveRoomProps = {
+type StudentHeaderProps = Pick<StudentPageProps, 'language' | 'onLanguageChange' | 'notifications'>;
+
+type LiveRoomProps = StudentHeaderProps & {
   id: string;
   clock: string;
   onReview: (roomId: string, startsAt: string) => void;
-  unreadNotifications: number;
-  language: ReturnType<typeof useLanguage>['language'];
-  onLanguageChange: ReturnType<typeof useLanguage>['setLanguage'];
 };
 
 function LiveRoom({ id, clock, language, ...props }: LiveRoomProps) {
