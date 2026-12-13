@@ -2,7 +2,7 @@
   "uid": "bookit-database",
   "title": "BookIt Database Monitoring",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 3,
   "tags": [
     "bookit"
   ],
@@ -15,13 +15,13 @@
   "panels": [
     {
       "id": 1,
-      "title": "PostgreSQL connection",
-      "description": "Whether the exporter can connect to BookIt PostgreSQL.",
+      "title": "PostgreSQL availability",
+      "description": "Whether the PostgreSQL exporter can connect to the database.",
       "type": "stat",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 8,
+        "w": 24,
         "h": 4
       },
       "datasource": {
@@ -31,7 +31,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "none",
-          "noValue": "Unavailable",
+          "noValue": "No exporter result",
           "mappings": [
             {
               "type": "value",
@@ -50,11 +50,6 @@
         },
         "overrides": []
       },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
       "targets": [
         {
           "refId": "A",
@@ -63,18 +58,23 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
-      "id": 2,
-      "title": "Active queries",
-      "description": "Active sessions by database. An exporter query can count as an active session.",
-      "type": "stat",
+      "id": 4,
+      "title": "Database connections",
+      "description": "Open PostgreSQL sessions per non-template database.",
+      "type": "timeseries",
       "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 4
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -83,35 +83,30 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "Unavailable"
+          "noValue": "No data"
         },
         "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (datname) (pg_stat_activity_count{job=\"postgres\",datname!~\"|template[01]\",state=\"active\"})",
+          "expr": "pg_stat_database_numbackends{job=\"postgres\",datname!~\"|template[01]\"}",
           "legendFormat": "{{datname}}",
-          "instant": true,
-          "range": false
+          "instant": false,
+          "range": true
         }
       ]
     },
     {
       "id": 3,
       "title": "Database size",
-      "description": "On-disk size of each non-template database.",
-      "type": "stat",
+      "description": "Bytes used by each non-template database on the instance.",
+      "type": "timeseries",
       "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 4
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
       },
       "datasource": {
         "type": "prometheus",
@@ -120,268 +115,14 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "noValue": "Unavailable"
+          "noValue": "No data"
         },
         "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
       },
       "targets": [
         {
           "refId": "A",
           "expr": "pg_database_size_bytes{job=\"postgres\",datname!~\"|template[01]\"}",
-          "legendFormat": "{{datname}}",
-          "instant": true,
-          "range": false
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "title": "Database connections",
-      "description": "Total PostgreSQL backends and sessions actively running a query.",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "pg_stat_database_numbackends{job=\"postgres\",datname!~\"|template[01]\"}",
-          "legendFormat": "{{datname}} · total",
-          "instant": false,
-          "range": true
-        },
-        {
-          "refId": "B",
-          "expr": "sum by (datname) (pg_stat_activity_count{job=\"postgres\",datname!~\"|template[01]\",state=\"active\"})",
-          "legendFormat": "{{datname}} · active",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 5,
-      "title": "Transaction activity",
-      "description": "Commit and rollback rates for each database over five minutes.",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(pg_stat_database_xact_commit{job=\"postgres\",datname!~\"|template[01]\"}[5m])",
-          "legendFormat": "{{datname}} · commits",
-          "instant": false,
-          "range": true
-        },
-        {
-          "refId": "B",
-          "expr": "rate(pg_stat_database_xact_rollback{job=\"postgres\",datname!~\"|template[01]\"}[5m])",
-          "legendFormat": "{{datname}} · rollbacks",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 6,
-      "title": "Buffer cache hit ratio",
-      "description": "Share of PostgreSQL block accesses served by shared buffers over five minutes. Gaps indicate no block accesses or unavailable data.",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "noValue": "Unavailable",
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(pg_stat_database_blks_hit{job=\"postgres\",datname!~\"|template[01]\"}[5m]) / ((rate(pg_stat_database_blks_hit{job=\"postgres\",datname!~\"|template[01]\"}[5m]) + rate(pg_stat_database_blks_read{job=\"postgres\",datname!~\"|template[01]\"}[5m])) > 0)",
-          "legendFormat": "{{datname}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 7,
-      "title": "Deadlocks in five minutes",
-      "description": "Estimated increase in PostgreSQL deadlocks over five minutes.",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 12,
-        "y": 12,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          },
-          "custom": {
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "increase(pg_stat_database_deadlocks{job=\"postgres\",datname!~\"|template[01]\"}[5m])",
-          "legendFormat": "{{datname}}",
-          "instant": false,
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 8,
-      "title": "Sessions waiting for locks",
-      "description": "Active sessions for which PostgreSQL reports a Lock wait event.",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 24,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum by (datname) (pg_stat_activity_count{job=\"postgres\",datname!~\"|template[01]\",wait_event_type=\"Lock\"})) or (0 * sum by (datname) (pg_stat_activity_count{job=\"postgres\",datname!~\"|template[01]\"}))",
           "legendFormat": "{{datname}}",
           "instant": false,
           "range": true

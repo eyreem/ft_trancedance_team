@@ -2,7 +2,7 @@
   "uid": "bookit-application",
   "title": "BookIt Application Monitoring",
   "schemaVersion": 41,
-  "version": 2,
+  "version": 4,
   "tags": [
     "bookit"
   ],
@@ -14,360 +14,120 @@
   },
   "panels": [
     {
-      "title": "HTTP requests per second",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(bookit_http_requests_total{route!~\"/health.*|/ready\"}[2m]))",
-          "legendFormat": "HTTP requests per second",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 2,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Completed API requests per second over two minutes, excluding health checks."
-    },
-    {
-      "title": "HTTP 5xx error rate",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "noValue": "Unavailable",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0.05
-              }
-            ]
-          },
-          "custom": {
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(rate(bookit_http_requests_total{route!~\"/health.*|/ready\",status_code=~\"5..\"}[5m])) or (0 * sum(rate(bookit_http_requests_total{route!~\"/health.*|/ready\"}[5m])))) / (sum(rate(bookit_http_requests_total{route!~\"/health.*|/ready\"}[5m])) > 0)",
-          "legendFormat": "HTTP 5xx error rate",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 3,
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Share of API responses with a 5xx status over five minutes. The alert also requires at least 30 requests."
-    },
-    {
-      "title": "HTTP responses by status code",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (status_code) (rate(bookit_http_requests_total{route!~\"/health.*|/ready\"}[2m]))",
-          "legendFormat": "{{status_code}}",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 4,
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Completed API responses per second grouped by HTTP status code, excluding health checks."
-    },
-    {
-      "title": "Average request duration",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(bookit_http_request_duration_seconds_sum{route!~\"/health.*|/ready\"}[5m])) / (sum(rate(bookit_http_request_duration_seconds_count{route!~\"/health.*|/ready\"}[5m])) > 0)",
-          "legendFormat": "Average request duration",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 5,
-      "gridPos": {
-        "x": 12,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Mean request duration from the histogram sum and count over five minutes."
-    },
-    {
-      "title": "P95 request latency",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "Unavailable",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          },
-          "custom": {
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(bookit_http_request_duration_seconds_bucket{route!~\"/health.*|/ready\"}[5m])))",
-          "legendFormat": "P95 request latency",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 6,
-      "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Estimated 95th percentile latency over five minutes from the histogram buckets."
-    },
-    {
-      "title": "Backend CPU consumption",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "suffix: cores",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(process_cpu_seconds_total{job=\"backend\"}[2m])",
-          "legendFormat": "Backend CPU consumption",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "description": "Backend process CPU time per second. One core equals 1.",
-      "id": 7,
-      "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "title": "Backend resident memory",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "process_resident_memory_bytes{job=\"backend\"}",
-          "legendFormat": "Backend resident memory",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 8,
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Resident memory of the backend process."
-    },
-    {
-      "title": "Backend event loop lag",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "nodejs_eventloop_lag_seconds{job=\"backend\"}",
-          "legendFormat": "Backend event loop lag",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "id": 9,
-      "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "description": "Node.js event loop lag reported by the backend."
-    },
-    {
-      "title": "Successful reservations",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(increase(bookit_reservations_created_total[5m]))",
-          "legendFormat": "Successful reservations",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "description": "Committed reservations in a moving five-minute window.",
-      "id": 10,
-      "gridPos": {
-        "x": 0,
-        "y": 32,
-        "w": 12,
-        "h": 8
-      }
-    },
-    {
-      "title": "Active WebSocket connections",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "bookit-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unavailable"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(bookit_websocket_connections)",
-          "legendFormat": "Active WebSocket connections",
-          "instant": false,
-          "range": true
-        }
-      ],
       "id": 11,
+      "title": "Backend availability",
+      "description": "Result of the API readiness probe, including its PostgreSQL check.",
+      "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 32,
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bookit-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "No probe result",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Unavailable",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Operational",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"bookit-probe\",service=\"backend-ready\"}",
+          "legendFormat": "API readiness",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "title": "HTTP requests per second",
+      "description": "Completed API responses per second over five minutes, excluding health checks.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
         "w": 12,
         "h": 8
       },
-      "description": "Authenticated WebSocket connections reported by the backend."
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bookit-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(bookit_http_request_duration_seconds_count{job=\"backend\"}[5m])",
+          "legendFormat": "Requests",
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "P95 response latency",
+      "description": "Estimated 95th-percentile API response time over five minutes, excluding health checks.",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bookit-prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(bookit_http_request_duration_seconds_bucket{job=\"backend\"}[5m])))",
+          "legendFormat": "P95",
+          "instant": false,
+          "range": true
+        }
+      ]
     }
   ]
 }

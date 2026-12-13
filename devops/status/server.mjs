@@ -34,17 +34,16 @@ async function status() {
     const value = values.get(key);
     return value === 1 ? 'operational' : value === 0 ? 'unavailable' : 'unknown';
   };
-  const api = state('backend-ready');
   const services = {
     frontend: state('website'),
-    backend: api === 'unavailable' && state('backend-live') === 'operational' ? 'degraded' : api,
+    backend: state('backend-ready'),
     database: state('postgres'),
     reservations: state('reservations'),
   };
   const core = [services.frontend, services.backend, services.database];
   let overall = 'operational';
   if (core.includes('unavailable')) overall = 'unavailable';
-  else if (core.includes('degraded') || services.reservations === 'unavailable') overall = 'degraded';
+  else if (services.reservations === 'unavailable') overall = 'degraded';
   else if (Object.values(services).includes('unknown')) overall = 'unknown';
 
   return {
@@ -87,40 +86,3 @@ createServer(async (request, response) => {
     response.writeHead(404).end();
   }
 }).listen(8080, '0.0.0.0');
-
-// Private webhook listener. Docker logs are the notification inbox.
-createServer(async (request, response) => {
-  if (request.method !== 'POST' || request.url !== '/alerts') {
-    response.writeHead(404).end();
-    return;
-  }
-  let body = '';
-  try {
-    request.setEncoding('utf8');
-    for await (const chunk of request) {
-      body += chunk;
-      if (body.length > 131072) {
-        response.writeHead(413).end();
-        return;
-      }
-    }
-
-    const { alerts } = JSON.parse(body);
-    if (!Array.isArray(alerts)) {
-      response.writeHead(400).end();
-      return;
-    }
-    for (const { status, labels, annotations } of alerts) {
-      console.log(JSON.stringify({
-        time: new Date().toISOString(),
-        status,
-        alert: labels?.alertname,
-        severity: labels?.severity,
-        summary: annotations?.summary,
-      }));
-    }
-    response.writeHead(204).end();
-  } catch {
-    response.writeHead(400).end();
-  }
-}).listen(8081, '0.0.0.0');

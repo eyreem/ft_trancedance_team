@@ -2,67 +2,18 @@ groups:
   - name: bookit
     rules:
       - alert: BackendUnavailable
-        expr: probe_success{job="bookit-probe",service="backend-ready"} == 0
+        expr: |
+          (probe_success{job="bookit-probe",service="backend-ready"} == 0)
+          or absent(probe_success{job="bookit-probe",service="backend-ready"})
         for: 45s
         labels:
           severity: critical
         annotations:
-          summary: BookIt API readiness check is failing
+          summary: BookIt API readiness check is failing or missing
       - alert: PostgreSQLUnavailable
-        expr: pg_up{job="postgres"} == 0
+        expr: (pg_up{job="postgres"} == 0) or absent(pg_up{job="postgres"})
         for: 45s
         labels:
           severity: critical
         annotations:
-          summary: The PostgreSQL exporter cannot connect to BookIt
-      - alert: WebsiteUnavailable
-        expr: probe_success{job="bookit-probe",service="website"} == 0
-        for: 45s
-        labels:
-          severity: critical
-        annotations:
-          summary: The BookIt HTTPS homepage probe is failing
-      - alert: HighHTTP5xxRate
-        expr: |
-          (
-            sum(rate(bookit_http_requests_total{route!~"/health.*|/ready",status_code=~"5.."}[5m]))
-            / sum(rate(bookit_http_requests_total{route!~"/health.*|/ready"}[5m]))
-          ) > 0.05
-          and sum(increase(bookit_http_requests_total{route!~"/health.*|/ready"}[5m])) >= 30
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: More than 5% of BookIt responses are HTTP 5xx
-      - alert: HighAPILatency
-        expr: |
-          histogram_quantile(0.95, sum by (le) (
-            rate(bookit_http_request_duration_seconds_bucket{route!~"/health.*|/ready"}[5m])
-          )) > 1
-          and sum(increase(bookit_http_requests_total{route!~"/health.*|/ready"}[5m])) >= 30
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: BookIt API P95 latency exceeds one second
-      - alert: BackupFailed
-        expr: bookit_backup_last_attempt_failed{job="backup"} == 1
-        for: 30s
-        labels:
-          severity: critical
-        annotations:
-          summary: The latest PostgreSQL backup attempt failed
-      - alert: BackupOverdue
-        expr: time() > bookit_backup_deadline_timestamp_seconds{job="backup"}
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: The latest PostgreSQL backup is beyond its deadline
-      - alert: MonitoringTargetUnavailable
-        expr: up{job=~"backend|postgres|blackbox|bookit-probe|backup"} == 0
-        for: 1m
-        labels:
-          severity: warning
-        annotations:
-          summary: 'Prometheus cannot scrape {{ $labels.job }} ({{ $labels.instance }})'
+          summary: The PostgreSQL connection check is failing or missing

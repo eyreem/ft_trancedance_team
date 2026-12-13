@@ -71,21 +71,6 @@ services:
       <<: *healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9090/-/ready']
 
-  alertmanager:
-    image: prom/alertmanager:v0.31.1
-    restart: unless-stopped
-    command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
-      - --storage.path=/alertmanager
-      - --cluster.listen-address=
-    volumes:
-      - ./devops/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      - alertmanager_data:/alertmanager
-    networks: [monitoring]
-    healthcheck:
-      <<: *healthcheck
-      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9093/-/ready']
-
   grafana:
     image: grafana/grafana:12.4.15
     restart: unless-stopped
@@ -108,9 +93,6 @@ services:
     init: true
     restart: unless-stopped
     networks: [monitoring]
-    logging:
-      driver: local
-      options: {max-size: 5m, max-file: '3'}
     healthcheck:
       <<: *healthcheck
       test:
@@ -133,58 +115,8 @@ services:
       <<: *healthcheck
       test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9115/-/healthy']
 
-  node-exporter:
-    image: quay.io/prometheus/node-exporter:v1.10.2
-    restart: unless-stopped
-    user: '65534:65534'
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    command:
-      - --path.procfs=/host/proc
-      - --path.rootfs=/host/root
-      - --collector.disable-defaults
-      - --collector.cpu
-      - --collector.meminfo
-      - --collector.loadavg
-      - --collector.stat
-      - --collector.filesystem
-      - --collector.diskstats
-      - --collector.netdev
-      - --no-collector.netdev.netlink
-      - --collector.netdev.device-exclude=^(lo|veth.*)$$
-      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|snap|var/lib/docker/.+|var/lib/containerd/.+|var/lib/containers/storage/.+|home/[^/]+/.local/share/docker/.+)($$|/)
-    volumes:
-      - /:/host/root:ro
-      - /proc/stat:/host/proc/stat:ro
-      - /proc/meminfo:/host/proc/meminfo:ro
-      - /proc/loadavg:/host/proc/loadavg:ro
-      - /proc/diskstats:/host/proc/diskstats:ro
-      - /proc/1/mountinfo:/host/proc/1/mountinfo:ro
-      - /proc/1/net/dev:/host/proc/net/dev:ro
-    networks: [monitoring]
-
-  container-exporter:
-    image: node:22.23.4-bookworm-slim
-    restart: unless-stopped
-    user: '0:0'
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    entrypoint: [node, /opt/monitoring/docker-stats.mjs]
-    env_file: ./devops/env/container-exporter.env
-    volumes:
-      - ./devops/exporters/docker-stats.mjs:/opt/monitoring/docker-stats.mjs:ro
-      - type: bind
-        source: ${BOOKIT_DOCKER_SOCKET:-${BOOKIT_DETECTED_DOCKER_SOCKET:-/var/run/docker.sock}}
-        target: /run/docker.sock
-        read_only: true
-        bind: {create_host_path: false}
-    networks: [monitoring]
-
   monitoring-db-role:
     image: postgres:16-alpine
-    labels: {bookit.monitoring.exclude: 'true'}
     entrypoint: [sh, /opt/monitoring/postgres-role.sh]
     env_file: [./devops/env/db.env, ./devops/env/monitoring-db-role.env]
     volumes: [./devops/exporters/postgres-role.sh:/opt/monitoring/postgres-role.sh:ro]
@@ -197,6 +129,7 @@ services:
     env_file: ./devops/env/postgres-exporter.env
     command:
       - --config.file=/etc/bookit/postgres-exporter.yml
+      - --disable-default-metrics
       - --disable-settings-metrics
       - --no-collector.wal
       - --no-collector.stat_user_tables
@@ -211,21 +144,23 @@ services:
 
   # Backups and recovery
   backup:
-    build: ./devops/backup
+    image: postgres:16-alpine
+    entrypoint: [sh, /opt/backup/backup.sh]
+    command: [schedule]
     init: true
     restart: unless-stopped
     env_file: [./devops/env/db.env, ./devops/env/backup.env]
     volumes:
+      - ./devops/backup/backup.sh:/opt/backup/backup.sh:ro
       - &backup-directory
         type: bind
         source: ${BOOKIT_BACKUP_DIR:-./.bookit-backups}
         target: /backups
     depends_on:
       backend: {condition: service_healthy}
-    networks: [default, monitoring]
     healthcheck:
       <<: *healthcheck
-      test: [CMD, wget, -q, -O, /dev/null, 'http://localhost:9188/metrics']
+      test: [CMD-SHELL, "test -w /backups && pgrep -f '^sh /opt/backup/backup.sh schedule$' >/dev/null"]
       start_period: 10s
 
   recovery:
@@ -248,6 +183,5 @@ volumes:
   db_data:
   caddy_data:
   prometheus_data:
-  alertmanager_data:
   grafana_data:
   recovery_data:
