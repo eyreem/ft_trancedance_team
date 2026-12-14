@@ -14,15 +14,16 @@ import { ErrorCode } from "../shared/errors/error-codes.js";
 import type { ErrorDetail } from "../shared/errors/error-response.js";
 import { ImportRoomDto } from "./room-mutation.dto.js";
 
-const COLUMNS = [
-  "id",
-  "name",
-  "type",
-  "capacity",
-  "location",
-  "active",
-  "availableHours",
-];
+const ROOM_TRANSFER_FIELDS = {
+  id: true,
+  name: true,
+  type: true,
+  capacity: true,
+  location: true,
+  active: true,
+  availableHours: true,
+} satisfies Prisma.RoomSelect;
+const COLUMNS = Object.keys(ROOM_TRANSFER_FIELDS);
 export const MAX_IMPORT_BYTES = 1024 * 1024;
 
 @Injectable()
@@ -190,6 +191,7 @@ export class RoomImportExportService {
     const rooms = await this.prisma.room.findMany({
       where: { deletedAt: null },
       orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: ROOM_TRANSFER_FIELDS,
     });
     if (format === "json") return JSON.stringify(rooms, null, 2);
     return stringify(

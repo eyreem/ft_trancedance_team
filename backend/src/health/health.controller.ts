@@ -1,5 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service.js';
+import { SkipIpRateLimit } from '../shared/rate-limiting/ip-rate-limit.guard.js';
 
 @Controller()
 export class HealthController {
@@ -9,6 +10,7 @@ export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get('health')
+  @SkipIpRateLimit()
   health() {
     return {
       status: 'ok',
@@ -18,6 +20,7 @@ export class HealthController {
 
 
   @Get(['ready', 'health/ready'])
+  @SkipIpRateLimit()
   async check() {
     this.databaseCheck ??= this.prisma.$queryRaw`SELECT 1`.finally(() => {
       this.databaseCheck = undefined;
@@ -27,6 +30,7 @@ export class HealthController {
   }
 
   @Get('health/reservations')
+  @SkipIpRateLimit()
   async checkReservations() {
     this.reservationCheck ??= this.prisma.booking.findFirst({
       select: { id: true, status: true },

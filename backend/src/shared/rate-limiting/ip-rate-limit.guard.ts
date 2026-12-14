@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  SetMetadata,
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import { AppException } from "../errors/app.exception.js";
@@ -11,6 +17,9 @@ import {
 
 const DEFAULT_IP_RATE_LIMIT = 200;
 const DEFAULT_IP_RATE_WINDOW_MS = 60_000;
+const SKIP_IP_RATE_LIMIT = "skip-ip-rate-limit";
+
+export const SkipIpRateLimit = () => SetMetadata(SKIP_IP_RATE_LIMIT, true);
 
 @Injectable()
 export class IpRateLimitGuard implements CanActivate {
@@ -23,10 +32,15 @@ export class IpRateLimitGuard implements CanActivate {
     DEFAULT_IP_RATE_WINDOW_MS,
   );
 
-  constructor(private readonly rateLimits: RateLimitBucketService) {}
+  constructor(
+    private readonly rateLimits: RateLimitBucketService,
+    private readonly reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== "http") return true;
+    if (this.reflector.get<boolean>(SKIP_IP_RATE_LIMIT, context.getHandler()))
+      return true;
 
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
