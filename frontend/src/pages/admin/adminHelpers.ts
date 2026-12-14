@@ -29,6 +29,11 @@ export function useNow()
   return now;
 }
 
+export function isCompleteDate(value: string)
+{
+  return value.length === 10 && value >= '1000' && value < '9999';
+}
+
 export function formatDate(value: string, language: Language)
 {
   let dateValue = value;

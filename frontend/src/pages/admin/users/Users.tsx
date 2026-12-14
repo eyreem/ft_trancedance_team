@@ -10,6 +10,10 @@ import Pagination from '../components/Pagination';
 import { useAdminData } from '../useAdminData';
 
 const usersPerPage = 10;
+const noFilters = { search: '', status: '', role: '' };
+
+const canApprove = (user: AdminUser) => user.role === 'student' && (user.status === 'pending' || user.status === 'rejected');
+const canReject = (user: AdminUser) => user.role === 'student' && user.status === 'pending';
 
 export default function Users({ language }: PageProps) {
   const text = usersText[language];
@@ -17,48 +21,36 @@ export default function Users({ language }: PageProps) {
   const usersRequest = useAdminData<{ users: ApiUser[] }>(usersPath);
   const allUsers = usersRequest.data?.users.map(toAdminUser) ?? [];
 
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
+  const [filters, setFilters] = useState(noFilters);
   const [pageNumber, setPageNumber] = useState(1);
   const [pendingReview, setPendingReview] = useState<{ user: AdminUser; action: 'approve' | 'reject' } | null>(null);
   const [eligibilityChecked, setEligibilityChecked] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  const searchWords = search.trim().toLocaleLowerCase(language);
+  const searchWords = filters.search.trim().toLocaleLowerCase(language);
   const matchingUsers = allUsers.filter((user) => {
     const matchesSearch = `${user.name} ${user.email}`.toLocaleLowerCase(language).includes(searchWords);
-    const matchesStatus = statusFilter === '' || user.status === statusFilter;
-    const matchesRole = roleFilter === '' || user.role === roleFilter;
+    const matchesStatus = filters.status === '' || user.status === filters.status;
+    const matchesRole = filters.role === '' || user.role === filters.role;
     return matchesSearch && matchesStatus && matchesRole;
   });
   const lastPage = Math.max(1, Math.ceil(matchingUsers.length / usersPerPage));
   const currentPage = Math.min(pageNumber, lastPage);
   const visibleUsers = matchingUsers.slice((currentPage - 1) * usersPerPage, currentPage * usersPerPage);
-  const hasFilters = Boolean(search || statusFilter || roleFilter);
+  const hasFilters = Object.values(filters).some(Boolean);
   const isLocked = isBusy || usersRequest.loading;
   const isApproving = pendingReview?.action === 'approve';
+  const reviewedUser = allUsers.find((user) => user.id === pendingReview?.user.id);
+  const canReview = Boolean(reviewedUser && (isApproving ? canApprove(reviewedUser) : canReject(reviewedUser)));
 
-  function changeSearch(value: string) {
-    setSearch(value);
-    setPageNumber(1);
-  }
-
-  function changeStatus(value: string) {
-    setStatusFilter(value);
-    setPageNumber(1);
-  }
-
-  function changeRole(value: string) {
-    setRoleFilter(value);
+  function changeFilter(name: keyof typeof noFilters, value: string) {
+    setFilters({ ...filters, [name]: value });
     setPageNumber(1);
   }
 
   function clearFilters() {
-    setSearch('');
-    setStatusFilter('');
-    setRoleFilter('');
+    setFilters(noFilters);
     setPageNumber(1);
   }
 
@@ -69,8 +61,7 @@ export default function Users({ language }: PageProps) {
   }
 
   async function confirmReview() {
-    if (isLocked || !pendingReview) return;
-    if (isApproving && !eligibilityChecked) return;
+    if (isLocked || !pendingReview || !canReview || (isApproving && !eligibilityChecked)) return;
     setIsBusy(true);
     setActionError('');
     try {
@@ -80,18 +71,10 @@ export default function Users({ language }: PageProps) {
       usersRequest.reload();
     } catch (error) {
       setActionError(errorCode(error, text.actionError));
+      usersRequest.reload();
     } finally {
       setIsBusy(false);
     }
-  }
-
-  function showCreateButton() {
-    return (
-      <Link className="btn btn-primary" to="/admin/users/new">
-        <i className="bi bi-plus-lg" aria-hidden="true" />
-        {text.createUser}
-      </Link>
-    );
   }
 
   function showFilters() {
@@ -102,14 +85,14 @@ export default function Users({ language }: PageProps) {
           type="search"
           label={text.search}
           placeholder={text.searchHint}
-          value={search}
-          onChange={(event) => changeSearch(event.target.value)}
+          value={filters.search}
+          onChange={(event) => changeFilter('search', event.target.value)}
         />
         <Select
           id="users-status"
           label={text.status}
-          value={statusFilter}
-          onChange={(event) => changeStatus(event.target.value)}
+          value={filters.status}
+          onChange={(event) => changeFilter('status', event.target.value)}
         >
           <option value="">{text.allStatuses}</option>
           {(['pending', 'approved', 'rejected', 'suspended'] as const).map((status) => (
@@ -119,8 +102,8 @@ export default function Users({ language }: PageProps) {
         <Select
           id="users-role"
           label={text.role}
-          value={roleFilter}
-          onChange={(event) => changeRole(event.target.value)}
+          value={filters.role}
+          onChange={(event) => changeFilter('role', event.target.value)}
         >
           <option value="">{text.allRoles}</option>
           <option value="student">{text.student}</option>
@@ -128,20 +111,6 @@ export default function Users({ language }: PageProps) {
           <option value="moderator">{text.moderator}</option>
         </Select>
       </>
-    );
-  }
-
-  function showPagination() {
-    return (
-      matchingUsers.length > 0 && (
-        <Pagination
-          language={language}
-          page={currentPage}
-          pageSize={usersPerPage}
-          total={matchingUsers.length}
-          onChange={setPageNumber}
-        />
-      )
     );
   }
 
@@ -155,7 +124,7 @@ export default function Users({ language }: PageProps) {
         onConfirm={confirmReview}
         busy={isBusy}
         error={errorText(actionError, language)}
-        confirmDisabled={isLocked || (isApproving && !eligibilityChecked)}
+        confirmDisabled={isLocked || !canReview || (isApproving && !eligibilityChecked)}
         confirmLabel={isApproving ? text.approve : text.reject}
         cancelLabel={text.cancel}
         closeLabel={text.close}
@@ -204,10 +173,10 @@ export default function Users({ language }: PageProps) {
         </TableCell>
         <TableCell label={text.actions} kind="actions">
           <div className="admin-row-actions d-flex gap-2">
-            {user.role === 'student' && (user.status === 'pending' || user.status === 'rejected') && (
+            {canApprove(user) && (
               <Button disabled={isLocked} onClick={() => askToReview(user, 'approve')}>{text.approve}</Button>
             )}
-            {user.role === 'student' && user.status === 'pending' && (
+            {canReject(user) && (
               <Button variant="outline-danger" disabled={isLocked} onClick={() => askToReview(user, 'reject')}>
                 {text.reject}
               </Button>
@@ -236,14 +205,27 @@ export default function Users({ language }: PageProps) {
       loading={usersRequest.isFirstLoad}
       error={usersRequest.error}
       onRetry={usersRequest.reload}
-      actions={showCreateButton()}
+      actions={(
+        <Link className="btn btn-primary" to="/admin/users/new">
+          <i className="bi bi-plus-lg" aria-hidden="true" />
+          {text.createUser}
+        </Link>
+      )}
       filters={showFilters()}
       columns={[text.name, text.role, text.status, text.submitted, text.actions]}
       isEmpty={visibleUsers.length === 0}
       emptyIcon="people"
       emptyTitle={text.noResults}
       onClearFilters={hasFilters ? clearFilters : undefined}
-      pagination={showPagination()}
+      pagination={matchingUsers.length > 0 && (
+        <Pagination
+          language={language}
+          page={currentPage}
+          pageSize={usersPerPage}
+          total={matchingUsers.length}
+          onChange={setPageNumber}
+        />
+      )}
       dialogs={showReviewDialog()}
     >
       {visibleUsers.map((user) => showUserRow(user))}

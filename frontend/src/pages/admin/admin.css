@@ -282,7 +282,6 @@ html:has(.admin-app) {
       grid-auto-columns: auto;
     }
 
-    /* The header actions move to a second line on the narrowest phones. */
     .admin-topbar-inner {
       flex-wrap: wrap;
       padding-block: var(--space-1);

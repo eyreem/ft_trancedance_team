@@ -32,6 +32,7 @@ const en = {
   roomInformation: 'Room information',
   save: 'Save changes',
   slotHint: "Study: one place for four consecutive available hours, starting on any full hour. Meetings: the whole room for one hour. All times: Africa/Casablanca.",
+  studyHoursWarning: 'A study room needs at least four consecutive hours. If you save now, it is saved as disabled and its upcoming reservations are cancelled.',
   study: 'Study',
   type: 'Room type',
 };
@@ -72,6 +73,7 @@ const fr: RoomFormText = {
   roomInformation: 'Informations de la salle',
   save: 'Enregistrer',
   slotHint: "Étude : une place pendant quatre heures disponibles consécutives, à partir de toute heure pleine. Réunion : toute la salle pendant une heure. Fuseau : Africa/Casablanca.",
+  studyHoursWarning: 'Une salle d’étude exige au moins quatre heures consécutives. Si vous enregistrez maintenant, elle sera désactivée et ses réservations à venir annulées.',
   study: 'Étude',
   type: 'Type de salle',
 };
@@ -110,6 +112,7 @@ const ar: RoomFormText = {
   roomInformation: 'معلومات الغرفة',
   save: 'حفظ التغييرات',
   slotHint: "الدراسة: بلاصة واحدة لأربع ساعات متتابعة متاحة، تبدأ عند أي ساعة كاملة. الاجتماع: الغرفة كاملة لمدة ساعة. التوقيت: Africa/Casablanca.",
+  studyHoursWarning: 'قاعة الدراسة تحتاج إلى أربع ساعات متتابعة على الأقل. إذا حفظت الآن، ستُحفظ معطّلة وتُلغى حجوزاتها القادمة.',
   study: 'دراسة',
   type: 'نوع الغرفة',
 };

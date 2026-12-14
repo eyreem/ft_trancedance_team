@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '../../../components';
+import { Alert, Button, Card, Input, ProgressBar, Select, StatusBadge } from '../../../components';
 import { createRoom, removeRoomMedia, roomPath, updateRoom, uploadRoomMedia, type AdminRoom, type RoomInput } from '../../../api/admin/rooms';
 import { apiUrl } from '../../../api/http';
 import { deleteRoomText } from '../../../language/translations/admin/deleteRoom';
@@ -11,6 +11,8 @@ import ContentPage, { type PageProps } from '../components/ContentPage';
 import FileInput from '../components/FileInput';
 import { useAdminData } from '../useAdminData';
 import DeleteRoomDialog from './DeleteRoomDialog';
+
+type MediaKind = 'image' | 'pdf';
 
 export default function RoomForm({ language }: PageProps) {
   const { roomId } = useParams();
@@ -44,14 +46,11 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
   const [type, setType] = useState<AdminRoom['type']>(room?.type ?? 'study');
   const [availableHours, setAvailableHours] = useState<number[]>(room?.availableHours ?? Array.from({ length: 24 }, (_, hour) => hour));
 
-  const [photo, setPhoto] = useState<File>();
-  const [photoPreview, setPhotoPreview] = useState('');
-  const [pdf, setPdf] = useState<File>();
-  const [pdfPreview, setPdfPreview] = useState('');
-  const [savedMedia, setSavedMedia] = useState({ imageUrl: room?.imageUrl, pdfUrl: room?.pdfUrl, pdfName: room?.pdfName });
+  const [selected, setSelected] = useState<{ image?: File; pdf?: File }>({});
+  const [previews, setPreviews] = useState({ image: '', pdf: '' });
+  const [savedMedia, setSavedMedia] = useState({ image: room?.imageUrl, pdf: room?.pdfUrl, pdfName: room?.pdfName });
   const [fileInputKeys, setFileInputKeys] = useState({ image: 0, pdf: 0 });
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const [savedRoomId, setSavedRoomId] = useState(room?.id);
   const [isBusy, setIsBusy] = useState(false);
@@ -59,19 +58,8 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
   const [showMissingFields, setShowMissingFields] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      if (photoPreview) URL.revokeObjectURL(photoPreview);
-    };
-  }, [photoPreview]);
-  useEffect(() => {
-    return () => {
-      if (pdfPreview) URL.revokeObjectURL(pdfPreview);
-    };
-  }, [pdfPreview]);
-
-  const photoUrl = photoPreview || (savedMedia.imageUrl ? apiUrl(savedMedia.imageUrl) : '');
-  const pdfUrl = pdfPreview || (savedMedia.pdfUrl ? apiUrl(savedMedia.pdfUrl) : '');
+  useEffect(() => () => URL.revokeObjectURL(previews.image), [previews.image]);
+  useEffect(() => () => URL.revokeObjectURL(previews.pdf), [previews.pdf]);
 
   const capacityNumber = Number(capacity);
   const isCapacityValid = Number.isSafeInteger(capacityNumber) && capacityNumber > 0 && capacityNumber <= 1000;
@@ -81,32 +69,25 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
     { id: 'room-capacity', label: `${text.capacity} (1–1000)`, isFilled: isCapacityValid },
   ].filter((field) => !field.isFilled);
   const isFieldMissing = (id: string) => showMissingFields && missingFields.some((field) => field.id === id);
+  const lacksStudyHours = type === 'study' && !availableHours.some(
+    (hour) => [1, 2, 3].every((offset) => availableHours.includes(hour + offset)),
+  );
 
-  function selectPhoto(file: File | undefined) {
-    setPhoto(file);
-    setPhotoPreview(file ? URL.createObjectURL(file) : '');
+  function selectFile(kind: MediaKind, file: File | undefined) {
+    setSelected((current) => ({ ...current, [kind]: file }));
+    setPreviews((current) => ({ ...current, [kind]: file ? URL.createObjectURL(file) : '' }));
   }
 
-  function selectPdf(file: File | undefined) {
-    setPdf(file);
-    setPdfPreview(file ? URL.createObjectURL(file) : '');
-  }
-
-  async function removeMedia(kind: 'image' | 'pdf') {
+  async function removeMedia(kind: MediaKind) {
     setIsBusy(true);
     setActionError('');
     try {
-      const hasSelection = kind === 'image' ? Boolean(photo) : Boolean(pdf);
-      const isSaved = kind === 'image' ? savedMedia.imageUrl : savedMedia.pdfUrl;
-      if (!hasSelection && savedRoomId && isSaved) await removeRoomMedia(savedRoomId, kind);
-      if (kind === 'image') {
-        selectPhoto(undefined);
-        if (!hasSelection) setSavedMedia({ ...savedMedia, imageUrl: null });
-      } else {
-        selectPdf(undefined);
-        if (!hasSelection) setSavedMedia({ ...savedMedia, pdfUrl: null, pdfName: null });
+      if (!selected[kind] && savedRoomId) {
+        await removeRoomMedia(savedRoomId, kind);
+        setSavedMedia((current) => ({ ...current, [kind]: null }));
       }
-      setFileInputKeys({ ...fileInputKeys, [kind]: fileInputKeys[kind] + 1 });
+      selectFile(kind, undefined);
+      setFileInputKeys((current) => ({ ...current, [kind]: current[kind] + 1 }));
     } catch (error) {
       setActionError(errorCode(error, text.actionError));
     } finally {
@@ -122,20 +103,8 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
     }
   }
 
-  function openDeleteDialog() {
-    setIsDeleteDialogOpen(true);
-  }
-
-  function closeDeleteDialog() {
-    setIsDeleteDialogOpen(false);
-  }
-
-  function submitForm(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault();
-    void save();
-  }
-
-  async function save() {
     if (isBusy) return;
     if (missingFields.length > 0) {
       setShowMissingFields(true);
@@ -157,25 +126,20 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
       const savedRoom = savedRoomId ? await updateRoom(savedRoomId, values) : await createRoom(values);
       setSavedRoomId(savedRoom.id);
       isRoomSaved = true;
-      if (photo) {
-        setIsUploading(true);
+      for (const kind of ['image', 'pdf'] as const) {
+        const file = selected[kind];
+        if (!file) continue;
         setUploadProgress(0);
-        await uploadRoomMedia(savedRoom.id, 'image', photo, setUploadProgress);
-        setSavedMedia((current) => ({ ...current, imageUrl: `/rooms/${savedRoom.id}/media/image` }));
-        setPhoto(undefined);
-      }
-      if (pdf) {
-        setIsUploading(true);
-        setUploadProgress(0);
-        await uploadRoomMedia(savedRoom.id, 'pdf', pdf, setUploadProgress);
-        setPdf(undefined);
+        await uploadRoomMedia(savedRoom.id, kind, file, setUploadProgress);
+        setSavedMedia((current) => ({ ...current, [kind]: `/rooms/${savedRoom.id}/media/${kind}` }));
+        setSelected((current) => ({ ...current, [kind]: undefined }));
       }
       goBack();
     } catch (error) {
       setActionError(isRoomSaved ? text.photoUploadError : errorCode(error, text.actionError));
     } finally {
       setIsBusy(false);
-      setIsUploading(false);
+      setUploadProgress(null);
     }
   }
 
@@ -191,7 +155,7 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
           >
             {room.active ? text.disableRoom : text.enableRoom}
           </Button>
-          <Button variant="outline-danger" disabled={isBusy} onClick={openDeleteDialog}>
+          <Button variant="outline-danger" disabled={isBusy} onClick={() => setIsDeleteDialogOpen(true)}>
             <i className="bi bi-trash3" aria-hidden="true" />
             {deleteRoomText[language].deleteRoom}
           </Button>
@@ -200,59 +164,34 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
     );
   }
 
-  function showPhotoBox() {
+  function showMediaBox(kind: MediaKind) {
+    const isPhoto = kind === 'image';
+    const savedUrl = savedMedia[kind];
+    const url = previews[kind] || (savedUrl ? apiUrl(savedUrl) : '');
     return (
       <section className="col">
         <div className="border rounded p-3 h-100">
           <FileInput
-            key={fileInputKeys.image}
-            id="room-photo"
-            label={text.photo}
-            accept=".png,.jpg,.jpeg"
+            key={fileInputKeys[kind]}
+            id={isPhoto ? 'room-photo' : 'room-pdf'}
+            label={isPhoto ? text.photo : text.instructions}
+            accept={isPhoto ? '.png,.jpg,.jpeg' : '.pdf'}
             maxSizeMB={10}
             disabled={isBusy}
-            onFileChange={selectPhoto}
-            helpText={text.photoHint}
-            errorMessages={{ type: text.photoType, size: text.fileTooLarge }}
+            onFileChange={(file) => selectFile(kind, file)}
+            helpText={isPhoto ? text.photoHint : text.pdfHint}
+            errorMessages={{ type: isPhoto ? text.photoType : text.pdfType, size: text.fileTooLarge }}
           />
-          {photoUrl && (
-            <div className="d-flex flex-wrap gap-2 mt-3">
-              <a className="btn btn-outline-secondary" href={photoUrl} target="_blank" rel="noopener noreferrer">
-                {text.preview}
-              </a>
-              <Button variant="outline-danger" onClick={() => removeMedia('image')}>
-                {text.deletePhoto}
-              </Button>
-            </div>
+          {!isPhoto && !selected.pdf && savedMedia.pdf && savedMedia.pdfName && (
+            <p className="form-text text-break mb-0">{savedMedia.pdfName}</p>
           )}
-        </div>
-      </section>
-    );
-  }
-
-  function showPdfBox() {
-    return (
-      <section className="col">
-        <div className="border rounded p-3 h-100">
-          <FileInput
-            key={fileInputKeys.pdf}
-            id="room-pdf"
-            label={text.instructions}
-            accept=".pdf"
-            maxSizeMB={10}
-            disabled={isBusy}
-            onFileChange={selectPdf}
-            helpText={text.pdfHint}
-            errorMessages={{ type: text.pdfType, size: text.fileTooLarge }}
-          />
-          {!pdf && savedMedia.pdfName && <p className="form-text text-break mb-0">{savedMedia.pdfName}</p>}
-          {pdfUrl && (
+          {url && (
             <div className="d-flex flex-wrap gap-2 mt-3">
-              <a className="btn btn-outline-secondary" href={pdfUrl} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-outline-secondary" href={url} target="_blank" rel="noopener noreferrer">
                 {text.preview}
               </a>
-              <Button variant="outline-danger" onClick={() => removeMedia('pdf')}>
-                {text.deletePdf}
+              <Button variant="outline-danger" onClick={() => removeMedia(kind)}>
+                {isPhoto ? text.deletePhoto : text.deletePdf}
               </Button>
             </div>
           )}
@@ -329,6 +268,7 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
         </div>
         <p className="form-text mt-3 mb-0">{text.hoursHint}</p>
         <p className="form-text mb-0">{text.slotHint}</p>
+        {lacksStudyHours && <Alert variant="warning" role="alert">{text.studyHoursWarning}</Alert>}
       </fieldset>
     );
   }
@@ -354,12 +294,12 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
         {room && showRoomActions(room)}
         <form
           noValidate
-          onSubmit={submitForm}
+          onSubmit={save}
         >
           <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
             <div className="row row-cols-1 row-cols-lg-2 g-3">
-              {showPhotoBox()}
-              {showPdfBox()}
+              {showMediaBox('image')}
+              {showMediaBox('pdf')}
             </div>
             {showFields()}
             {showHours()}
@@ -368,7 +308,7 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
                 {text.missingFields} {missingFields.map((field) => field.label).join(language === 'ar' ? '، ' : ', ')}
               </p>
             )}
-            {isUploading && <ProgressBar label={text.uploading} value={uploadProgress} />}
+            {uploadProgress !== null && <ProgressBar label={text.uploading} value={uploadProgress} />}
             <div className="admin-form-actions d-flex flex-wrap gap-3">
               <Button type="submit" loading={isBusy}>
                 {text.save}
@@ -385,7 +325,7 @@ function RoomFormContent({ language, room }: { language: Language; room?: AdminR
           language={language}
           room={room}
           open={isDeleteDialogOpen}
-          onClose={closeDeleteDialog}
+          onClose={() => setIsDeleteDialogOpen(false)}
           onDeleted={goBack}
         />
       )}

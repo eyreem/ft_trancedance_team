@@ -65,82 +65,44 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
 
   const goBack = () => navigate('/admin/users');
 
-  function changeName(name: string) {
-    setFormValues({ ...formValues, name });
+  function changeField(name: keyof UserInput, value: string) {
+    setFormValues({ ...formValues, [name]: value });
   }
 
-  function changeEmail(email: string) {
-    setFormValues({ ...formValues, email });
+  function openDialog(confirmation: Confirmation | null) {
+    setActionError('');
+    setPendingConfirmation(confirmation);
   }
 
-  function changeRole(role: string) {
-    setFormValues({ ...formValues, role: role as UserInput['role'] });
+  async function run(action: () => Promise<unknown>) {
+    if (isBusy) return;
+    setIsBusy(true);
+    setActionError('');
+    try {
+      await action();
+      goBack();
+    } catch (error) {
+      setActionError(errorCode(error, text.actionError));
+    } finally {
+      setIsBusy(false);
+    }
   }
 
-  function changePassword(password: string) {
-    setFormValues({ ...formValues, password });
-  }
-
-  function askToSuspend() {
-    setPendingConfirmation('suspend');
-  }
-
-  function askToReactivate() {
-    setPendingConfirmation('reactivate');
-  }
-
-  function askToDelete() {
-    setPendingConfirmation('delete');
-  }
-
-  function closeDialog() {
-    setPendingConfirmation(null);
+  function save() {
+    if (canSave) void run(() => saveUser(formValues, user?.id));
   }
 
   function submitForm(event: FormEvent) {
     event.preventDefault();
-    submit();
+    if (roleChanged) openDialog('save');
+    else save();
   }
 
-
-  async function save() {
-    if (isBusy || !canSave) return;
-    setIsBusy(true);
-    setActionError('');
-    try {
-      await saveUser(formValues, user?.id);
-      setPendingConfirmation(null);
-      goBack();
-    } catch (error) {
-      setActionError(errorCode(error, text.actionError));
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  function submit() {
-    if (roleChanged) setPendingConfirmation('save');
-    else void save();
-  }
-
-  async function confirmPending() {
-    if (pendingConfirmation === 'save') {
-      await save();
-      return;
-    }
-    if (isBusy || !user || !pendingConfirmation) return;
-    setIsBusy(true);
-    setActionError('');
-    try {
-      if (pendingConfirmation === 'delete') await deleteUser(user.id);
-      else if (pendingConfirmation === 'suspend') await suspendUser(user.id);
-      else await reactivateUser(user.id);
-      setPendingConfirmation(null);
-      goBack();
-    } catch (error) {
-      setActionError(errorCode(error, text.actionError));
-    } finally {
-      setIsBusy(false);
+  function confirmPending() {
+    if (pendingConfirmation === 'save') save();
+    else if (user && pendingConfirmation) {
+      const actions = { delete: deleteUser, suspend: suspendUser, reactivate: reactivateUser };
+      void run(() => actions[pendingConfirmation](user.id));
     }
   }
 
@@ -153,7 +115,7 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
           required
           maxLength={120}
           value={formValues.name}
-          onChange={(event) => changeName(event.target.value)}
+          onChange={(event) => changeField('name', event.target.value)}
         />
         <Input
           id="user-email"
@@ -162,7 +124,7 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
           required
           maxLength={254}
           value={formValues.email}
-          onChange={(event) => changeEmail(event.target.value)}
+          onChange={(event) => changeField('email', event.target.value)}
         />
         <div>
           <Select
@@ -170,7 +132,7 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
             id="user-role"
             label={text.role}
             value={formValues.role}
-            onChange={(event) => changeRole(event.target.value)}
+            onChange={(event) => changeField('role', event.target.value)}
           >
             <option value="student">{text.student}</option>
             {user?.role === 'admin' && <option value="admin">{text.admin}</option>}
@@ -199,7 +161,7 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
               showPassword={authText[language].showPassword}
               hidePassword={authText[language].hidePassword}
               value={formValues.password}
-              onChange={(event) => changePassword(event.target.value)}
+              onChange={(event) => changeField('password', event.target.value)}
             />
           </div>
         )}
@@ -211,18 +173,18 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
     return (
       <div className="d-flex flex-wrap gap-2 border-top mt-4 pt-4">
         {user.status === 'approved' && (
-          <Button variant="outline-secondary" disabled={isBusy} onClick={askToSuspend}>
+          <Button variant="outline-secondary" disabled={isBusy} onClick={() => openDialog('suspend')}>
             <i className="bi bi-pause-circle" aria-hidden="true" />
             {text.suspendAccount}
           </Button>
         )}
         {user.status === 'suspended' && (
-          <Button variant="outline-secondary" disabled={isBusy} onClick={askToReactivate}>
+          <Button variant="outline-secondary" disabled={isBusy} onClick={() => openDialog('reactivate')}>
             <i className="bi bi-play-circle" aria-hidden="true" />
             {text.reactivateAccount}
           </Button>
         )}
-        <Button variant="outline-danger" disabled={isBusy} onClick={askToDelete}>
+        <Button variant="outline-danger" disabled={isBusy} onClick={() => openDialog('delete')}>
           <i className="bi bi-trash3" aria-hidden="true" />
           {text.deleteUser}
         </Button>
@@ -236,7 +198,7 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
         open={pendingConfirmation !== null}
         title={confirmationTitle}
         tone={pendingConfirmation === 'delete' || pendingConfirmation === 'suspend' ? 'danger' : 'primary'}
-        onCancel={closeDialog}
+        onCancel={() => openDialog(null)}
         onConfirm={confirmPending}
         busy={isBusy}
         error={errorText(actionError, language)}
@@ -264,7 +226,7 @@ function UserFormContent({ language, user }: { language: Language; user?: AdminU
       back
       activePage="users"
       title={user ? text.editUser : text.createUser}
-      actionError={actionError}
+      actionError={pendingConfirmation ? '' : actionError}
     >
       <Card title={text.userDetails}>
         <form

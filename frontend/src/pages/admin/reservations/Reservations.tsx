@@ -1,15 +1,16 @@
 import { useContext, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Alert, Button, Card, Input, Select, StatusBadge, statusTone, TableCell, TableRow } from '../../../components';
-import { bookingPath, bookingsPath, cancelReservation, getAllBookings, type ApiBooking } from '../../../api/admin/reservations';
+import { Button, ConfirmDialog, Select, StatusBadge, statusTone, TableCell, TableRow } from '../../../components';
+import { bookingsPath, cancelReservation, getAllBookings, type ApiBooking } from '../../../api/admin/reservations';
 import { roomsPath, type AdminRoom } from '../../../api/admin/rooms';
 import { reservationsText } from '../../../language/translations/admin/reservations';
 import { SessionContext } from '../../../auth/Session';
 import { campusMidnight, campusTimezone } from '../../../campusTime';
-import { errorCode, pageSize, useNow } from '../adminHelpers';
+import { errorCode, errorText, pageSize, useNow } from '../adminHelpers';
 import { downloadCsv } from '../csvFiles';
-import ContentPage, { type PageProps } from '../components/ContentPage';
+import { type PageProps } from '../components/ContentPage';
 import TablePage from '../components/TablePage';
+import DateButton from '../components/DateButton';
 import Pagination from '../components/Pagination';
 import When from '../components/When';
 import { useAdminData } from '../useAdminData';
@@ -35,7 +36,6 @@ export default function Reservations({ language }: PageProps) {
   const text = reservationsText[language];
   const now = useNow();
   const [urlParams, setUrlParams] = useSearchParams();
-  const selectedBookingId = urlParams.get('bookingId') ?? '';
   const isAdmin = useContext(SessionContext)?.user?.role === 'ADMIN';
   const isEditingLimits = isAdmin && urlParams.has('limits');
 
@@ -43,7 +43,7 @@ export default function Reservations({ language }: PageProps) {
   const [roomFilter, setRoomFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [pageNumber, setPageNumber] = useState(1);
-  const [isCancelling, setIsCancelling] = useState(false);
+  const [chosenBooking, setChosenBooking] = useState<ApiBooking | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
@@ -57,13 +57,12 @@ export default function Reservations({ language }: PageProps) {
   if (statusFilter === 'confirmed') bookingsQuery.set('period', 'active');
 
   const bookingsRequest = useAdminData<{ items: ApiBooking[]; total: number }>(
-    selectedBookingId || isRangeInvalid ? '' : bookingsPath(bookingsQuery),
+    isRangeInvalid ? '' : bookingsPath(bookingsQuery),
   );
-  const roomsRequest = useAdminData<AdminRoom[]>(selectedBookingId ? '' : roomsPath);
-  const selectedRequest = useAdminData<ApiBooking>(selectedBookingId ? bookingPath(selectedBookingId) : '');
-  const selectedBooking = selectedRequest.data;
+  const roomsRequest = useAdminData<AdminRoom[]>(roomsPath);
   const bookings = bookingsRequest.data?.items ?? [];
   const rooms = roomsRequest.data ?? [];
+  const bookingToCancel = bookings.find((booking) => booking.id === chosenBooking?.id) ?? chosenBooking;
   const hasFilters = Boolean(dateRange.start || dateRange.end || roomFilter || statusFilter);
 
   function changeStartDate(start: string) {
@@ -103,14 +102,14 @@ export default function Reservations({ language }: PageProps) {
     setUrlParams({ limits: '' });
   }
 
-  function openBooking(booking: ApiBooking, startCancelling = false) {
-    setUrlParams({ bookingId: booking.id });
-    setIsCancelling(startCancelling);
+  function openCancelDialog(booking: ApiBooking) {
+    setChosenBooking(booking);
     setActionError('');
   }
 
-  function closeBooking() {
-    setUrlParams({});
+  function closeCancelDialog() {
+    setChosenBooking(null);
+    setActionError('');
   }
 
   async function exportCsv() {
@@ -138,13 +137,13 @@ export default function Reservations({ language }: PageProps) {
     }
   }
 
-  async function cancelSelectedBooking() {
-    if (isBusy || !selectedBooking || !canCancel(selectedBooking, now)) return;
+  async function confirmCancel() {
+    if (isBusy || !bookingToCancel || !canCancel(bookingToCancel, now)) return;
     setIsBusy(true);
     setActionError('');
     try {
-      await cancelReservation(selectedBooking.id);
-      closeBooking();
+      await cancelReservation(bookingToCancel.id);
+      setChosenBooking(null);
       setPageNumber(1);
       bookingsRequest.reload();
     } catch (error) {
@@ -155,99 +154,6 @@ export default function Reservations({ language }: PageProps) {
   }
 
   if (isEditingLimits) return <BookingLimits language={language} />;
-
-  if (selectedBookingId && !selectedBooking) {
-    return (
-      <ContentPage
-        language={language}
-        back
-        activePage="reservations"
-        title={text.viewDetails}
-        loading={selectedRequest.isFirstLoad}
-        error={selectedRequest.error}
-        onRetry={selectedRequest.reload}
-      />
-    );
-  }
-
-  function showCancelQuestion(canCancelNow: boolean) {
-    return (
-      <>
-        <Alert variant="warning">{text.cancellationHint}</Alert>
-        <div className="admin-form-actions d-flex flex-wrap gap-3">
-          <Button variant="danger" loading={isBusy} onClick={cancelSelectedBooking} disabled={!canCancelNow}>
-            {text.cancelReservation}
-          </Button>
-          <Button variant="outline-secondary" disabled={isBusy} onClick={() => setIsCancelling(false)}>
-            {text.cancel}
-          </Button>
-        </div>
-      </>
-    );
-  }
-
-  function showDetailButtons(canCancelNow: boolean) {
-    return (
-      <div className="admin-form-actions d-flex flex-wrap gap-3">
-        {canCancelNow && (
-          <Button variant="outline-danger" onClick={() => setIsCancelling(true)}>{text.cancelReservation}</Button>
-        )}
-        <Button variant="outline-secondary" onClick={closeBooking}>{text.cancel}</Button>
-      </div>
-    );
-  }
-
-  function showBookingDetails(selectedBooking: ApiBooking) {
-    const status = getBookingStatus(selectedBooking, now);
-    const studentEmail = getStudentEmail(selectedBooking, text);
-    const canCancelNow = canCancel(selectedBooking, now);
-
-    return (
-      <ContentPage
-        language={language}
-        back
-        activePage="reservations"
-        title={isCancelling ? text.cancelReservation : text.viewDetails}
-        loading={selectedRequest.isFirstLoad}
-        error={selectedRequest.error}
-        onRetry={selectedRequest.reload}
-        actionError={actionError}
-      >
-        <Card
-
-          title={<bdi>{selectedBooking.room.name}</bdi>}
-          action={<StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge>}
-        >
-          <div className="admin-form d-grid gap-4">
-            <dl className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 m-0 text-break">
-              <div>
-                <dt className="small fw-semibold text-body-secondary">{text.date}</dt>
-                <dd className="d-grid m-0"><When start={selectedBooking.startsAt} end={selectedBooking.endsAt} language={language} /></dd>
-              </div>
-              <div>
-                <dt className="small fw-semibold text-body-secondary">{text.student}</dt>
-                <dd className="d-grid m-0">
-                  {selectedBooking.user?.name && <strong><bdi>{selectedBooking.user.name}</bdi></strong>}
-                  <bdi>{studentEmail}</bdi>
-                </dd>
-              </div>
-              <div>
-                <dt className="small fw-semibold text-body-secondary">{text.room}</dt>
-                <dd className="d-grid m-0">
-                  <strong><bdi>{selectedBooking.room.name}</bdi></strong>
-                  <bdi>{selectedBooking.room.location}</bdi>
-                </dd>
-              </div>
-            </dl>
-
-            {isCancelling ? showCancelQuestion(canCancelNow) : showDetailButtons(canCancelNow)}
-          </div>
-        </Card>
-      </ContentPage>
-    );
-  }
-
-  if (selectedBooking) return showBookingDetails(selectedBooking);
 
   const listError = bookingsRequest.error || roomsRequest.error;
   const isListLoading = bookingsRequest.isFirstLoad || roomsRequest.isFirstLoad;
@@ -272,21 +178,21 @@ export default function Reservations({ language }: PageProps) {
   function showFilters() {
     return (
       <>
-        <Input
+        <DateButton
           id="reservation-start"
           label={`${text.date} · ${text.from}`}
-          type="date"
+          language={language}
           value={dateRange.start}
-          onChange={(event) => changeStartDate(event.target.value)}
+          onChange={changeStartDate}
         />
-        <Input
+        <DateButton
           id="reservation-end"
           label={`${text.date} · ${text.to}`}
-          type="date"
+          language={language}
           value={dateRange.end}
-          min={dateRange.start || undefined}
+          min={dateRange.start}
           error={isRangeInvalid ? text.dateError : undefined}
-          onChange={(event) => changeEndDate(event.target.value)}
+          onChange={changeEndDate}
         />
         <Select
           id="reservation-room"
@@ -329,12 +235,60 @@ export default function Reservations({ language }: PageProps) {
     );
   }
 
+  function showCancelDialog() {
+    return (
+      <ConfirmDialog
+        open={Boolean(bookingToCancel)}
+        title={text.cancelReservation}
+        onCancel={closeCancelDialog}
+        onConfirm={confirmCancel}
+        busy={isBusy}
+        confirmDisabled={!bookingToCancel || !canCancel(bookingToCancel, now)}
+        error={actionError && errorText(actionError, language)}
+        confirmLabel={text.cancelReservation}
+        cancelLabel={text.cancel}
+        closeLabel={text.close}
+      >
+        {bookingToCancel && showBookingSummary(bookingToCancel)}
+        <p>{text.cancellationHint}</p>
+      </ConfirmDialog>
+    );
+  }
+
+  function showBookingSummary(booking: ApiBooking) {
+    const status = getBookingStatus(booking, now);
+    return (
+      <dl className="d-grid gap-2 text-break">
+        <div>
+          <dt>{text.room}</dt>
+          <dd className="m-0"><strong><bdi>{booking.room.name}</bdi></strong> · <bdi>{booking.room.location}</bdi></dd>
+        </div>
+        <div>
+          <dt>{text.student}</dt>
+          <dd className="d-grid m-0">
+            {booking.user?.name && <strong><bdi>{booking.user.name}</bdi></strong>}
+            <bdi>{getStudentEmail(booking, text)}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{`${text.date} · ${campusTimezone}`}</dt>
+          <dd className="m-0"><When start={booking.startsAt} end={booking.endsAt} language={language} /></dd>
+        </div>
+        <div>
+          <dt>{text.status}</dt>
+          <dd className="m-0"><StatusBadge tone={statusTone[status]}>{text[status]}</StatusBadge></dd>
+        </div>
+      </dl>
+    );
+  }
+
   function showBookingRow(booking: ApiBooking) {
     const status = getBookingStatus(booking, now);
     return (
       <TableRow key={booking.id}>
         <TableCell label={text.room} kind="main">
           <strong><bdi>{booking.room.name}</bdi></strong>
+          <span className="d-block small text-body-secondary"><bdi>{booking.room.location}</bdi></span>
         </TableCell>
         <TableCell label={text.student}>
           <div className="d-flex flex-column align-items-start text-break">
@@ -352,9 +306,8 @@ export default function Reservations({ language }: PageProps) {
         </TableCell>
         <TableCell label={text.actions} kind="actions">
           <div className="admin-row-actions d-flex gap-2">
-            <Button variant="soft" onClick={() => openBooking(booking)}>{text.viewDetails}</Button>
             {canCancel(booking, now) && (
-              <Button variant="outline-danger" disabled={isBusy} onClick={() => openBooking(booking, true)}>
+              <Button variant="outline-danger" disabled={isBusy} onClick={() => openCancelDialog(booking)}>
                 {text.cancelReservation}
               </Button>
             )}
@@ -371,7 +324,7 @@ export default function Reservations({ language }: PageProps) {
       title={text.reservations}
       error={listError}
       onRetry={reloadList}
-      actionError={actionError}
+      actionError={bookingToCancel ? '' : actionError}
       actions={showTopButtons()}
       loading={isListLoading}
       filters={showFilters()}
@@ -381,6 +334,7 @@ export default function Reservations({ language }: PageProps) {
       emptyTitle={text.noResults}
       onClearFilters={hasFilters ? clearFilters : undefined}
       pagination={showPagination()}
+      dialogs={showCancelDialog()}
     >
       {bookings.map((booking) => showBookingRow(booking))}
     </TablePage>

@@ -30,11 +30,6 @@ export function downloadCsv(name: string, headers: string[], rows: Cell[][])
   downloadFile(name, '\uFEFF' + toCsv(headers, rows), 'text/csv;charset=utf-8');
 }
 
-export function downloadJson(name: string, data: unknown)
-{
-  downloadFile(name, JSON.stringify(data, null, 2), 'application/json');
-}
-
 function parseCsv(input: string): string[][]
 {
   const text = input.replace(/^\uFEFF/, '');
@@ -100,7 +95,6 @@ export const roomCsvColumns = ['id', 'name', 'type', 'capacity', 'location', 'ac
 
 type RoomFields = Record<string, string | undefined>;
 
-// One set of room rules for both file formats. `fields` holds each value as text.
 function checkRoom(fields: RoomFields, row: number, ids: Set<string>, shapeIsValid: boolean): CheckedRoom {
   const read = (key: string) => (fields[key] ?? '').trim();
   const id = read('id'), name = read('name'), capacity = read('capacity');
@@ -132,7 +126,6 @@ function checkRoom(fields: RoomFields, row: number, ids: Set<string>, shapeIsVal
 
 export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
-  // Without an id the server creates a new room.
   const required = roomCsvColumns.filter((column) => column !== 'availableHours' && column !== 'id');
   if (!header || new Set(header).size !== header.length || !required.every((column) => header.includes(column)) ||
     header.some((column) => !roomCsvColumns.includes(column))) throw new Error('invalidCsv');
@@ -145,7 +138,6 @@ export function validateRoomsCsv(input: string): CheckedRoom[] {
   });
 }
 
-// The type each JSON value must have before it is read as text.
 const jsonTypes: Record<string, (value: unknown) => boolean> = {
   id: (value) => typeof value === 'string',
   name: (value) => typeof value === 'string',
@@ -163,7 +155,6 @@ export function validateRoomsJson(input: string): CheckedRoom[] {
   } catch {
     throw new Error('invalidCsv');
   }
-  // Same shapes as the server: a list of rooms, or { "rooms": [...] }.
   const rooms: unknown = Array.isArray(data) ? data : (data as { rooms?: unknown } | null)?.rooms;
   if (!Array.isArray(rooms) || !rooms.length) throw new Error('invalidCsv');
   if (rooms.length > 500) throw new Error('csvLimit');

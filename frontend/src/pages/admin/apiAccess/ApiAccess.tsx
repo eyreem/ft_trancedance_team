@@ -4,8 +4,8 @@ import { apiKeysPath, createApiKey, revokeApiKey, type ApiKey, type ApiScope } f
 import { apiUrl } from '../../../api/http';
 import { apiAccessText } from '../../../language/translations/admin/apiAccess';
 import { campusMidnight, campusDate as dateKey } from '../../../campusTime';
-import { errorCode, errorText, formatDate, useNow } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../components/ContentPage';
+import { errorCode, errorText, formatDate, isCompleteDate, useNow } from '../adminHelpers';
+import { type PageProps } from '../components/ContentPage';
 import TablePage from '../components/TablePage';
 import { useAdminData } from '../useAdminData';
 
@@ -24,7 +24,6 @@ export default function ApiAccess({ language }: PageProps) {
   const apiKeysRequest = useAdminData<{ keys: ApiKey[] }>(apiKeysPath);
   const apiKeys = apiKeysRequest.data?.keys ?? [];
 
-  const [isCreating, setIsCreating] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
   const [newKeyExpiry, setNewKeyExpiry] = useState('');
   const [newKeyScopes, setNewKeyScopes] = useState<ApiScope[]>(['rooms:read']);
@@ -34,26 +33,14 @@ export default function ApiAccess({ language }: PageProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  const canCreate = Boolean(newKeyName.trim() && newKeyScopes.length && newKeyExpiry && newKeyExpiry >= today);
-
-  function openCreateForm() {
-    setIsCreating(true);
-  }
-
-  function closeCreateForm() {
-    setIsCreating(false);
-  }
-
-  function submitForm(event: FormEvent) {
-    event.preventDefault();
-    void createKey();
-  }
+  const canCreate = Boolean(newKeyName.trim() && newKeyScopes.length && isCompleteDate(newKeyExpiry) && newKeyExpiry >= today);
 
   function toggleScope(scope: ApiScope, isChecked: boolean) {
     setNewKeyScopes(isChecked ? [...newKeyScopes, scope] : newKeyScopes.filter((value) => value !== scope));
   }
 
-  async function createKey() {
+  async function createKey(event: FormEvent) {
+    event.preventDefault();
     if (isBusy || !canCreate) return;
     setIsBusy(true);
     setActionError('');
@@ -66,7 +53,6 @@ export default function ApiAccess({ language }: PageProps) {
       apiKeysRequest.reload();
       setCreatedSecret(created.key);
       setCopyResult('');
-      setIsCreating(false);
       setNewKeyName('');
       setNewKeyExpiry('');
       setNewKeyScopes(['rooms:read']);
@@ -101,25 +87,12 @@ export default function ApiAccess({ language }: PageProps) {
     }
   }
 
-  function closeSecret() {
-    setCreatedSecret('');
-    setCopyResult('');
-  }
-
-  function showCreateButton() {
-    return (
-      <Button disabled={isBusy || apiKeysRequest.isFirstLoad} onClick={openCreateForm}>
-        <i className="bi bi-plus-lg" aria-hidden="true" />
-        {text.createKey}
-      </Button>
-    );
-  }
-
   function showDocumentation() {
     return (
       <div className="w-100">
         <h2>{text.documentation}</h2>
         <p>{text.authHint}</p>
+        <p>{text.certificateHint} <bdi dir="ltr"><code>--cacert ./bookit-local-ca.crt</code></bdi></p>
         <pre className="bg-body-tertiary p-3 rounded" dir="ltr">
           <code>{`curl '${apiBaseUrl}/rooms' \\
   -H 'Authorization: Bearer YOUR_API_KEY'`}</code>
@@ -138,7 +111,7 @@ export default function ApiAccess({ language }: PageProps) {
       <ConfirmDialog
         open={keyToRevoke !== null}
         title={text.revokeKey}
-        onCancel={() => setKeyToRevoke(null)}
+        onCancel={() => { setKeyToRevoke(null); setActionError(''); }}
         onConfirm={revokeKey}
         busy={isBusy}
         error={errorText(actionError, language)}
@@ -191,7 +164,7 @@ export default function ApiAccess({ language }: PageProps) {
             <Button
               variant="outline-danger"
               disabled={Boolean(apiKey.revokedAt) || isBusy}
-              onClick={() => setKeyToRevoke(apiKey)}
+              onClick={() => { setKeyToRevoke(apiKey); setActionError(''); }}
             >
               {text.revokeKey}
             </Button>
@@ -203,89 +176,70 @@ export default function ApiAccess({ language }: PageProps) {
 
   function showSecret() {
     return (
-      <ContentPage language={language} activePage="apiAccess" title={text.keyCreated}>
-        <Card>
-          <div className="admin-form d-grid gap-4">
-            <Alert variant="warning">{text.secretWarning}</Alert>
-            <Input id="key-secret" label={text.secret} value={createdSecret} readOnly dir="ltr" onFocus={(event) => event.target.select()} />
-            <div className="admin-form-actions d-flex flex-wrap gap-3">
-              <Button onClick={copySecret}>
-                <i className={copyResult === 'copied' ? 'bi bi-check-lg' : 'bi bi-copy'} aria-hidden="true" />
-                {text.copy}
-              </Button>
-              <Button variant="outline-secondary" onClick={closeSecret}>{text.cancel}</Button>
-            </div>
-            <p className="m-0 small text-body-secondary" role="status">{copyResult ? text[copyResult] : ''}</p>
+      <Card title={text.keyCreated}>
+        <div className="admin-form d-grid gap-4">
+          <Alert variant="warning">{text.secretWarning}</Alert>
+          <Input id="key-secret" label={text.secret} value={createdSecret} readOnly dir="ltr" onFocus={(event) => event.target.select()} />
+          <div className="admin-form-actions d-flex flex-wrap gap-3">
+            <Button onClick={copySecret}>
+              <i className={copyResult === 'copied' ? 'bi bi-check-lg' : 'bi bi-copy'} aria-hidden="true" />
+              {text.copy}
+            </Button>
+            <Button variant="outline-secondary" onClick={() => { setCreatedSecret(''); setCopyResult(''); }}>{text.done}</Button>
           </div>
-        </Card>
-      </ContentPage>
+          <p className="m-0 small text-body-secondary" role="status">{copyResult ? text[copyResult] : ''}</p>
+        </div>
+      </Card>
     );
   }
 
   function showCreateForm() {
     return (
-      <ContentPage
-        language={language}
-        activePage="apiAccess"
-        title={text.createKey}
-        actionError={actionError}
-      >
-        <Card>
-          <form
-            onSubmit={submitForm}
-          >
-            <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
-              <div className="admin-fields">
-                <Input
-                  id="key-name"
-                  label={text.keyName}
-                  required
-                  maxLength={100}
-                  value={newKeyName}
-                  onChange={(event) => setNewKeyName(event.target.value)}
-                />
-                <Input
-                  id="key-expiry"
-                  label={text.expires}
-                  type="date"
-                  required
-                  min={today}
-                  value={newKeyExpiry}
-                  onChange={(event) => setNewKeyExpiry(event.target.value)}
-                />
-              </div>
-              <fieldset className="m-0 p-0 border-0">
-                <legend className="fs-6 fw-semibold mb-3">{text.permissions}</legend>
-                <div className="admin-checks">
-                  {allScopes.map((scope) => (
-                    <Checkbox
-                      key={scope}
-                      id={`scope-${scope}`}
-                      label={text[scopeLabels[scope]]}
-                      checked={newKeyScopes.includes(scope)}
-                      onChange={(event) => toggleScope(scope, event.target.checked)}
-                    />
-                  ))}
-                </div>
-              </fieldset>
-              <Alert variant="warning">{text.secretWarning}</Alert>
-              <div className="admin-form-actions d-flex flex-wrap gap-3">
-                <Button type="submit" loading={isBusy} disabled={!canCreate}>{text.createKey}</Button>
-                <Button variant="outline-secondary" onClick={closeCreateForm}>{text.cancel}</Button>
+      <Card title={text.createKey}>
+        <form onSubmit={createKey}>
+          <fieldset disabled={isBusy} className="admin-form d-grid gap-4">
+            <div className="admin-fields">
+              <Input
+                id="key-name"
+                label={text.keyName}
+                required
+                maxLength={100}
+                value={newKeyName}
+                onChange={(event) => setNewKeyName(event.target.value)}
+              />
+              <Input
+                id="key-expiry"
+                label={text.expires}
+                type="date"
+                required
+                min={today}
+                value={newKeyExpiry}
+                onChange={(event) => setNewKeyExpiry(event.target.value)}
+              />
+            </div>
+            <fieldset className="m-0 p-0 border-0">
+              <legend className="fs-6 fw-semibold mb-3">{text.permissions}</legend>
+              <div className="admin-checks">
+                {allScopes.map((scope) => (
+                  <Checkbox
+                    key={scope}
+                    id={`scope-${scope}`}
+                    label={text[scopeLabels[scope]]}
+                    checked={newKeyScopes.includes(scope)}
+                    onChange={(event) => toggleScope(scope, event.target.checked)}
+                  />
+                ))}
               </div>
             </fieldset>
-          </form>
-        </Card>
-        <Card title={text.apiRules}>
-          <p className="m-0 small text-body-secondary">{text.apiRulesHint}</p>
-        </Card>
-      </ContentPage>
+            <p className="m-0 small text-body-secondary">{text.apiRulesHint}</p>
+            <div className="admin-form-actions d-flex flex-wrap gap-3">
+              <Button type="submit" loading={isBusy} disabled={!canCreate}>{text.createKey}</Button>
+            </div>
+          </fieldset>
+        </form>
+      </Card>
     );
   }
-
-  if (createdSecret) return showSecret();
-
-  if (isCreating) return showCreateForm();
 
   return (
     <TablePage
@@ -295,8 +249,8 @@ export default function ApiAccess({ language }: PageProps) {
       loading={apiKeysRequest.isFirstLoad}
       error={apiKeysRequest.error}
       onRetry={apiKeysRequest.reload}
-      actionError={actionError}
-      actions={showCreateButton()}
+      actionError={keyToRevoke ? '' : actionError}
+      intro={createdSecret ? showSecret() : showCreateForm()}
       columns={[
         { label: text.keyName, className: 'is-main' },
         { label: text.permissions },

@@ -27,6 +27,6 @@ export function campusMidnight(day: string, daysLater = 0) {
     timeZone: campusTimezone, timeZoneName: 'longOffset',
   }).formatToParts(utc);
   const offset = parts.find((part) => part.type === 'timeZoneName')!.value;
-  const zone = offset === 'GMT' ? 'Z' : offset.replace('GMT', '');
+  const zone = offset === 'GMT' ? 'Z' : offset.slice(3, 9);
   return new Date(`${targetDay}T00:00:00${zone}`).toISOString();
 }

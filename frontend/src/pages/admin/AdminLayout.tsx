@@ -34,16 +34,12 @@ export default function AdminLayout({ language, onLanguageChange, children }: Ad
   const userName = user.name || user.email || text.administrator;
 
 
-  function scrollToTop() {
-    window.scrollTo(0, 0);
-  }
-
   function closeMobileMenu() {
     menuRef.current?.close();
   }
 
   useEffect(() => {
-    scrollToTop();
+    window.scrollTo(0, 0);
     closeMobileMenu();
   }, [pathname, search]);
 

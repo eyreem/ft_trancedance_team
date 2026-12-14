@@ -12,6 +12,7 @@ const messages: Record<string, Record<Language, string>> = {
   MODERATOR_APPROVAL_REQUIRED: { en: 'Approve or reactivate this account before making it a moderator.', fr: 'Approuvez ou réactivez ce compte avant de le nommer modérateur.', ar: 'اقبل هذا الحساب أو أعد تفعيله قبل ترقيته إلى مشرف.' },
   ACTIVE_BOOKING_EXISTS: { en: 'Wait until the current booking finishes before deleting this account.', fr: 'Attendez la fin de la réservation en cours avant de supprimer ce compte.', ar: 'انتظر انتهاء الحجز الجاري قبل حذف هذا الحساب.' },
   API_KEY_INVALID: { en: 'This API key is invalid or inactive.', fr: 'Cette clé API est invalide ou inactive.', ar: 'مفتاح API غير صالح أو غير نشط.' },
+  ACCOUNT_STATUS_CONFLICT: { en: 'This account’s status has already changed. Check its current status.', fr: 'Le statut de ce compte a déjà changé. Vérifiez son statut actuel.', ar: 'تغيرت حالة هذا الحساب من قبل. تحقق من حالته الحالية.' },
   CONFLICT: { en: 'The data changed. Refresh and try again.', fr: 'Les données ont changé. Actualisez puis réessayez.', ar: 'تغيرت البيانات. حدّث الصفحة وحاول مجدداً.' },
   generic: { en: 'The request failed. Please try again.', fr: 'La demande a échoué. Réessayez.', ar: 'تعذر إتمام الطلب. حاول مجددًا.' },
   UNAUTHENTICATED: { en: 'Please sign in to continue.', fr: 'Connectez-vous pour continuer.', ar: 'سجّل الدخول للمتابعة.' },

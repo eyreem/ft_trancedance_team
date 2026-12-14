@@ -25,7 +25,7 @@ const en = {
   student: 'Student',
   to: 'To',
   unknownStudent: 'Student unavailable',
-  viewDetails: 'View details',
+  close: 'Close',
 };
 
 type ReservationsText = typeof en;
@@ -57,7 +57,7 @@ const fr: ReservationsText = {
   student: 'Étudiant',
   to: 'Au',
   unknownStudent: 'Étudiant indisponible',
-  viewDetails: 'Voir les détails',
+  close: 'Fermer',
 };
 
 const ar: ReservationsText = {
@@ -87,7 +87,7 @@ const ar: ReservationsText = {
   student: 'طالب',
   to: 'إلى',
   unknownStudent: 'بيانات الطالب غير متاحة',
-  viewDetails: 'عرض التفاصيل',
+  close: 'إغلاق',
 };
 
 export const reservationsText = { en, fr, ar };

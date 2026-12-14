@@ -9,6 +9,7 @@ import Skeleton from './Skeleton';
 
 type TablePageProps = ContentPageProps & {
   columns: TableColumn[];
+  intro?: ReactNode;
   filters?: ReactNode;
   isEmpty: boolean;
   emptyTitle: string;
@@ -20,7 +21,7 @@ type TablePageProps = ContentPageProps & {
 };
 
 export default function TablePage(properties: TablePageProps) {
-  const { language, activePage, loading, error, actionError, onRetry, columns, filters,
+  const { language, activePage, loading, error, actionError, onRetry, columns, intro, filters,
     isEmpty, emptyTitle, emptyIcon, onClearFilters, pagination, footer, dialogs, children } = properties;
   const text = adminLayoutText[language];
   let content = <Table caption={properties.title} columns={columns}>{children}</Table>;
@@ -34,6 +35,7 @@ export default function TablePage(properties: TablePageProps) {
       <PageHeading {...properties} />
       <div className="d-flex flex-column gap-3 gap-md-4">
         {actionError && <Alert variant="danger" role="alert">{errorText(actionError, language)}</Alert>}
+        {intro}
         <Card flush>
           {filters && <div className="admin-filters">{filters}</div>}
           {content}

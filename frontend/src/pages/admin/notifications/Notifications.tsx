@@ -8,37 +8,29 @@ import type { Language } from '../../../language/languages';
 import { notificationText } from '../../../language/translations/notifications';
 import { errorCode, formatDate, errorText } from '../adminHelpers';
 
-function hasUnread(list: AdminNotification[]) {
-  for (let i = 0; i < list.length; i++) {
-    if (list[i].isRead === false) return true;
-  }
-  return false;
-}
-
 export default function Notifications({ language }: { language: Language }) {
   const text = notificationsText[language];
   const common = adminLayoutText[language];
   const notificationsApi = useAdminData<{ notifications: AdminNotification[] }>(notificationsPath);
   const notificationList = notificationsApi.data?.notifications ?? [];
-  const unread = hasUnread(notificationList);
+  const unread = notificationList.some((item) => !item.isRead);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [actionError, setActionError] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
 
-  function openOrClose() {
-    setIsMenuOpen(!isMenuOpen);
-  }
-
-  function closeList() {
-    setIsMenuOpen(false);
-  }
-
   useEffect(() => {
     function closeOnClickOutside(event: PointerEvent) {
-      if (!boxRef.current?.contains(event.target as Node)) closeList();
+      if (!boxRef.current?.contains(event.target as Node)) setIsMenuOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsMenuOpen(false);
     }
     document.addEventListener('pointerdown', closeOnClickOutside);
-    return () => document.removeEventListener('pointerdown', closeOnClickOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnClickOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, []);
 
   async function readAll() {
@@ -49,15 +41,6 @@ export default function Notifications({ language }: { language: Language }) {
       setActionError(errorCode(error, text.actionError));
     }
     notificationsApi.reload();
-  }
-
-  function showBellButton() {
-    return (
-      <button type="button" className="bookit-icon-button position-relative" aria-label={text.notifications} aria-expanded={isMenuOpen} onClick={openOrClose}>
-        <i className="bi bi-bell" aria-hidden="true" />
-        {unread && <span className="position-absolute top-0 end-0 p-1 bg-danger rounded-circle" aria-hidden="true" />}
-      </button>
-    );
   }
 
   function showOneNotification(item: AdminNotification) {
@@ -88,7 +71,7 @@ export default function Notifications({ language }: { language: Language }) {
           <Button variant="link" className="btn-sm p-0" disabled={!unread} onClick={readAll}>
             {text.markAllRead}
           </Button>
-          <button type="button" className="bookit-icon-button" title={common.closeMenu} aria-label={common.closeMenu} onClick={closeList}>
+          <button type="button" className="bookit-icon-button" title={common.closeMenu} aria-label={common.closeMenu} onClick={() => setIsMenuOpen(false)}>
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         </div>
@@ -100,7 +83,10 @@ export default function Notifications({ language }: { language: Language }) {
 
   return (
     <div ref={boxRef} className="position-relative">
-      {showBellButton()}
+      <button type="button" className="bookit-icon-button position-relative" aria-label={text.notifications} aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
+        <i className="bi bi-bell" aria-hidden="true" />
+        {unread && <span className="position-absolute top-0 end-0 p-1 bg-danger rounded-circle" aria-hidden="true" />}
+      </button>
       {isMenuOpen && showMenu()}
     </div>
   );

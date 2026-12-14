@@ -22,22 +22,20 @@ export default function AdminRoutes() {
   return (
     <AdminLayout language={language} onLanguageChange={setLanguage}>
       <Routes>
-        <Route>
-          <Route index element={<Navigate to={home} replace />} />
-          <Route path="dashboard" element={<Dashboard language={language} />} />
-          <Route path="users" element={<Users language={language} />} />
-          <Route path="users/new" element={<UserForm language={language} />} />
-          <Route path="users/:userId/edit" element={<UserForm language={language} />} />
-          <Route path="users/:userId/activity" element={<UserActivity language={language} />} />
-          <Route path="rooms" element={<Rooms language={language} />} />
-          <Route path="rooms/new" element={<RoomForm language={language} />} />
-          <Route path="rooms/:roomId/edit" element={<RoomForm language={language} />} />
-          <Route path="rooms/:roomId/disable" element={<DisableRoom language={language} />} />
-          <Route path="reservations" element={<Reservations language={language} />} />
-          <Route path="importExport" element={<ImportExport language={language} />} />
-          <Route path="apiAccess" element={<ApiAccess language={language} />} />
-          <Route path="*" element={<Navigate to={home} replace />} />
-        </Route>
+        <Route index element={<Navigate to={home} replace />} />
+        <Route path="dashboard" element={<Dashboard language={language} />} />
+        <Route path="users" element={<Users language={language} />} />
+        <Route path="users/new" element={<UserForm language={language} />} />
+        <Route path="users/:userId/edit" element={<UserForm language={language} />} />
+        <Route path="users/:userId/activity" element={<UserActivity language={language} />} />
+        <Route path="rooms" element={<Rooms language={language} />} />
+        <Route path="rooms/new" element={<RoomForm language={language} />} />
+        <Route path="rooms/:roomId/edit" element={<RoomForm language={language} />} />
+        <Route path="rooms/:roomId/disable" element={<DisableRoom language={language} />} />
+        <Route path="reservations" element={<Reservations language={language} />} />
+        <Route path="importExport" element={<ImportExport language={language} />} />
+        <Route path="apiAccess" element={<ApiAccess language={language} />} />
+        <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>
     </AdminLayout>
   );
