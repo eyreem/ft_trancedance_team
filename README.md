@@ -132,6 +132,7 @@ Use a fresh project name and backup directory for each recovery rehearsal. Run t
 - Work was split by area (administration frontend, student frontend, authentication and API, bookings and realtime).
 - During the project, the database, rooms and booking part was reassigned to memahamo and aschalh, who maintain it now.
 - GitHub branches and pull requests tracked work across feature areas. The team used pull request descriptions and diffs to communicate proposed changes and review them before merging into `main`.
+- The team used WhatsApp and Discord for day-to-day communication and met regularly in person at the 1337 campus.
 
 ## Technical Stack
 
