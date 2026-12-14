@@ -99,6 +99,8 @@ export type ApiNotification = {
     endsAt?: string;
     count?: number;
     cancelledCount?: number;
+    daily?: number;
+    weekly?: number;
   };
 };
 

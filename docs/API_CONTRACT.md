@@ -645,6 +645,8 @@ ISO timestamps with `Z` or an explicit UTC offset. Invalid ranges return
   utilization, and daily booking counts. Optional `from`, `to`, `roomId`, and
   `type` filters are documented by the `CampusQuery` schema in Swagger.
 - `GET /analytics/users/:userId` is admin-only and returns that student's activity.
+  Without `from`/`to`, both activity endpoints cover the current campus week,
+  Monday to Sunday, including bookings later in the week.
 - `GET /analytics/me` returns the current user's booking activity and recent
   bookings; callers cannot supply another user's ID.
 

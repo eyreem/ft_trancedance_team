@@ -10,20 +10,27 @@
   </head>
   <body>
     <main>
-      <a class="brand" href="/">BookIt</a>
-      <h1>System status</h1>
-      <section class="summary" aria-label="Overall system status" aria-live="polite">
-        <span>Overall status</span>
+      <header>
+        <a class="brand" href="/">BookIt</a>
+        <select id="language" data-label="language" aria-label="Language">
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+          <option value="ar" lang="ar">العربية</option>
+        </select>
+      </header>
+      <h1 data-text="title">System status</h1>
+      <section class="summary" aria-live="polite">
+        <span data-text="overall">Overall status</span>
         <strong id="overall" data-state="unknown">Unknown</strong>
       </section>
-      <h2>Services</h2>
+      <h2 data-text="services">Services</h2>
       <dl aria-live="polite">
-        <div><dt>Frontend</dt><dd id="frontend" data-state="unknown">Unknown</dd></div>
-        <div><dt>Backend API</dt><dd id="backend" data-state="unknown">Unknown</dd></div>
-        <div><dt>Database</dt><dd id="database" data-state="unknown">Unknown</dd></div>
-        <div><dt>Reservation service <small>Read check</small></dt><dd id="reservations" data-state="unknown">Unknown</dd></div>
+        <div><dt data-text="frontend">Frontend</dt><dd id="frontend" data-state="unknown">Unknown</dd></div>
+        <div><dt data-text="backend">Backend API</dt><dd id="backend" data-state="unknown">Unknown</dd></div>
+        <div><dt data-text="database">Database</dt><dd id="database" data-state="unknown">Unknown</dd></div>
+        <div><dt><span data-text="reservations">Reservation service</span> <small data-text="readCheck">Read check</small></dt><dd id="reservations" data-state="unknown">Unknown</dd></div>
       </dl>
-      <footer><span>Last updated</span> <time id="updated">Awaiting measurements</time></footer>
+      <footer><span data-text="updated">Last updated</span> <time id="updated">Awaiting measurements</time></footer>
     </main>
   </body>
 </html>

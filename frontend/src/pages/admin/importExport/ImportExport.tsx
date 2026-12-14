@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Alert, Button, Card, StatusBadge, Table, TableCell, TableRow } from '../../../components';
 import { exportRooms, importRooms, type RoomInput } from '../../../api/admin/rooms';
+import { ApiError } from '../../../api/http';
 import { importExportText } from '../../../i18n/admin/importExport';
-import { downloadCsv, downloadFile, errorCode, roomCsvColumns, validateRoomsCsv, type CheckedRoom } from '../adminHelpers';
+import { downloadCsv, downloadFile, errorCode, roomCsvColumns, validateRoomsCsv, validateRoomsJson, type CheckedRoom } from '../adminHelpers';
 import ContentPage, { type PageProps } from '../ContentPage';
 import FileInput from '../ui/FileInput';
 
@@ -21,6 +22,7 @@ export default function ImportExport({ language }: PageProps) {
   const [isReading, setIsReading] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [serverErrors, setServerErrors] = useState<ApiError['details']>([]);
 
   const allRowsValid = checkedRows.length > 0 && checkedRows.every((row) => row.issues.length === 0);
   const currentStep = isImportDone ? 2 : checkedRows.length > 0 ? 1 : 0;
@@ -29,16 +31,20 @@ export default function ImportExport({ language }: PageProps) {
     setSelectedFile(file ?? null);
     setCheckedRows([]);
     setFileError('');
+    setServerErrors([]);
+    setActionError('');
     setIsImportDone(false);
   }
 
   async function checkFile() {
     if (!selectedFile || isReading) return;
     setFileError('');
+    setServerErrors([]);
     setIsImportDone(false);
     setCheckedRows([]);
 
-    if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
+    const isJson = selectedFile.name.toLowerCase().endsWith('.json');
+    if (!isJson && !selectedFile.name.toLowerCase().endsWith('.csv')) {
       setFileError('invalidFile');
       return;
     }
@@ -49,7 +55,8 @@ export default function ImportExport({ language }: PageProps) {
 
     setIsReading(true);
     try {
-      setCheckedRows(validateRoomsCsv(await selectedFile.text()));
+      const validate = isJson ? validateRoomsJson : validateRoomsCsv;
+      setCheckedRows(validate(await selectedFile.text()));
     } catch (error) {
       const code = errorCode(error, '');
       setFileError(code === 'csvLimit' || code === 'invalidFile' ? code : 'invalidCsv');
@@ -66,13 +73,16 @@ export default function ImportExport({ language }: PageProps) {
     }
     setIsBusy(true);
     setActionError('');
+    setServerErrors([]);
     try {
       await importRooms(rooms);
       setImportedCount(rooms.length);
       setIsImportDone(true);
       setCheckedRows([]);
     } catch (error) {
-      setActionError(errorCode(error, text.actionError));
+      const cause = (error as Error).cause;
+      if (cause instanceof ApiError && cause.details.length) setServerErrors(cause.details);
+      else setActionError(errorCode(error, text.actionError));
     } finally {
       setIsBusy(false);
     }
@@ -90,6 +100,15 @@ export default function ImportExport({ language }: PageProps) {
     } finally {
       setIsBusy(false);
     }
+  }
+
+  function serverErrorText({ field, rule, message }: ApiError['details'][number]) {
+    if (rule === 'deleted') return text.deletedRoom.replace('{name}', /^"(.*)" was deleted/.exec(message)?.[1] ?? '');
+    const [, record, column = field] = /^rows\[(\d+)\]\.(.+)$/.exec(field) ?? [];
+    const reason = text.invalidValue.replace('{field}', column);
+    // The server counts records from 1. In a CSV file, line 1 is the header.
+    const headerLines = selectedFile?.name.toLowerCase().endsWith('.json') ? 0 : 1;
+    return record ? `${text.row} ${numberFormat.format(Number(record) + headerLines)}: ${reason}` : reason;
   }
 
   function downloadErrors() {
@@ -160,7 +179,7 @@ export default function ImportExport({ language }: PageProps) {
           <FileInput
             id="import-file"
             label={text.uploadCsv}
-            accept=".csv"
+            accept=".csv,.json"
             maxSizeMB={1}
             disabled={isReading || isBusy}
             helpText={text.csvHelp}
@@ -229,6 +248,16 @@ export default function ImportExport({ language }: PageProps) {
         >
           {checkedRows.map((row) => showCheckedRow(row))}
         </Table>
+        {serverErrors.length > 0 && (
+          <div className="px-3 px-md-4 pt-3">
+            <Alert variant="danger" role="alert">
+              <p className="mb-1">{text.serverRejected}</p>
+              <ul className="mb-0">
+                {[...new Set(serverErrors.map(serverErrorText))].map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </Alert>
+          </div>
+        )}
         <div className="admin-card-footer">
           <Button disabled={!allRowsValid} loading={isBusy} onClick={importValidRooms}>{text.importRooms}</Button>
           {!allRowsValid && (

@@ -57,6 +57,7 @@ const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, string>> = {
     'room-file.deleted': 'Room file deleted',
     'api-key.created': 'API key created',
     'api-key.revoked': 'API key revoked',
+    'booking.limits_updated': 'Booking limits changed',
     'admin.cancelled': 'Cancelled by the campus team',
     'student.cancelled': 'Cancelled by the student',
   },
@@ -82,6 +83,7 @@ const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, string>> = {
     'room-file.deleted': 'Fichier de salle supprimé',
     'api-key.created': 'Clé API créée',
     'api-key.revoked': 'Clé API révoquée',
+    'booking.limits_updated': 'Limites de réservation modifiées',
     'admin.cancelled': 'Annulée par l’équipe du campus',
     'student.cancelled': 'Annulée par l’étudiant',
   },
@@ -107,6 +109,7 @@ const notificationTitles: Record<'en' | 'fr' | 'ar', Record<string, string>> = {
     'room-file.deleted': 'تم حذف ملف الغرفة',
     'api-key.created': 'تم إنشاء مفتاح API',
     'api-key.revoked': 'تم إلغاء مفتاح API',
+    'booking.limits_updated': 'تم تغيير حدود الحجز',
     'admin.cancelled': 'ألغاه فريق إدارة الحرم',
     'student.cancelled': 'ألغاه الطالب',
   },
@@ -124,7 +127,12 @@ export function notificationText(item: ApiNotification, language: Language) {
   const interval = data.startsAt && data.endsAt ? new Intl.DateTimeFormat(language, {
     timeZone: 'Africa/Casablanca', dateStyle: 'medium', timeStyle: 'short',
   }).formatRange(new Date(data.startsAt), new Date(data.endsAt)) : '';
-  const message = [data.userName, data.roomName, data.fileName, data.keyName, interval, reason, count]
+  const limits = data.daily === undefined ? '' : {
+    en: `Per room type · per day: ${data.daily} · per week: ${data.weekly}`,
+    fr: `Par type de salle · par jour : ${data.daily} · par semaine : ${data.weekly}`,
+    ar: `لكل نوع من الغرف · في اليوم: ${data.daily} · في الأسبوع: ${data.weekly}`,
+  }[language];
+  const message = [data.userName, data.roomName, data.fileName, data.keyName, interval, reason, count, limits]
     .filter(Boolean).join(' · ');
   return { title, message };
 }

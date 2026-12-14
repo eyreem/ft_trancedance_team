@@ -262,10 +262,15 @@ export class BookingsService {
         ErrorCode.VALIDATION_ERROR,
         "The weekly limit cannot be lower than the daily limit",
       );
-    await this.prisma.bookingLimits.update({
-      where: { id: 1 },
-      data: { daily: limits.daily, weekly: limits.weekly },
+    const data = { daily: limits.daily, weekly: limits.weekly };
+    const recipients = await this.prisma.$transaction(async (tx) => {
+      await tx.bookingLimits.update({ where: { id: 1 }, data });
+      return this.notifications.notifyEveryone(tx, {
+        type: "booking.limits_updated",
+        data,
+      });
     });
+    this.notifications.publishFor(recipients);
     return this.policy();
   }
 

@@ -180,17 +180,19 @@ export default function AdminLayout({ language, onLanguageChange, children }: Ad
             <span>{item.label}</span>
           </NavLink>
         ))}
-        <button
-          type="button"
-          className={`admin-tab d-flex flex-column align-items-center justify-content-center gap-1 border-0 bg-transparent text-center text-decoration-none ${currentPage && !tabLinks.includes(currentPage) ? 'active' : ''}`}
-          aria-haspopup="dialog"
-          onClick={() => menuRef.current?.showModal()}
-        >
-          <span className="admin-tab-icon">
-            <i className="bi bi-three-dots" aria-hidden="true" />
-          </span>
-          <span>{text.more}</span>
-        </button>
+        {moreLinks.length > 0 && (
+          <button
+            type="button"
+            className={`admin-tab d-flex flex-column align-items-center justify-content-center gap-1 border-0 bg-transparent text-center text-decoration-none ${currentPage && !tabLinks.includes(currentPage) ? 'active' : ''}`}
+            aria-haspopup="dialog"
+            onClick={() => menuRef.current?.showModal()}
+          >
+            <span className="admin-tab-icon">
+              <i className="bi bi-three-dots" aria-hidden="true" />
+            </span>
+            <span>{text.more}</span>
+          </button>
+        )}
       </nav>
     );
   }
@@ -258,7 +260,7 @@ export default function AdminLayout({ language, onLanguageChange, children }: Ad
       </div>
 
       {renderMobileTabbar()}
-      {renderMobileMenu()}
+      {moreLinks.length > 0 && renderMobileMenu()}
     </div>
   );
 }

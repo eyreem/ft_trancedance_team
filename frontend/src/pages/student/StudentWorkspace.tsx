@@ -153,8 +153,8 @@ function LiveActivity({ clock, upcoming, ...props }: StudentHeaderProps & {
   clock: string;
   upcoming: ReturnType<typeof useApiQuery<Page<BookingWithRoom>>>;
 }) {
-  const today = campusDate(clock);
-  const range = { from: campusMidnight(campusMonday(clock)), to: campusMidnight(today, 1) };
+  const monday = campusMonday(clock);
+  const range = { from: campusMidnight(monday), to: campusMidnight(monday, 7) };
   const [retry, setRetry] = useState(0);
   const session = useContext(SessionContext);
   const revision = `${session?.revision}:${retry}`;

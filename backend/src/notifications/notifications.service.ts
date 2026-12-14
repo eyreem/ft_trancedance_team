@@ -62,6 +62,20 @@ export class NotificationsService {
     return recipients.map(({ id }) => id);
   }
 
+  async notifyEveryone(
+    transaction: Prisma.TransactionClient,
+    details: NotificationDetails,
+  ): Promise<string[]> {
+    const users = await transaction.user.findMany({
+      where: { status: "APPROVED" },
+      select: { id: true },
+    });
+    await transaction.notification.createMany({
+      data: users.map(({ id }) => ({ userId: id, ...details })),
+    });
+    return users.map(({ id }) => id);
+  }
+
   publishFor(userIds: string[]): void {
     for (const userId of new Set(userIds)) {
       this.changes.publish({ kind: "notifications.changed", userId });

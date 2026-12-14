@@ -55,6 +55,9 @@ export default function RoomCatalog(properties: StudentPageProps) {
   const currentPage = Math.min(page, totalPages);
   const visibleRooms = source.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const hasFilters = Boolean(query || roomType || capacity);
+  const pageText = text.page
+    .replace('{current}', number.format(currentPage))
+    .replace('{total}', number.format(totalPages));
 
   function updateFilter(update: () => void) {
     update();
@@ -171,7 +174,7 @@ export default function RoomCatalog(properties: StudentPageProps) {
         )}
 
         {!loading && !error && totalPages > 1 && (
-          <nav className="student-pagination" aria-label={text.page}>
+          <nav className="student-pagination" aria-label={pageText}>
             <Button
               variant="outline-secondary"
               disabled={currentPage === 1}
@@ -179,11 +182,7 @@ export default function RoomCatalog(properties: StudentPageProps) {
             >
               {text.previous}
             </Button>
-            <span>
-              {text.page
-                .replace('{current}', number.format(currentPage))
-                .replace('{total}', number.format(totalPages))}
-            </span>
+            <span>{pageText}</span>
             <Button
               variant="outline-secondary"
               disabled={currentPage === totalPages}

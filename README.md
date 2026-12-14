@@ -66,7 +66,6 @@ Prometheus evaluates two rules every 15 seconds. API readiness and PostgreSQL co
 
 ```sh
 docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
-docker compose exec -T prometheus promtool test rules /etc/prometheus/alerts.test.yml
 docker compose exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
 ```
 
@@ -80,7 +79,7 @@ make backups
 make restore BACKUP=ARCHIVE_NAME_FROM_MAKE_BACKUPS
 ```
 
-Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. Verify the restored data before considering any cutover. For verification, cutover, rollback and retention, see [Disaster recovery](docs/disaster-recovery.md). See the [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for configuration and queries, and the [final necessity audit](docs/DEVOPS_NECESSITY_AUDIT.md) for the cleanup and test results.
+Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. Verify the restored data before considering any cutover. For verification, cutover, rollback and retention, see [Disaster recovery](docs/disaster-recovery.md). See the [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for configuration and queries.
 
 ## Evaluation checklist
 
@@ -196,18 +195,17 @@ Major = 2 points, Minor = 1 point.
 | Monitoring with Prometheus and Grafana | Major | 2 | Operate the application: exporters, dashboards, alert rules, authenticated Grafana. | yofouzi |
 | Health checks, status page and backups | Minor | 1 | Detect failures and recover data: health endpoints, status page, scheduled backups, restore procedure. | yofouzi |
 
-The team claims 23 points across six Major and eleven Minor modules. The subject requires 14 validated points and caps bonus points at 5. User activity analytics is a custom Minor candidate under §IV.10 and requires its own justification and evaluation.
+The team claims 23 points across six Major and eleven Minor modules. The subject requires 14 validated points and caps bonus points at 5. User activity analytics is the User Management minor module "User activity analytics and insights dashboard" (§IV.3): each student sees their weekly activity, and administrators see the same data per user.
 
 ### Browser support
 
-Chrome is the reference browser. The main journeys (public pages, administrator pages, room creation with photo, CSV import, student booking, Arabic mobile layout) were run automatically in Firefox 159 and WebKit 27 (the engine of Safari) on Linux.
+Google Chrome is the reference browser. The main journeys were run automatically with Google Chrome 159, Microsoft Edge 159 and Mozilla Firefox 162 on Linux: accounts and approval, booking and cancellation, administration, notifications and live updates, room import and export, photo and PDF uploads, themes, English, French and Arabic (right-to-left), and layouts from 390 to 1366 px.
 
 Known limitations:
 
 - The local HTTPS certificate must be accepted or trusted in each browser.
 - The date picker and file chooser use each browser's own appearance, and their language follows the browser settings.
-- WebKit was tested on Linux, not in Safari on macOS.
-- WebKit reports requests interrupted by a full page navigation as "access control checks" errors.
+- Tests were automated in headless mode. Safari was not tested.
 
 ## Individual Contributions
 

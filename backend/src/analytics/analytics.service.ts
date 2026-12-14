@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma.service.js";
 import { roomBookingCounts } from "../bookings/room-booking-counts.js";
 import { Clock } from "../shared/time/clock.service.js";
+import { campusWeek } from "../bookings/booking-time.js";
 import {
   reportRange,
   type CampusQuery,
@@ -120,7 +121,9 @@ export class AnalyticsService {
   }
 
   async activity(userId: string, query: ReportRange) {
-    const { from, to } = reportRange(query, this.clock.now());
+    // By default the whole campus week, so bookings later this week are counted.
+    const weekEnd = query.to ?? campusWeek(this.clock.now()).to.toISOString();
+    const { from, to } = reportRange({ from: query.from, to: weekEnd }, this.clock.now());
     const where = { userId, startsAt: { gte: from, lt: to } };
     const [patterns, recent] = await this.db.$transaction(
       [

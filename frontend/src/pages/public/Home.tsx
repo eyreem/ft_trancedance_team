@@ -165,6 +165,7 @@ export default function Home() {
 /* Decorative cards around the hero, built from seeded rooms and real app labels.
    Hidden from assistive technology; they float beside the text on wide screens and sit under the buttons otherwise. */
 function HeroHighlights({ language }: { language: PublicLanguage }) {
+  const text = publicText[language];
   const student = studentText[language];
   const booking = bookingText[language];
   const seats = (count: number) => student.people.replace('{count}', count.toLocaleString(locales[language]));
@@ -174,7 +175,7 @@ function HeroHighlights({ language }: { language: PublicLanguage }) {
       <div className="home-float home-float-room">
         <img src={studyRoomPhoto} alt="" width={914} height={516} />
         <span>
-          <strong>Study Room A</strong>
+          <strong>{text.studyRoomSample}</strong>
           <small><i className="bi bi-people" />{seats(6)}</small>
         </span>
       </div>
@@ -186,7 +187,7 @@ function HeroHighlights({ language }: { language: PublicLanguage }) {
       <div className="home-float home-float-booking">
         <span className="home-float-icon"><i className="bi bi-check-lg" /></span>
         <span>
-          <strong>Meeting Room A</strong>
+          <strong>{text.meetingRoomSample}</strong>
           <small><span className="home-float-status">{booking.confirmed}</span> · {seats(10)}</small>
         </span>
       </div>

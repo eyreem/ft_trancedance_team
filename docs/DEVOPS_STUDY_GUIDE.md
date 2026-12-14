@@ -59,7 +59,6 @@ bookit_demo() {
 bookit_demo cp frontend:/data/caddy/pki/authorities/local/root.crt ./.bookit-demo-ca.crt
 curl --cacert ./.bookit-demo-ca.crt https://localhost:18443/status/data
 bookit_demo exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
-bookit_demo exec -T prometheus promtool test rules /etc/prometheus/alerts.test.yml
 bookit_demo exec -T prometheus wget -qO- http://localhost:9090/api/v1/targets
 bookit_demo stop backend
 # After the first failed probe, allow 45 seconds plus a rule evaluation.

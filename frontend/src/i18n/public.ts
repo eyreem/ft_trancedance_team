@@ -8,6 +8,8 @@ type PublicText = {
   home: string;
   stepsTitle: string;
   spacesNav: string;
+  studyRoomSample: string;
+  meetingRoomSample: string;
   openMenu: string;
   closeMenu: string;
   signIn: string;
@@ -36,6 +38,8 @@ const en: PublicText = {
   home: 'Start',
   stepsTitle: 'Getting started',
   spacesNav: 'Rooms',
+  studyRoomSample: 'Study Room A',
+  meetingRoomSample: 'Meeting Room A',
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
   signIn: 'Log in',
@@ -72,6 +76,8 @@ const fr: PublicText = {
   home: 'Accueil',
   stepsTitle: 'Pour commencer',
   spacesNav: 'Salles',
+  studyRoomSample: 'Salle d’étude A',
+  meetingRoomSample: 'Salle de réunion A',
   openMenu: 'Ouvrir le menu',
   closeMenu: 'Fermer le menu',
   signIn: 'Se connecter',
@@ -108,6 +114,8 @@ const ar: PublicText = {
   home: 'البداية',
   stepsTitle: 'خطوات البدء',
   spacesNav: 'القاعات',
+  studyRoomSample: 'قاعة الدراسة أ',
+  meetingRoomSample: 'قاعة الاجتماعات أ',
   openMenu: 'فتح القائمة',
   closeMenu: 'إغلاق القائمة',
   signIn: 'تسجيل الدخول',

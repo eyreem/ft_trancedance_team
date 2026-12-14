@@ -88,4 +88,4 @@ make COMPOSE="$demo" restore BACKUP=<archive-name>
 
 Create a test student, room reservation and upload first. Confirm the exact related rows and uploaded bytes in the isolated restored database.
 
-The newest validated archive determines how much data is recoverable. In a healthy deployment its age is normally bounded by the backup interval plus dump and validation time. The [audit verification](DEVOPS_NECESSITY_AUDIT.md#verification-and-baseline-findings) records the restore and data checks from the final configuration.
+The newest validated archive determines how much data is recoverable. In a healthy deployment its age is normally bounded by the backup interval plus dump and validation time.

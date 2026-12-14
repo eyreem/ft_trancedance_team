@@ -5,10 +5,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}) {
     return await request<T>(path, options);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    let message = error.code || String(error.status);
-    if (error.status === 400 && error.details.length) {
-      message = error.details.map((item) => item.message).join(' · ');
-    }
-    throw new Error(message);
+    // The code is translated on screen; the server messages are English only.
+    throw new Error(error.code || String(error.status), { cause: error });
   }
 }

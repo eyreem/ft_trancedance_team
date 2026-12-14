@@ -6,6 +6,8 @@
 }
 
 body { margin: 0; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+select { font: inherit; padding: .35rem .6rem; border: 1px solid #d9dfe8; border-radius: .5rem; background: #fff; color: inherit; }
 main { max-width: 42rem; margin: auto; padding: clamp(2rem, 7vw, 5rem) 1rem; }
 .brand { color: #315ed3; font-size: 1.25rem; font-weight: 800; text-decoration: none; }
 h1 { margin: .5rem 0 1.5rem; font-size: clamp(2rem, 6vw, 3rem); }

@@ -121,7 +121,7 @@ export default function ApiAccess({ language }: PageProps) {
         <p>{text.authHint}</p>
         <pre className="bg-body-tertiary p-3 rounded" dir="ltr">
           <code>{`curl '${apiBaseUrl}/rooms' \\
-      Authorization: Bearer YOUR_API_KEY'`}</code>
+  -H 'Authorization: Bearer YOUR_API_KEY'`}</code>
         </pre>
         <a className="btn btn-outline-primary" href={apiUrl('api/docs') + '#/public-api'} target="_blank" rel="noreferrer">
           {text.openSwagger}

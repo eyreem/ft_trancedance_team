@@ -165,40 +165,87 @@ export type CheckedRoom = {
 
 export const roomCsvColumns = ['id', 'name', 'type', 'capacity', 'location', 'active', 'availableHours'];
 
+type RoomFields = Record<string, string | undefined>;
+
+// One set of room rules for both file formats. `fields` holds each value as text.
+function checkRoom(fields: RoomFields, row: number, ids: Set<string>, shapeIsValid: boolean): CheckedRoom {
+  const read = (key: string) => (fields[key] ?? '').trim();
+  const id = read('id'), name = read('name'), capacity = read('capacity');
+  const type = read('type'), location = read('location'), active = read('active');
+  const issues: CsvIssue[] = [];
+  if (!shapeIsValid || !['true', 'false'].includes(active)) issues.push('invalidCsv');
+  if (!name || !location || !capacity || !type) issues.push('required');
+  if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > 1000) issues.push('invalidCapacity');
+  if (type !== 'study' && type !== 'meeting') issues.push('invalidType');
+  if (id && ids.has(id)) issues.push('duplicateRoom');
+  if (id) ids.add(id);
+  let availableHours: number[] | undefined;
+  if (fields.availableHours !== undefined) {
+    try {
+      const value: unknown = JSON.parse(read('availableHours'));
+      if (!Array.isArray(value) || value.some((hour) => !Number.isInteger(hour) || hour < 0 || hour > 23) ||
+        new Set(value).size !== value.length) issues.push('invalidCsv');
+      else availableHours = value;
+    } catch { issues.push('invalidCsv'); }
+  }
+  const result: CheckedRoom = { row, name, capacity, type, location, issues: [...new Set(issues)] };
+  if (!issues.length) result.value = {
+    ...(id ? { id } : {}), name, location, capacity: Number(capacity),
+    type: type as RoomInput['type'], active: active === 'true',
+    ...(availableHours !== undefined ? { availableHours } : {}),
+  };
+  return result;
+}
+
 export function validateRoomsCsv(input: string): CheckedRoom[] {
   const [header, ...rows] = parseCsv(input);
-  const required = roomCsvColumns.filter((column) => column !== 'availableHours');
+  // Without an id the server creates a new room.
+  const required = roomCsvColumns.filter((column) => column !== 'availableHours' && column !== 'id');
   if (!header || new Set(header).size !== header.length || !required.every((column) => header.includes(column)) ||
     header.some((column) => !roomCsvColumns.includes(column))) throw new Error('invalidCsv');
   if (!rows.length) throw new Error('invalidCsv');
   if (rows.length > 500) throw new Error('csvLimit');
   const ids = new Set<string>();
   return rows.map((cells, index) => {
-    const read = (key: string) => (cells[header.indexOf(key)] ?? '').trim();
-    const id = read('id'), name = read('name'), capacity = read('capacity');
-    const type = read('type'), location = read('location'), active = read('active');
-    const issues: CsvIssue[] = [];
-    if (cells.length !== header.length || !['true', 'false'].includes(active)) issues.push('invalidCsv');
-    if (!name || !location || !capacity || !type) issues.push('required');
-    if (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > 1000) issues.push('invalidCapacity');
-    if (type !== 'study' && type !== 'meeting') issues.push('invalidType');
-    if (id && ids.has(id)) issues.push('duplicateRoom');
-    if (id) ids.add(id);
-    let availableHours: number[] | undefined;
-    if (header.includes('availableHours')) {
-      try {
-        const value: unknown = JSON.parse(read('availableHours'));
-        if (!Array.isArray(value) || value.some((hour) => !Number.isInteger(hour) || hour < 0 || hour > 23) ||
-          new Set(value).size !== value.length) issues.push('invalidCsv');
-        else availableHours = value;
-      } catch { issues.push('invalidCsv'); }
+    const fields = Object.fromEntries(header.map((column, position) => [column, cells[position] ?? '']));
+    return checkRoom(fields, index + 2, ids, cells.length === header.length);
+  });
+}
+
+// The type each JSON value must have before it is read as text.
+const jsonTypes: Record<string, (value: unknown) => boolean> = {
+  id: (value) => typeof value === 'string',
+  name: (value) => typeof value === 'string',
+  type: (value) => typeof value === 'string',
+  location: (value) => typeof value === 'string',
+  capacity: (value) => typeof value === 'number',
+  active: (value) => typeof value === 'boolean',
+  availableHours: Array.isArray,
+};
+
+export function validateRoomsJson(input: string): CheckedRoom[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(input.replace(/^\uFEFF/, ''));
+  } catch {
+    throw new Error('invalidCsv');
+  }
+  // Same shapes as the server: a list of rooms, or { "rooms": [...] }.
+  const rooms: unknown = Array.isArray(data) ? data : (data as { rooms?: unknown } | null)?.rooms;
+  if (!Array.isArray(rooms) || !rooms.length) throw new Error('invalidCsv');
+  if (rooms.length > 500) throw new Error('csvLimit');
+  const ids = new Set<string>();
+  return rooms.map((room: unknown, index) => {
+    const entries = room && typeof room === 'object' ? Object.entries(room) : [];
+    let shapeIsValid = entries.length > 0;
+    const fields: RoomFields = {};
+    for (const [key, value] of entries) {
+      if (Object.hasOwn(jsonTypes, key) && jsonTypes[key](value)) {
+        fields[key] = key === 'availableHours' ? JSON.stringify(value) : String(value);
+      } else {
+        shapeIsValid = false;
+      }
     }
-    const result: CheckedRoom = { row: index + 2, name, capacity, type, location, issues: [...new Set(issues)] };
-    if (!issues.length) result.value = {
-      ...(id ? { id } : {}), name, location, capacity: Number(capacity),
-      type: type as RoomInput['type'], active: active === 'true',
-      ...(availableHours !== undefined ? { availableHours } : {}),
-    };
-    return result;
+    return checkRoom(fields, index + 1, ids, shapeIsValid);
   });
 }
