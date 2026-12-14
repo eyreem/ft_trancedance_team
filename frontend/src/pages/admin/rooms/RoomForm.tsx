@@ -3,12 +3,12 @@ import { useNavigate, useParams } from 'react-router';
 import { Button, Card, Input, ProgressBar, Select, StatusBadge } from '../../../components';
 import { createRoom, removeRoomMedia, roomPath, updateRoom, uploadRoomMedia, type AdminRoom, type RoomInput } from '../../../api/admin/rooms';
 import { apiUrl } from '../../../api/http';
-import { deleteRoomText } from '../../../i18n/admin/deleteRoom';
-import { roomFormText } from '../../../i18n/admin/roomForm';
-import type { Language } from '../../../i18n/languages';
+import { deleteRoomText } from '../../../language/translations/admin/deleteRoom';
+import { roomFormText } from '../../../language/translations/admin/roomForm';
+import type { Language } from '../../../language/languages';
 import { errorCode } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
-import FileInput from '../ui/FileInput';
+import ContentPage, { type PageProps } from '../components/ContentPage';
+import FileInput from '../components/FileInput';
 import { useAdminData } from '../useAdminData';
 import DeleteRoomDialog from './DeleteRoomDialog';
 

@@ -1,17 +1,19 @@
 import { useContext, useState } from 'react';
-import { Alert, BarChart, Button, Card, EmptyState, Input, PieChart, ProgressBar, Select, StatCard, StatusBadge, statusTone, Table, TableCell, TableRow } from '../../../components';
+import { Alert, BarChart, Button, Card, EmptyState, Input, ProgressBar, Select, StatCard, StatusBadge, statusTone, Table, TableCell, TableRow } from '../../../components';
 import { campusReportPath, reportExportUrl, type CampusReport } from '../../../api/admin/analytics';
 import { bookingsPath, type ApiBooking } from '../../../api/admin/reservations';
 import { roomsPath, type AdminRoom } from '../../../api/admin/rooms';
-import { adminLayoutText } from '../../../i18n/admin/adminLayout';
-import { dashboardText } from '../../../i18n/admin/dashboard';
-import { locales } from '../../../i18n/languages';
-import { SessionContext } from '../../../Session';
-import { campusMidnight, campusTimezone, formatDate, pageSize } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
-import LoadError from '../ui/LoadError';
-import Pagination from '../ui/Pagination';
-import Skeleton from '../ui/Skeleton';
+import { adminLayoutText } from '../../../language/translations/admin/adminLayout';
+import { dashboardText } from '../../../language/translations/admin/dashboard';
+import { locales } from '../../../language/languages';
+import { SessionContext } from '../../../auth/Session';
+import { campusMidnight, campusTimezone } from '../../../campusTime';
+import { formatDate, pageSize } from '../adminHelpers';
+import ContentPage, { type PageProps } from '../components/ContentPage';
+import LoadError from '../components/LoadError';
+import Pagination from '../components/Pagination';
+import PieChart from './PieChart';
+import Skeleton from '../components/Skeleton';
 import { useAdminData } from '../useAdminData';
 
 export default function Dashboard({ language }: PageProps) {
@@ -266,7 +268,7 @@ export default function Dashboard({ language }: PageProps) {
 
   function showExportButtons() {
     return (
-      <div className="admin-card-footer">
+      <div className="admin-card-footer d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-3 border-top">
         <Button variant="outline-secondary" disabled={isRangeInvalid} onClick={() => exportReport('csv')}>
           <i className="bi bi-download" aria-hidden="true" />
           {labels.exportCsv}

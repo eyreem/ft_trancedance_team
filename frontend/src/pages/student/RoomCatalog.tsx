@@ -15,10 +15,10 @@ import {
   Select,
   Spinner,
 } from '../../components';
-import { locales } from '../../i18n/languages';
-import { studentText } from '../../i18n/student';
+import { locales } from '../../language/languages';
+import { studentText } from '../../language/translations/student';
 import StudentLayout from './StudentLayout';
-import { SessionContext } from '../../Session';
+import { SessionContext } from '../../auth/Session';
 import type { RoomType, StudentPageProps, StudentRoom } from './studentTypes';
 
 const pageSize = 6;

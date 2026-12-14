@@ -1,4 +1,4 @@
-import type { Language } from './languages';
+import type { Language } from '../languages';
 
 /** One titled block of a legal page: a heading and its paragraphs. */
 type LegalSection = { title: string; paragraphs: string[] };

@@ -1,6 +1,6 @@
-import type { Language as PublicLanguage } from './languages';
+import type { Language as PublicLanguage } from '../languages';
 
-export type { Language as PublicLanguage } from './languages';
+export type { Language as PublicLanguage } from '../languages';
 
 type PublicText = {
   skipToContent: string;

@@ -1,11 +1,11 @@
 import { useContext, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { accountError, accountStatus, SessionContext } from '../../Session';
+import { accountError, accountStatus, SessionContext } from '../../auth/Session';
 import { Alert, Button, Spinner } from '../../components';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { studentText } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
-import { canOpenManagementPage, managementHome, roomAndBookingManagers } from '../../permissions';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { studentText } from '../../language/translations/student';
+import { useLanguage } from '../../language/useLanguage';
+import { canOpenManagementPage, managementHome, roomAndBookingManagers } from '../../auth/permissions';
 import AccountStatus from '../auth/AccountStatus';
 
 export default function RequireManagement({ children }: { children: ReactNode }) {

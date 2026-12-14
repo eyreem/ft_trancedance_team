@@ -1,18 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { accountError, accountStatus } from '../../Session';
+import { accountError, accountStatus } from '../../auth/Session';
 import { login } from '../../api/auth';
 import { ApiError } from '../../api/http';
 import { Button, Input } from '../../components';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { authText } from '../../i18n/auth';
-import { useLanguage } from '../../i18n/useLanguage';
-import { managementHome, roomAndBookingManagers } from '../../permissions';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { authText } from '../../language/translations/auth';
+import { useLanguage } from '../../language/useLanguage';
+import { managementHome, roomAndBookingManagers } from '../../auth/permissions';
 import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
-import PasswordInput from './PasswordInput';
-import type { LoginValues } from './authTypes';
-import { validateLogin, type LoginErrors } from './authValidation';
+import PasswordInput from '../../components/PasswordInput';
+import type { LoginValues } from '../../api/auth';
+import { validateLogin, type LoginErrors } from '../../auth/authValidation';
 
 export default function Login() {
   const navigate = useNavigate();

@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Card, Input } from '../../../components';
 import { bookingPolicyPath, updateBookingLimits, type BookingLimits as Limits } from '../../../api/admin/reservations';
-import { reservationsText } from '../../../i18n/admin/reservations';
+import { reservationsText } from '../../../language/translations/admin/reservations';
 import { errorCode } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
+import ContentPage, { type PageProps } from '../components/ContentPage';
 import { useAdminData } from '../useAdminData';
 
 export default function BookingLimits({ language }: PageProps) {

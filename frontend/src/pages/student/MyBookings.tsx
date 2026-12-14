@@ -1,4 +1,4 @@
-import { apiErrorText } from '../../i18n/apiErrors';
+import { apiErrorText } from '../../language/translations/apiErrors';
 import { useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -10,8 +10,8 @@ import {
   StatusBadge,
 } from '../../components';
 import { Link } from 'react-router';
-import { studentText } from '../../i18n/student';
-import { bookingText } from '../../i18n/bookings';
+import { studentText } from '../../language/translations/student';
+import { bookingText } from '../../language/translations/bookings';
 import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval, reservationGroups } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';

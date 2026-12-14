@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { Input } from '../../../components';
+import { Input } from '../../../components/index';
 
 type FileInputProps = {
   id: string;

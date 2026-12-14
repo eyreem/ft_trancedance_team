@@ -1,5 +1,5 @@
-import { locales } from '../../i18n/languages';
-import type { StudentLanguage } from '../../i18n/student';
+import { locales } from '../../language/languages';
+import type { StudentLanguage } from '../../language/translations/student';
 import type { StudentReservation } from './studentTypes';
 import { campusDate, campusTimezone } from './studentAvailability';
 

@@ -1,4 +1,4 @@
-import type { LoginValues, RegistrationValues } from './authTypes';
+import type { LoginValues, RegistrationValues } from '../api/auth';
 
 export type LoginErrors = Partial<Record<keyof LoginValues, string>>;
 export type RegistrationFormValues = Omit<RegistrationValues, 'acceptedTerms'> & {

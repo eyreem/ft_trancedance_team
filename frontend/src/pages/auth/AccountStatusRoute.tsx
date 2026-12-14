@@ -1,9 +1,9 @@
 import { useContext } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { accountError, accountStatus, SessionContext } from '../../Session';
+import { accountError, accountStatus, SessionContext } from '../../auth/Session';
 import { Spinner } from '../../components';
-import { studentText } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
+import { studentText } from '../../language/translations/student';
+import { useLanguage } from '../../language/useLanguage';
 import AccountStatus from './AccountStatus';
 
 type AccountStatusRouteProps = {

@@ -1,6 +1,6 @@
-import type { Language as StudentLanguage } from './languages';
+import type { Language as StudentLanguage } from '../languages';
 
-export type { Language as StudentLanguage } from './languages';
+export type { Language as StudentLanguage } from '../languages';
 
 const en = {
   placesLeft: "{count} places left",

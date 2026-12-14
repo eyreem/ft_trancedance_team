@@ -1,11 +1,11 @@
-import { Alert, Button, EmptyState, Spinner } from '../../../components';
+import { Alert, Button, EmptyState, Spinner } from '../../../components/index';
 import { useEffect, useRef, useState } from 'react';
 import { markAllNotificationsRead, notificationsPath, type AdminNotification } from '../../../api/admin/notifications';
-import { adminLayoutText } from '../../../i18n/admin/adminLayout';
-import { notificationsText } from '../../../i18n/admin/notifications';
+import { adminLayoutText } from '../../../language/translations/admin/adminLayout';
+import { notificationsText } from '../../../language/translations/admin/notifications';
 import { useAdminData } from '../useAdminData';
-import type { Language } from '../../../i18n/languages';
-import { notificationText } from '../../../i18n/notifications';
+import type { Language } from '../../../language/languages';
+import { notificationText } from '../../../language/translations/notifications';
 import { errorCode, formatDate, errorText } from '../adminHelpers';
 
 function hasUnread(list: AdminNotification[]) {

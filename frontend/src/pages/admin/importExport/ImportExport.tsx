@@ -3,10 +3,11 @@ import { Link } from 'react-router';
 import { Alert, Button, Card, StatusBadge, Table, TableCell, TableRow } from '../../../components';
 import { exportRooms, importRooms, type RoomInput } from '../../../api/admin/rooms';
 import { ApiError } from '../../../api/http';
-import { importExportText } from '../../../i18n/admin/importExport';
-import { downloadCsv, downloadFile, errorCode, roomCsvColumns, validateRoomsCsv, validateRoomsJson, type CheckedRoom } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
-import FileInput from '../ui/FileInput';
+import { importExportText } from '../../../language/translations/admin/importExport';
+import { errorCode } from '../adminHelpers';
+import { downloadCsv, downloadFile, roomCsvColumns, validateRoomsCsv, validateRoomsJson, type CheckedRoom } from '../csvFiles';
+import ContentPage, { type PageProps } from '../components/ContentPage';
+import FileInput from '../components/FileInput';
 
 type FileError = '' | 'csvLimit' | 'invalidFile' | 'invalidCsv' | 'duplicateRoom';
 
@@ -146,7 +147,7 @@ export default function ImportExport({ language }: PageProps) {
               className="col"
               aria-current={index === currentStep ? 'step' : undefined}
             >
-              <span className={`badge rounded-pill me-2 ${isFinished || index === currentStep ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis'}`}>
+              <span className={`badge rounded-pill me-2 ${isFinished || index === currentStep ? 'bg-primary-subtle text-primary-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'}`}>
                 <i className={isFinished ? 'bi bi-check-lg' : `bi bi-${step.icon}`} aria-hidden="true" />
               </span>
               <span>{step.label}</span>
@@ -258,7 +259,7 @@ export default function ImportExport({ language }: PageProps) {
             </Alert>
           </div>
         )}
-        <div className="admin-card-footer">
+        <div className="admin-card-footer d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-3 border-top">
           <Button disabled={!allRowsValid} loading={isBusy} onClick={importValidRooms}>{text.importRooms}</Button>
           {!allRowsValid && (
             <Button variant="outline-secondary" onClick={downloadErrors}>
@@ -280,7 +281,7 @@ export default function ImportExport({ language }: PageProps) {
         {showSteps()}
         <Card>
           <div className="bookit-empty d-flex flex-column align-items-center gap-1 py-5 px-4 text-center">
-            <span className="bookit-tile is-success">
+            <span className="bookit-tile border-0 bg-success-subtle text-success-emphasis">
               <i className="bi bi-check-lg" aria-hidden="true" />
             </span>
             <h2>{successMessage}</h2>
@@ -290,7 +291,7 @@ export default function ImportExport({ language }: PageProps) {
               <Button variant="outline-secondary" onClick={chooseAnotherFile}>{text.importAnother}</Button>
             </div>
           </div>
-          <div className="admin-card-footer d-flex flex-wrap align-items-center justify-content-center gap-3 border-top">{showExportButtons()}</div>
+          <div className="admin-card-footer d-flex flex-wrap align-items-center justify-content-center gap-3 px-3 px-md-4 py-3 border-top">{showExportButtons()}</div>
         </Card>
       </ContentPage>
     );

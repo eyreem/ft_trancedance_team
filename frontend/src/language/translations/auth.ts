@@ -1,6 +1,6 @@
-import type { Language as AuthLanguage } from './languages';
+import type { Language as AuthLanguage } from '../languages';
 
-export type { Language as AuthLanguage } from './languages';
+export type { Language as AuthLanguage } from '../languages';
 
 const en = {
   backToStart: 'Back to start',

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Alert, Button, Card, EmptyState, Spinner, StatusBadge } from '../../components';
-import { bookingText } from '../../i18n/bookings';
-import { studentText } from '../../i18n/student';
+import { bookingText } from '../../language/translations/bookings';
+import { studentText } from '../../language/translations/student';
 import StudentLayout from './StudentLayout';
 import { bookingDuration, canCancelReservation, formatInterval } from './bookingHelpers';
 import type { StudentPageProps, StudentReservation } from './studentTypes';

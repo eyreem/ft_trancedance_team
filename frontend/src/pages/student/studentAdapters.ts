@@ -1,5 +1,5 @@
 import { type Availability, type ApiRoom, type Booking, type BookingWithRoom, type PersonalAnalytics } from '../../api/student';
-import { locales } from '../../i18n/languages';
+import { locales } from '../../language/languages';
 import { campusDate, campusTimezone, campusMonday, addDays } from './studentAvailability';
 import { apiUrl } from '../../api/http';
 import studyImage from '../../assets/rooms/study-room.jpg';

@@ -1,8 +1,8 @@
 import { useContext } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import { SessionContext } from '../../Session';
-import { useLanguage } from '../../i18n/useLanguage';
-import { managementHome } from '../../permissions';
+import { SessionContext } from '../../auth/Session';
+import { useLanguage } from '../../language/useLanguage';
+import { managementHome } from '../../auth/permissions';
 import AdminLayout from './AdminLayout';
 import './admin.css';
 import ApiAccess from './apiAccess/ApiAccess';

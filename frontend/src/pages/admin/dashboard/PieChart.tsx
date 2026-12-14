@@ -1,4 +1,4 @@
-import EmptyState from './EmptyState';
+import { EmptyState } from '../../../components';
 
 type PieChartProps = {
   title: string;
@@ -17,7 +17,7 @@ export default function PieChart({ title, items, emptyMessage = '', formatValue 
   });
 
   return (
-    <figure className="bookit-chart">
+    <figure className="bookit-chart m-0">
       <figcaption>{title}</figcaption>
       {total === 0 ? (
         <EmptyState icon="pie-chart" title={emptyMessage} />

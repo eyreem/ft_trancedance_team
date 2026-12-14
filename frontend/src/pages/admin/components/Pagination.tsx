@@ -1,7 +1,7 @@
-import { Button } from '../../../components';
-import { adminLayoutText } from '../../../i18n/admin/adminLayout';
-import { locales } from '../../../i18n/languages';
-import type { Language } from '../../../i18n/languages';
+import { Button } from '../../../components/index';
+import { adminLayoutText } from '../../../language/translations/admin/adminLayout';
+import { locales } from '../../../language/languages';
+import type { Language } from '../../../language/languages';
 
 type PaginationProps = {
   language: Language;
@@ -22,7 +22,7 @@ export default function Pagination({ language, page, pageSize, total, disabled =
     .replace('{count}', number.format(total));
 
   return (
-    <div className="admin-pagination d-flex flex-wrap align-items-center justify-content-between gap-3 border-top text-body-secondary small">
+    <div className="admin-pagination d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 px-md-4 py-3 border-top text-body-secondary small">
       <span>{showing}</span>
       {pages > 1 && (
         <nav className="d-flex align-items-center gap-1" aria-label={text.page}>

@@ -43,7 +43,7 @@ make
 | Backend liveness | <https://localhost:4430/campus-api/health> |
 | Backend readiness | <https://localhost:4430/campus-api/health/ready> |
 
-Open the HTTPS URL printed by `make` after the deployment is healthy. The Compose backend and database are reachable through the Compose networks.
+Open the HTTPS URL printed by `make` after the deployment is healthy. Only one host port is published: `HTTPS_PORT` (4430 by default). The Compose backend and database are reachable through the Compose networks.
 
 These URLs use the existing Caddy local CA. Trust the CA on the evaluation machine to use HTTPS without browser warnings. The public certificate is available at `/data/caddy/pki/authorities/local/root.crt` in the frontend container. Use `docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt ./bookit-local-ca.crt` to extract it and `curl --cacert ./bookit-local-ca.crt` for CLI requests.
 
@@ -83,7 +83,7 @@ Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. 
 
 ## Evaluation checklist
 
-Use a disposable Compose project for the outage and recovery drill. Create a separate private environment file with new credentials, unused ports such as `HTTP_PORT=18080` and `HTTPS_PORT=18443`, and a dedicated `BOOKIT_BACKUP_DIR=./.bookit-backups-devops-demo`. Set `BACKUP_INTERVAL_SECONDS=60` for the demonstration.
+Use a disposable Compose project for the outage and recovery drill. Create a separate private environment file with new credentials, an unused HTTPS port such as `HTTPS_PORT=18443`, and a dedicated `BOOKIT_BACKUP_DIR=./.bookit-backups-devops-demo`. Set `BACKUP_INTERVAL_SECONDS=60` for the demonstration.
 
 ```sh
 (umask 077; cp -n .env.example .env.devops-demo)

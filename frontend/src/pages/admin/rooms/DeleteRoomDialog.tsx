@@ -1,8 +1,8 @@
 import { ConfirmDialog } from '../../../components';
 import { useState } from 'react';
 import { deleteRoom, type AdminRoom } from '../../../api/admin/rooms';
-import { deleteRoomText } from '../../../i18n/admin/deleteRoom';
-import type { Language } from '../../../i18n/languages';
+import { deleteRoomText } from '../../../language/translations/admin/deleteRoom';
+import type { Language } from '../../../language/languages';
 import { errorCode, errorText } from '../adminHelpers';
 
 type DeleteRoomDialogProps = {

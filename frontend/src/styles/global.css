@@ -1,0 +1,49 @@
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family: var(--bs-body-font-family);
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--color-text);
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: var(--leading);
+}
+
+@media (max-width: 767px) {
+  h1 {
+    font-size: var(--text-xl);
+    line-height: var(--leading);
+  }
+}
+
+a {
+  color: var(--color-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.text-secondary {
+  color: var(--color-text-muted) !important;
+}
+
+.text-primary {
+  color: var(--color-primary) !important;
+}
+
+fieldset {
+  min-width: 0;
+}

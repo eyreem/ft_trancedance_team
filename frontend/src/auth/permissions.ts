@@ -1,4 +1,4 @@
-import type { ApiUser } from './api/auth';
+import type { ApiUser } from '../api/auth';
 
 export const roomAndBookingManagers: ApiUser['role'][] = ['ADMIN', 'MODERATOR'];
 

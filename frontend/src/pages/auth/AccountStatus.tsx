@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
-import { authText } from '../../i18n/auth';
-import { useLanguage } from '../../i18n/useLanguage';
-import { LanguageSwitcher, SiteHeader } from '../public/SiteChrome';
-import ThemeSwitcher from '../../components/ThemeSwitcher';
+import { authText } from '../../language/translations/auth';
+import { useLanguage } from '../../language/useLanguage';
+import { LanguageSwitcher } from '../../language/LanguageSwitcher';
+import { SiteHeader } from '../public/SiteChrome';
+import ThemeSwitcher from '../../theme/ThemeSwitcher';
 
 type AccountStatusKind =
   | 'pending'

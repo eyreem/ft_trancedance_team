@@ -8,8 +8,8 @@ import {
 import { useRoomRealtime } from '../../hooks/useRoomRealtime';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { campusMidnight } from '../../campusTime';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { useLanguage } from '../../i18n/useLanguage';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { useLanguage } from '../../language/useLanguage';
 import BookingSuccess from './BookingSuccess';
 import MyBookings from './MyBookings';
 import MyActivity from './MyActivity';
@@ -20,7 +20,7 @@ import RoomDetails from './RoomDetails';
 import { clearReservationDraft, saveReservationDraft, type ReservationDraft } from './reservationDraft';
 import { campusDate, campusMonday } from './studentAvailability';
 import { toWeeklyAvailability, toStudentActivity, toStudentReservation, toStudentRoom } from './studentAdapters';
-import { SessionContext } from '../../Session';
+import { SessionContext } from '../../auth/Session';
 import type { StudentPage, StudentPageProps, StudentReservation } from './studentTypes';
 
 export default function StudentWorkspace({ page }: { page: StudentPage }) {

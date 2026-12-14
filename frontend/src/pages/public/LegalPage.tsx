@@ -1,7 +1,7 @@
 import { Card } from '../../components';
-import { legalText } from '../../i18n/legal';
-import { publicText } from '../../i18n/public';
-import { useLanguage } from '../../i18n/useLanguage';
+import { legalText } from '../../language/translations/legal';
+import { publicText } from '../../language/translations/public';
+import { useLanguage } from '../../language/useLanguage';
 import PublicLayout from './PublicLayout';
 
 type LegalPageProps = {

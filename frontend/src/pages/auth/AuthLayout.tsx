@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { useEffect, type ReactNode } from 'react';
-import { authText, type AuthLanguage } from '../../i18n/auth';
-import { LanguageSwitcher, SiteFooter, SiteHeader } from '../public/SiteChrome';
-import ThemeSwitcher from '../../components/ThemeSwitcher';
+import { authText, type AuthLanguage } from '../../language/translations/auth';
+import { LanguageSwitcher } from '../../language/LanguageSwitcher';
+import { SiteFooter, SiteHeader } from '../public/SiteChrome';
+import ThemeSwitcher from '../../theme/ThemeSwitcher';
 
 type AuthLayoutProps = {
   language: AuthLanguage;

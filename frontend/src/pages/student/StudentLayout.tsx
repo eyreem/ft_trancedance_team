@@ -1,14 +1,14 @@
 import { useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { SessionContext } from '../../Session';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { SessionContext } from '../../auth/Session';
 import { Avatar, Brand, Button } from '../../components';
-import { authText } from '../../i18n/auth';
-import { languageLabels } from '../../i18n/languages';
-import { studentText, type StudentLanguage } from '../../i18n/student';
+import { authText } from '../../language/translations/auth';
+import { languageLabels } from '../../language/languages';
+import { studentText, type StudentLanguage } from '../../language/translations/student';
 import type { StudentSection } from './studentTypes';
-import ThemeSwitcher from '../../components/ThemeSwitcher';
+import ThemeSwitcher from '../../theme/ThemeSwitcher';
 
 type StudentLayoutProps = {
   activePage: StudentSection;

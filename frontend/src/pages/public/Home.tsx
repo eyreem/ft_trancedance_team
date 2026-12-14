@@ -1,16 +1,16 @@
-import { managementHome, roomAndBookingManagers } from '../../permissions';
+import { managementHome, roomAndBookingManagers } from '../../auth/permissions';
 import { useContext, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import meetingRoomPhoto from '../../assets/rooms/meeting-room.jpg';
 import studyRoomPhoto from '../../assets/rooms/study-room.jpg';
-import { apiDemoText } from '../../i18n/apiDemo';
-import { authText } from '../../i18n/auth';
-import { bookingText } from '../../i18n/bookings';
-import { locales } from '../../i18n/languages';
-import { publicText, type PublicLanguage } from '../../i18n/public';
-import { studentText } from '../../i18n/student';
-import { useLanguage } from '../../i18n/useLanguage';
-import { accountError, accountStatus, SessionContext } from '../../Session';
+import { apiDemoText } from '../../language/translations/apiDemo';
+import { authText } from '../../language/translations/auth';
+import { bookingText } from '../../language/translations/bookings';
+import { locales } from '../../language/languages';
+import { publicText, type PublicLanguage } from '../../language/translations/public';
+import { studentText } from '../../language/translations/student';
+import { useLanguage } from '../../language/useLanguage';
+import { accountError, accountStatus, SessionContext } from '../../auth/Session';
 import PublicLayout from './PublicLayout';
 
 const stepIcons = ['person-check', 'search', 'calendar-event', 'journal-check'];

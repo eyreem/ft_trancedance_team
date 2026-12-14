@@ -76,16 +76,6 @@ html:has(.admin-app) {
   max-width: 180px;
 }
 
-.admin-account-text strong {
-  font-size: var(--text-sm);
-  line-height: var(--leading);
-}
-
-.admin-account-text small {
-  font-size: var(--text-sm);
-  line-height: var(--leading);
-}
-
 .admin-app .btn.admin-logout {
   width: 44px;
   height: 44px;
@@ -196,28 +186,6 @@ html:has(.admin-app) {
   content: '';
 }
 
-.admin-inline-field {
-  min-width: min(100%, 240px);
-}
-
-.admin-inline-field > div {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.admin-app .admin-inline-field .form-label {
-  flex-shrink: 0;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-.admin-app .admin-inline-field .form-select {
-  min-height: 44px;
-  padding-block: var(--space-2);
-}
-
 .admin-notifications-panel {
   position: absolute;
   z-index: 50;
@@ -271,7 +239,6 @@ html:has(.admin-app) {
     min-height: 64px;
   }
 
-  .admin-inline-field,
   .bookit-card-header > .admin-form-actions {
     width: 100%;
   }
@@ -409,16 +376,6 @@ html:has(.admin-app) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
 }
 
-.admin-card-footer,
-.admin-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-6);
-  border-top: 1px solid var(--color-border);
-}
-
 @media (max-width: 767.98px) {
   .admin-page-actions {
     width: 100%;
@@ -429,9 +386,7 @@ html:has(.admin-app) {
     flex: 1 1 auto;
   }
 
-  .admin-filters,
-  .admin-card-footer,
-  .admin-pagination {
+  .admin-filters {
     padding: var(--space-4);
   }
 }

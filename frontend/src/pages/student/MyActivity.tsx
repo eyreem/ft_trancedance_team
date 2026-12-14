@@ -1,6 +1,6 @@
 import { Alert, BarChart, Button, Card, EmptyState, ProgressBar, Spinner, StatCard } from '../../components';
-import { engagementText } from '../../i18n/studentEngagement';
-import { locales } from '../../i18n/languages';
+import { engagementText } from '../../language/translations/studentEngagement';
+import { locales } from '../../language/languages';
 import StudentLayout from './StudentLayout';
 import { formatBookingDate } from './bookingHelpers';
 import type { StudentActivityData, StudentPageProps } from './studentTypes';

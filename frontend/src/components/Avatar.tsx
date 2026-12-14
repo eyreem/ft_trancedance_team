@@ -1,8 +1,8 @@
-type AvatarProps = { name: string; size?: number };
+type AvatarProps = { name: string; size: number };
 
 export default function Avatar(properties: AvatarProps)
 {
-  const { name, size = 36 } = properties;
+  const { name, size } = properties;
 
   const words = name.trim().split(/\s+/);
   const firstTwoWords = words.slice(0, 2);

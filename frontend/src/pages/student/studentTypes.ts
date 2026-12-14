@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { StudentLanguage } from '../../i18n/student';
+import type { StudentLanguage } from '../../language/translations/student';
 
 export type StudentSection = 'rooms' | 'bookings' | 'activity';
 export type StudentPage = StudentSection | 'review' | 'success';

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { logout, type ApiUser } from './api/auth';
-import { ApiError, request, sessionChangedEvent } from './api/http';
-import { clearReservationDraft, readReservationDraft } from './pages/student/reservationDraft';
+import { logout, type ApiUser } from '../api/auth';
+import { ApiError, request, sessionChangedEvent } from '../api/http';
+import { clearReservationDraft, readReservationDraft } from '../pages/student/reservationDraft';
 
 export function accountError(error: unknown) {
   if (!(error instanceof ApiError)) return;

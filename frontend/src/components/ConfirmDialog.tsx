@@ -8,9 +8,9 @@ type ConfirmDialogProps = {
   tone?: 'danger' | 'primary';
   onCancel: () => void;
   onConfirm: () => void;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  closeLabel?: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  closeLabel: string;
   busy?: boolean;
   confirmDisabled?: boolean;
   error?: string;
@@ -24,9 +24,9 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
     tone = 'danger',
     onCancel,
     onConfirm,
-    confirmLabel = 'Confirm',
-    cancelLabel = 'Go back',
-    closeLabel = 'Close dialog',
+    confirmLabel,
+    cancelLabel,
+    closeLabel,
     busy = false,
     confirmDisabled = false,
     error,
@@ -54,7 +54,7 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
     >
       <div className="bookit-modal-body d-grid gap-3">
         <div className="d-flex align-items-start justify-content-between gap-3">
-          <span className={`bookit-tile is-${tone}`}>
+          <span className={`bookit-tile border-0 bg-${tone}-subtle text-${tone}-emphasis`}>
             <i className={tone === 'danger' ? 'bi bi-exclamation-triangle' : 'bi bi-shield-check'} aria-hidden="true" />
           </span>
           <button
@@ -69,7 +69,7 @@ export default function ConfirmDialog(properties: ConfirmDialogProps) {
           </button>
         </div>
         <h2 id={titleId}>{title}</h2>
-        <div className="bookit-modal-text">{children}</div>
+        <div className="bookit-modal-text text-body-secondary">{children}</div>
         {error && <Alert variant="danger" role="alert">{error}</Alert>}
         <div className="bookit-modal-actions d-flex flex-wrap justify-content-end gap-3 mt-2">
           <Button variant="outline-secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</Button>

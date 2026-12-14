@@ -1,5 +1,6 @@
-import type { Language } from '../../../i18n/languages';
-import { dateKey, formatDay, formatTime } from '../adminHelpers';
+import type { Language } from '../../../language/languages';
+import { campusDate as dateKey } from '../../../campusTime';
+import { formatDay, formatTime } from '../adminHelpers';
 
 type WhenProps = { start: string; end: string; language: Language };
 

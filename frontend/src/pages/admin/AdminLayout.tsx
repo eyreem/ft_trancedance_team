@@ -1,14 +1,14 @@
 import { Alert, Avatar, Brand, Button } from '../../components';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import ThemeSwitcher from '../../components/ThemeSwitcher';
-import { adminLayoutText } from '../../i18n/admin/adminLayout';
-import type { Language } from '../../i18n/languages';
-import { publicText } from '../../i18n/public';
-import { managementHome } from '../../permissions';
-import type { ApiUser } from '../../api/auth';
-import { SessionContext } from '../../Session';
-import { LanguageSwitcher } from '../public/SiteChrome';
+import ThemeSwitcher from '../../theme/ThemeSwitcher';
+import { adminLayoutText } from '../../language/translations/admin/adminLayout';
+import type { Language } from '../../language/languages';
+import { publicText } from '../../language/translations/public';
+import { managementHome } from '../../auth/permissions';
+import { SessionContext } from '../../auth/Session';
+import { LanguageSwitcher } from '../../language/LanguageSwitcher';
+import { getMenuLinks } from './adminMenu';
 import Notifications from './notifications/Notifications';
 
 type AdminLayoutProps = {
@@ -16,37 +16,6 @@ type AdminLayoutProps = {
   onLanguageChange?: (language: Language) => void;
   children: ReactNode;
 };
-
-export type AdminSection =
-  | 'dashboard'
-  | 'users'
-  | 'rooms'
-  | 'reservations'
-  | 'importExport'
-  | 'apiAccess';
-
-type AdminNavItem = {
-  id: AdminSection;
-  href: string;
-  label: string;
-  icon: string;
-};
-
-export function getMenuLinks(language: Language, role: ApiUser['role'] = 'ADMIN'): AdminNavItem[] {
-  const text = adminLayoutText[language];
-  const dashboard: AdminNavItem = { id: 'dashboard', href: '/admin/dashboard', label: text.dashboard, icon: 'bar-chart' };
-  const users: AdminNavItem = { id: 'users', href: '/admin/users', label: text.users, icon: 'people' };
-  const rooms: AdminNavItem = { id: 'rooms', href: '/admin/rooms', label: text.navRooms, icon: 'door-closed' };
-  const reservations: AdminNavItem = { id: 'reservations', href: '/admin/reservations', label: text.reservations, icon: 'calendar-event' };
-  const importExport: AdminNavItem = { id: 'importExport', href: '/admin/importExport', label: text.imports, icon: 'upload' };
-  const apiAccess: AdminNavItem = { id: 'apiAccess', href: '/admin/apiAccess', label: text.apiAccess, icon: 'key' };
-
-  if (role === 'MODERATOR') {
-    return [rooms, reservations];
-  }
-
-  return [dashboard, users, rooms, reservations, importExport, apiAccess];
-}
 
 export default function AdminLayout({ language, onLanguageChange, children }: AdminLayoutProps) {
   const text = adminLayoutText[language];
@@ -96,10 +65,10 @@ export default function AdminLayout({ language, onLanguageChange, children }: Ad
     <div className="admin-account d-flex align-items-center gap-2">
       <Avatar name={userName} size={40} />
       <span className="admin-account-text">
-        <strong className="text-truncate">
+        <strong className="small lh-sm text-truncate">
           <bdi>{userName}</bdi>
         </strong>
-        <small className="text-truncate text-body-secondary">{user.role === 'MODERATOR' ? text.moderator : text.administrator}</small>
+        <small className="small lh-sm text-truncate text-body-secondary">{user.role === 'MODERATOR' ? text.moderator : text.administrator}</small>
       </span>
     </div>
   );

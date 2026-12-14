@@ -3,19 +3,19 @@ import { Link, useNavigate } from 'react-router';
 import { register } from '../../api/auth';
 import { ApiError } from '../../api/http';
 import { Button, Checkbox, Input } from '../../components';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { authText } from '../../i18n/auth';
-import { useLanguage } from '../../i18n/useLanguage';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { authText } from '../../language/translations/auth';
+import { useLanguage } from '../../language/useLanguage';
 import { SiteCallout } from '../public/SiteChrome';
 import AuthLayout from './AuthLayout';
-import PasswordInput from './PasswordInput';
+import PasswordInput from '../../components/PasswordInput';
 import {
   passwordChecks,
   validateRegistration,
   type PasswordRule,
   type RegistrationErrors,
   type RegistrationFormValues,
-} from './authValidation';
+} from '../../auth/authValidation';
 
 const fieldIds: Record<keyof RegistrationFormValues, string> = {
   fullName: 'register-full-name',

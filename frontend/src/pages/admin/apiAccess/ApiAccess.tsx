@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, Card, Checkbox, ConfirmDialog, Input, StatusBadge, TableCell, TableRow } from '../../../components';
 import { apiKeysPath, createApiKey, revokeApiKey, type ApiKey, type ApiScope } from '../../../api/admin/apiKeys';
 import { apiUrl } from '../../../api/http';
-import { apiAccessText } from '../../../i18n/admin/apiAccess';
-import { campusMidnight, dateKey, errorCode, errorText, formatDate, useNow } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
-import TablePage from '../TablePage';
+import { apiAccessText } from '../../../language/translations/admin/apiAccess';
+import { campusMidnight, campusDate as dateKey } from '../../../campusTime';
+import { errorCode, errorText, formatDate, useNow } from '../adminHelpers';
+import ContentPage, { type PageProps } from '../components/ContentPage';
+import TablePage from '../components/TablePage';
 import { useAdminData } from '../useAdminData';
 
 const allScopes: ApiScope[] = ['rooms:read', 'rooms:write'];

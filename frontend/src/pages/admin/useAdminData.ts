@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { SessionContext } from '../../Session';
+import { SessionContext } from '../../auth/Session';
 import { apiRequest } from '../../api/admin/request';
 import { useApiQuery } from '../../hooks/useApiQuery';
 

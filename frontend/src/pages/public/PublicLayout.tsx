@@ -1,14 +1,15 @@
-import { managementHome, roomAndBookingManagers } from '../../permissions';
+import { managementHome, roomAndBookingManagers } from '../../auth/permissions';
 import { Link } from 'react-router';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Button } from '../../components';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { authText } from '../../i18n/auth';
-import { publicText, type PublicLanguage } from '../../i18n/public';
-import { studentText } from '../../i18n/student';
-import { accountError, accountStatus, SessionContext } from '../../Session';
-import { LanguageSwitcher, SiteFooter, SiteHeader } from './SiteChrome';
-import ThemeSwitcher from '../../components/ThemeSwitcher';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { authText } from '../../language/translations/auth';
+import { publicText, type PublicLanguage } from '../../language/translations/public';
+import { studentText } from '../../language/translations/student';
+import { accountError, accountStatus, SessionContext } from '../../auth/Session';
+import { LanguageSwitcher } from '../../language/LanguageSwitcher';
+import { SiteFooter, SiteHeader } from './SiteChrome';
+import ThemeSwitcher from '../../theme/ThemeSwitcher';
 
 type PublicLayoutProps = {
   language: PublicLanguage;

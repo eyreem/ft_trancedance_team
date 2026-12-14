@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Language } from '../i18n/languages';
-import { applyTheme, savedTheme, themes, type Theme } from '../theme';
+import type { Language } from '../language/languages';
+import { applyTheme, savedTheme, themes, type Theme } from './theme';
 
 const labels: Record<Language, string> = {
   en: 'Change theme',
@@ -36,7 +36,7 @@ export default function ThemeSwitcher({ language }: { language: Language }) {
       <summary title={labels[language]} aria-label={labels[language]}>
         <i className="bi bi-palette" aria-hidden="true" />
       </summary>
-      <div className="theme-options" role="group" aria-label={labels[language]}>
+      <div className="theme-options position-absolute start-50 translate-middle-x border rounded-4" role="group" aria-label={labels[language]}>
         {themes.map((value) => (
           <button
             key={value}

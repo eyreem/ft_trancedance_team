@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
 import Spinner from './components/Spinner';
-import { useLanguage } from './i18n/useLanguage';
-import { SessionContext, useSession } from './Session';
+import { useLanguage } from './language/useLanguage';
+import { SessionContext, useSession } from './auth/Session';
 import RequireManagement from './pages/admin/RequireManagement';
 import AccountStatus from './pages/auth/AccountStatus';
 import AccountStatusRoute from './pages/auth/AccountStatusRoute';

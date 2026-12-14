@@ -1,5 +1,5 @@
-import { ApiError } from '../api/http';
-import type { Language } from './languages';
+import { ApiError } from '../../api/http';
+import type { Language } from '../languages';
 
 const messages: Record<string, Record<Language, string>> = {
   STUDY_HOURS_REQUIRED: { en: 'Select at least four consecutive available hours in Edit room before enabling this study room.', fr: 'Sélectionnez au moins quatre heures disponibles consécutives dans Modifier la salle avant de l’activer.', ar: 'اختر أربع ساعات متتابعة متاحة على الأقل من تعديل الغرفة قبل تفعيل قاعة الدراسة.' },

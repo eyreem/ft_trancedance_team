@@ -3,11 +3,11 @@ import { BarChart, Card, EmptyState, ProgressBar, StatCard, StatusBadge, statusT
 import { userActivityPath } from '../../../api/admin/analytics';
 import { bookingsPath, getAllBookings, type ApiBooking } from '../../../api/admin/reservations';
 import { getUser, type AdminUser } from '../../../api/admin/users';
-import { userActivityText } from '../../../i18n/admin/userActivity';
-import { locales, type Language } from '../../../i18n/languages';
+import { userActivityText } from '../../../language/translations/admin/userActivity';
+import { locales, type Language } from '../../../language/languages';
 import { useNow } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
-import When from '../ui/When';
+import ContentPage, { type PageProps } from '../components/ContentPage';
+import When from '../components/When';
 import { useAdminData } from '../useAdminData';
 
 const oneDay = 24 * 60 * 60 * 1000;

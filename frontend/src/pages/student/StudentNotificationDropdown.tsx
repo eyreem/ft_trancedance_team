@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ApiNotification } from '../../api/student';
 import { campusTimezone } from '../../campusTime';
 import { Alert, Button, EmptyState, Spinner } from '../../components';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { locales, type Language } from '../../i18n/languages';
-import { notificationText, studentNotificationLabels } from '../../i18n/notifications';
-import { studentText } from '../../i18n/student';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { locales, type Language } from '../../language/languages';
+import { notificationText, studentNotificationLabels } from '../../language/translations/notifications';
+import { studentText } from '../../language/translations/student';
 
 type Props = {
   language: Language;

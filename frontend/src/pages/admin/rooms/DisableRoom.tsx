@@ -3,10 +3,10 @@ import { useNavigate, useParams } from 'react-router';
 import { bookingsPath, getAllBookings, type ApiBooking } from '../../../api/admin/reservations';
 import { disableRoom, enableRoom, roomPath, type AdminRoom } from '../../../api/admin/rooms';
 import { Alert, Button, Card, EmptyState } from '../../../components';
-import { disableRoomText } from '../../../i18n/admin/disableRoom';
+import { disableRoomText } from '../../../language/translations/admin/disableRoom';
 import { errorCode, useNow } from '../adminHelpers';
-import ContentPage, { type PageProps } from '../ContentPage';
-import When from '../ui/When';
+import ContentPage, { type PageProps } from '../components/ContentPage';
+import When from '../components/When';
 import { useAdminData } from '../useAdminData';
 
 export default function DisableRoom({ language }: PageProps) {

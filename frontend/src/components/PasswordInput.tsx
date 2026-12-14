@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { Input } from '../../components';
+import Input from './Input';
 
 type PasswordInputProps = Omit<ComponentProps<typeof Input>, 'type'> & {
   showPassword: string;

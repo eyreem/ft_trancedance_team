@@ -5,10 +5,10 @@ import { availabilityPath, roomPath, type ApiRoom, type Availability } from '../
 import { Alert, Button, Card, EmptyState, Spinner } from '../../components';
 import { useApiQuery } from '../../hooks/useApiQuery';
 import { useRoomRealtime } from '../../hooks/useRoomRealtime';
-import { apiErrorText } from '../../i18n/apiErrors';
-import { bookingText } from '../../i18n/bookings';
-import { studentText } from '../../i18n/student';
-import { SessionContext } from '../../Session';
+import { apiErrorText } from '../../language/translations/apiErrors';
+import { bookingText } from '../../language/translations/bookings';
+import { studentText } from '../../language/translations/student';
+import { SessionContext } from '../../auth/Session';
 import { bookingDuration, formatInterval } from './bookingHelpers';
 import { clearReservationDraft, readReservationDraft, type ReservationDraft } from './reservationDraft';
 import { QuotaSummary } from './RoomDetails';

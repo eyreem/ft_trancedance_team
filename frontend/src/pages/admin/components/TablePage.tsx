@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import type { TableColumn } from '../../components/Table';
-import { Alert, Button, Card, EmptyState, Table } from '../../components';
-import { adminLayoutText } from '../../i18n/admin/adminLayout';
-import { errorText } from './adminHelpers';
+import type { TableColumn } from '../../../components/Table';
+import { Alert, Button, Card, EmptyState, Table } from '../../../components/index';
+import { adminLayoutText } from '../../../language/translations/admin/adminLayout';
+import { errorText } from '../adminHelpers';
 import { PageHeading, type ContentPageProps } from './ContentPage';
-import LoadError from './ui/LoadError';
-import Skeleton from './ui/Skeleton';
+import LoadError from './LoadError';
+import Skeleton from './Skeleton';
 
 type TablePageProps = ContentPageProps & {
   columns: TableColumn[];
@@ -38,7 +38,7 @@ export default function TablePage(properties: TablePageProps) {
           {filters && <div className="admin-filters">{filters}</div>}
           {content}
           {!loading && !error && pagination}
-          {!error && footer && <div className="admin-card-footer">{footer}</div>}
+          {!error && footer && <div className="admin-card-footer d-flex flex-wrap align-items-center gap-3 px-3 px-md-4 py-3 border-top">{footer}</div>}
         </Card>
       </div>
       {dialogs}

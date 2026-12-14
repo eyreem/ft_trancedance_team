@@ -1,5 +1,5 @@
-import type { ApiNotification } from '../api/student';
-import type { Language } from './languages';
+import type { ApiNotification } from '../../api/student';
+import type { Language } from '../languages';
 
 export const studentNotificationLabels = {
   en: {

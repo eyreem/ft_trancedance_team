@@ -1,8 +1,3 @@
-:root {
-  --bs-border-radius: 12px;
-  --bs-border-radius-lg: 20px;
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -160,24 +155,13 @@ body:has(dialog[open]) {
   background: var(--color-primary-soft);
 }
 
-.theme-switcher summary:focus-visible,
-.theme-option:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
-}
-
 .theme-options {
-  position: absolute;
   top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
   z-index: 60;
   display: flex;
   width: max-content;
   gap: var(--space-1);
   padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
   background: var(--color-surface);
   box-shadow: 0 6px 16px var(--color-shadow);
 }
@@ -232,40 +216,6 @@ body:has(dialog[open]) {
   }
 }
 
-.language-switch {
-  display: flex;
-  align-items: center;
-}
-
-.language-switch .btn {
-  min-width: 30px;
-  min-height: 32px;
-  padding: 3px;
-  border: 0;
-  background: var(--color-transparent);
-  color: var(--color-text-muted);
-  font-size: var(--text-2xs);
-}
-
-.language-switch .btn-primary {
-  color: var(--color-primary);
-}
-
-.skip-link {
-  position: fixed;
-  top: 8px;
-  inset-inline-start: 8px;
-  z-index: 100;
-  padding: var(--space-3);
-  transform: translateY(-150%);
-  background: var(--color-surface);
-  color: var(--color-primary);
-}
-
-.skip-link:focus {
-  transform: translateY(0);
-}
-
 .form-select:dir(rtl) {
   padding-inline-start: var(--space-4);
   padding-inline-end: var(--space-8);
@@ -278,12 +228,6 @@ body:has(dialog[open]) {
   padding-left: 4.125rem;
   background-position: left 0.75rem center,
     left 2.25rem center;
-}
-
-.eyebrow {
-  color: var(--color-primary);
-  font-size: var(--text-2xs);
-  font-weight: 700;
 }
 
 .btn .bi {
@@ -401,10 +345,6 @@ legend {
   padding-block: var(--space-3);
 }
 
-.card.is-flush {
-  overflow: hidden;
-}
-
 .bookit-card-header {
   margin-bottom: var(--space-5);
 }
@@ -454,23 +394,6 @@ legend {
   font-size: var(--text-xl);
 }
 
-.bookit-tile.is-primary {
-  border-color: var(--color-transparent);
-  background: var(--color-primary-soft);
-}
-
-.bookit-tile.is-success {
-  border-color: var(--color-transparent);
-  background: var(--color-success-soft);
-  color: var(--color-success);
-}
-
-.bookit-tile.is-danger {
-  border-color: var(--color-transparent);
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
 .alert {
   --bs-alert-border-radius: 16px;
   --bs-alert-padding-x: var(--space-5);
@@ -509,12 +432,6 @@ legend {
 .bookit-empty .bookit-tile,
 .admin-failure .bookit-tile {
   margin-bottom: var(--space-3);
-}
-
-.bookit-empty-title {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 700;
 }
 
 .bookit-empty-text,
@@ -576,19 +493,6 @@ legend {
   text-align: end;
 }
 
-.bookit-table .admin-person,
-.bookit-table .admin-cell:has(small) {
-  min-width: 184px;
-}
-
-.bookit-table .admin-cell {
-  min-width: 112px;
-}
-
-.bookit-table td > .admin-muted {
-  white-space: nowrap;
-}
-
 .bookit-table .is-number {
   font-variant-numeric: tabular-nums;
 }
@@ -604,10 +508,6 @@ legend {
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   line-height: var(--leading);
-}
-
-.bookit-chart {
-  margin: 0;
 }
 
 .bookit-chart figcaption {
@@ -634,13 +534,6 @@ legend {
   overflow-x: auto;
   margin-inline: calc(-1 * var(--space-2));
   padding-inline: var(--space-2);
-}
-
-.bookit-chart-bars {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .bookit-chart-bars > li {
@@ -691,7 +584,6 @@ button.bookit-chart-column:focus-visible {
   min-height: 2px;
   border-radius: 6px 6px 0 0;
   background: color-mix(in srgb, var(--color-primary) 34%, var(--color-surface));
-  transform-origin: bottom;
 }
 
 .bookit-chart-column.active .bookit-chart-bar,
@@ -757,10 +649,6 @@ button.bookit-chart-column:hover .bookit-chart-bar {
   line-height: var(--leading);
 }
 
-.bookit-modal-text {
-  color: var(--color-text-muted);
-}
-
 .bookit-modal-text p {
   margin: 0;
 }
@@ -804,44 +692,13 @@ button.bookit-chart-column:hover .bookit-chart-bar {
   content: '';
 }
 
-@keyframes bookit-enter {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
-}
-
 @keyframes bookit-appear {
   from {
     opacity: 0;
   }
 }
 
-@keyframes bookit-grow {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-@keyframes bookit-sheet {
-  from {
-    translate: 0 100%;
-  }
-}
-
-@media (max-width: 767px) {
-  .language-switch .btn {
-    min-width: 25px;
-    font-size: var(--text-2xs);
-  }
-}
-
 @container (max-width: 999px) {
-  .bookit-table .admin-person,
-  .bookit-table .admin-cell:has(small) {
-    min-width: 0;
-  }
-
   .bookit-table,
   .bookit-table tbody {
     display: block;
@@ -954,22 +811,8 @@ button.bookit-chart-column:hover .bookit-chart-bar {
       color 0.2s ease;
   }
 
-  .bookit-chart-bar {
-    animation: bookit-grow 0.7s var(--admin-ease) 0s backwards;
-  }
-
-  .bookit-modal[open] {
-    animation: bookit-enter 0.3s var(--admin-ease);
-  }
-
   .bookit-modal[open]::backdrop {
     animation: bookit-appear 0.25s ease;
-  }
-
-  @media (max-width: 639.98px) {
-    .bookit-modal[open] {
-      animation: bookit-sheet 0.35s var(--admin-ease);
-    }
   }
 }
 
@@ -1008,6 +851,55 @@ button.bookit-chart-column:hover .bookit-chart-bar {
 
 .bookit-icon-button:disabled {
   opacity: 0.5;
+}
+
+/* Used only by the student and public pages (teammate-owned). */
+
+.language-switch {
+  display: flex;
+  align-items: center;
+}
+
+.language-switch .btn {
+  min-width: 30px;
+  min-height: 32px;
+  padding: 3px;
+  border: 0;
+  background: var(--color-transparent);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.language-switch .btn-primary {
+  color: var(--color-primary);
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 100;
+  padding: var(--space-3);
+  transform: translateY(-150%);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.eyebrow {
+  color: var(--color-primary);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .language-switch .btn {
+    min-width: 25px;
+    font-size: var(--text-2xs);
+  }
 }
 
 .bookit-tabs {

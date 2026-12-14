@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Avatar, Button, Checkbox, ConfirmDialog, Input, Select, StatusBadge, statusTone, TableCell, TableRow } from '../../../components';
 import { approveUser, rejectUser, toAdminUser, usersPath, type AdminUser, type ApiUser } from '../../../api/admin/users';
-import { usersText } from '../../../i18n/admin/users';
+import { usersText } from '../../../language/translations/admin/users';
 import { errorCode, errorText, formatDate } from '../adminHelpers';
-import type { PageProps } from '../ContentPage';
-import TablePage from '../TablePage';
-import Pagination from '../ui/Pagination';
+import type { PageProps } from '../components/ContentPage';
+import TablePage from '../components/TablePage';
+import Pagination from '../components/Pagination';
 import { useAdminData } from '../useAdminData';
 
 const usersPerPage = 10;

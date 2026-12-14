@@ -15,7 +15,7 @@ export default function BarChart(properties: BarChartProps) {
   const max = Math.max(1, ...items.map((item) => item.value));
 
   return (
-    <figure className="bookit-chart">
+    <figure className="bookit-chart m-0">
       <figcaption>
         <span>{title}</span>
         {badge && <span className="badge bg-secondary-subtle text-secondary-emphasis">{badge}</span>}
@@ -24,7 +24,7 @@ export default function BarChart(properties: BarChartProps) {
         <EmptyState icon="bar-chart" title={emptyMessage} />
       ) : (
         <div className="bookit-chart-scroll" tabIndex={items.length > 12 ? 0 : undefined}>
-          <ul className="bookit-chart-bars" role="list">
+          <ul className="bookit-chart-bars d-flex list-unstyled m-0 p-0" role="list">
             {items.map((item, index) => {
               const active = index === activeIndex;
               const column = (

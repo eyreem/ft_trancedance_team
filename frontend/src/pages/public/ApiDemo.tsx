@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Alert, Button, Card, ConfirmDialog, EmptyState, Input, Select, Table, TableCell, TableRow } from '../../components';
 import { apiUrl, statusOf, webClientHeaders } from '../../api/http';
-import { apiDemoText } from '../../i18n/apiDemo';
-import { apiErrorMessage } from '../../i18n/apiErrors';
-import { useLanguage } from '../../i18n/useLanguage';
+import { apiDemoText } from '../../language/translations/apiDemo';
+import { apiErrorMessage } from '../../language/translations/apiErrors';
+import { useLanguage } from '../../language/useLanguage';
 import PublicLayout from './PublicLayout';
 
 type PublicRoom = {

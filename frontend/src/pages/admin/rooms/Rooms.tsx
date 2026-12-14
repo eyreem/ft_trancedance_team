@@ -5,13 +5,13 @@ import { apiUrl } from '../../../api/http';
 import meetingImage from '../../../assets/rooms/meeting-room.jpg';
 import studyImage from '../../../assets/rooms/study-room.jpg';
 import { Button, Input, Select, StatusBadge, TableCell, TableRow } from '../../../components';
-import { roomsText } from '../../../i18n/admin/rooms';
-import { locales } from '../../../i18n/languages';
-import { canOpenManagementPage } from '../../../permissions';
-import { SessionContext } from '../../../Session';
-import { downloadCsv, downloadJson, roomCsvColumns } from '../adminHelpers';
-import type { PageProps } from '../ContentPage';
-import TablePage from '../TablePage';
+import { roomsText } from '../../../language/translations/admin/rooms';
+import { locales } from '../../../language/languages';
+import { canOpenManagementPage } from '../../../auth/permissions';
+import { SessionContext } from '../../../auth/Session';
+import { downloadCsv, downloadJson, roomCsvColumns } from '../csvFiles';
+import type { PageProps } from '../components/ContentPage';
+import TablePage from '../components/TablePage';
 import { useAdminData } from '../useAdminData';
 
 export default function Rooms({ language }: PageProps) {
