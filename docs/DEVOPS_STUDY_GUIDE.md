@@ -1,84 +1,90 @@
 # BookIt DevOps study guide
 
+## What the subject requires
+
+The ft_transcendence v21.2 subject (§IV.7, printed p. 19) assigns 2 points to the Monitoring Major. It calls for Prometheus metric collection, configured exporters and integrations, custom Grafana dashboards, alerting rules and secure Grafana access. The 1-point Minor calls for a health check and status page system with automated backups and disaster recovery procedures. BookIt claims both. Mandatory deployment requirements include containerized one-command startup, HTTPS for external connections to the backend, and a Git-ignored local `.env` with a committed template (§§III.2–III.3, printed pp. 8–9).
+
+## What to study
+
+1. Compose services, private networks, health checks, startup dependencies, and the difference between a named volume and the host backup directory.
+2. Caddy HTTPS and the local CA. Caddy routes the app, status page and authenticated Grafana through one entry point.
+3. Prometheus scrapes and exporters. Know a gauge, how a histogram gives request count and P95, and how a rule goes from pending to firing and then inactive.
+4. Grafana provisioning. A datasource points to Prometheus and two dashboard files define the six panels.
+5. PostgreSQL backups. Explain scheduling, the lock, the checksum, and why restore writes into a separate network-disabled volume.
+
 ## Follow a request through the stack
 
-Caddy still listens on the existing HTTP and HTTPS ports. It serves the React app and sends `/campus-api/*` to NestJS. It also sends `/grafana/*` to Grafana and the status page routes to a small Node service. The status service can respond even if NestJS has exited. The services use Compose DNS names such as `backend` and `prometheus` to find each other. The monitoring network is internal, with no host port mappings for Prometheus, Alertmanager, exporters or metric listeners.
+Caddy is the HTTPS entry point. It serves React and proxies the API at `/campus-api/*`, Socket.IO at `/socket.io/*`, Grafana at `/grafana/*` and the public status routes at `/status`. The main API, PostgreSQL, Grafana's own listener, Prometheus and all exporters use private Compose endpoints. Only the frontend publishes host ports. Caddy uses its private CA for localhost. Trust its public root certificate for browser and CLI demos.
 
-| File or directory | What to read there |
+| Source | Responsibility |
 | --- | --- |
-| `compose.yaml` | Containers, networks, volumes, start dependencies and Docker health checks |
-| `frontend/Caddyfile` | The routes that are available over HTTPS |
-| `backend/src/monitoring/prometheus-metrics.ts` | Express middleware, the Prometheus registry and the dedicated listener on port 9464 |
-| `backend/src/health/health.controller.ts` | Process liveness, a real PostgreSQL readiness query and a read-only reservation probe |
-| `devops/exporters/` | PostgreSQL role grants, Blackbox probe definitions and the Docker Stats exporter |
-| `devops/prometheus/` | Scrape targets, the application and systems rule groups, and rule tests |
-| `devops/grafana/` | Prometheus and Alertmanager data sources, the dashboard provider and six dashboard definitions |
-| `devops/alertmanager/alertmanager.yml` | Alert grouping and where to send firing and resolved notifications |
-| `devops/status/` | The public page, fixed Prometheus query and private webhook receiver |
-| `devops/backup/` | Backup scheduler, retention, verification and isolated restore |
+| `compose.yaml`, `Makefile`, `frontend/Caddyfile` | Startup and health checks, private networks, volume mounts, HTTPS and routing. |
+| `backend/src/monitoring/prometheus-metrics.ts` | Internal port 9464 and one HTTP duration histogram. Health requests are excluded before measurement. |
+| `devops/exporters/` | Blackbox HTTP probes and the constrained PostgreSQL metrics account and exporter setup. |
+| `devops/prometheus/` | Five scrape targets, two alert rules and the `promtool` tests. |
+| `devops/grafana/` | Password validation, datasource provisioning and two dashboard definitions. |
+| `devops/status/` | Public static status page and a fixed availability summary. |
+| `devops/backup/` | Scheduled and manual backups, verification, retention and isolated restore. |
 
-## What gets measured
+## Metrics and status
 
-A Prometheus scrape is an HTTP request to a service's metrics endpoint. It stores each numeric observation with its timestamp and labels. `up` measures whether the scrape itself succeeded. `pg_up` measures whether the exporter connected to PostgreSQL. `probe_success` measures whether Blackbox received the expected result from its target. An exporter can return a valid scrape reporting a failed dependency.
+Prometheus scrapes three Blackbox measurements and two metrics endpoints every 15 seconds. Blackbox probes the HTTPS homepage and the backend’s `/health/ready` and `/health/reservations`. The internal HTTPS probe checks Caddy's HTTPS response and the expected React root. It skips certificate chain verification for Caddy's localhost CA. Users and evaluation scripts can verify the certificate against the trusted Caddy root.
 
-The PostgreSQL exporter logs in as `bookit_metrics`. A one-shot Compose job creates or updates this role for both old and new databases and grants permission to connect and read PostgreSQL stats. Blackbox receives the real target URL through Prometheus relabeling. It checks the HTTPS page for the React root, then probes the backend's liveness, readiness and reservation reads. The local HTTPS Blackbox probe skips certificate chain verification because Caddy uses a private CA for localhost. Browser access to the same HTTPS deployment uses Caddy's trusted CA.
+`up` reports whether Prometheus could scrape a target. `probe_success` reports whether a Blackbox check passed, and `pg_up` reports PostgreSQL connectivity. The `bookit_metrics` account can connect and read stats via `pg_read_all_stats`. The one-shot `monitoring-db-role` job creates or updates the role in fresh and existing databases.
 
-**Host metrics.** Node Exporter runs as an unprivileged user with a read-only container filesystem and zero added capabilities. The enabled collectors read `/proc/stat`, `/proc/meminfo`, `/proc/loadavg` and `/proc/diskstats`. The filesystem collector reads PID 1’s mount table and measures the corresponding mounts through the read-only host root bind. It excludes transient system and container mounts. The network collector reads `/proc/1/net/dev` in procfs mode so traffic comes from the host network namespace. The default exclusions omit loopback and veth endpoints. Restart the exporter after adding host mounts so the root bind reflects the updated mount tree. Linux hosts that hide these PID 1 files must grant access to the specific views or adapt the host collector configuration.
+The status service accepts samples under 45 seconds old and exposes only the service states and a check timestamp. API readiness drives the backend row. A failed reservation read shows Degraded when the core services are available. Missing results show as Unknown. The reservation check makes a read-only query. Use a booking through the application to verify writes.
 
-**Container metrics.** The alternative to cAdvisor calls Docker’s container list and one-shot Stats API. It filters by the actual Compose project, collects long-lived services, and emits only the project, service, container name and short container ID as identity labels. A stopped container can still show as stopped while Docker retains it. Last seen records the last scrape where the container was running. The one-shot database role and `docker compose run` jobs are excluded. Inspect supplies the explicit memory cap because Docker’s stats limit can default to total host memory on uncapped containers. Memory usage is the cgroup’s total charge, including cache. Block I/O reflects device bytes attributed by the kernel and may differ from application-level file reads and writes served by cache.
-
-**Rootless compatibility.** cAdvisor can run with Docker on some Linux hosts. A non-privileged cAdvisor trial against a rootless cgroup v2 daemon using the `vfs` storage driver could start its HTTP server but failed to discover container storage metadata and attach to the containers. cAdvisor also needs access to cross-container cgroups, which can be restricted on shared machines. The Docker Stats approach uses the daemon already responsible for each container. It avoids privileged mode and host PID, host network and cgroup mounts. On rootless Docker, accounting and resource limits depend on cgroup v2 and systemd delegation. Some hosts delegate memory and pids but withhold CPU or I/O control. Docker can omit missing counters, especially block I/O. A blank panel or series is expected when a host withholds data, and alerts use only reported metrics. Rootless verification here used a local Linux daemon. Check the controllers and dashboard series on the 1337 evaluation machine.
-
-`make` selects the daemon’s local Unix socket using the active context. `BOOKIT_DOCKER_SOCKET` overrides selection, including for a direct rootless `docker compose up`. The isolated exporter uses a read-only bind and a fixed metrics endpoint with no generic Docker proxy. Socket permissions are independent of the mount’s read-only flag. A compromise of the exporter could control the daemon, which has host-level authority for rootful Docker and user-level authority for rootless Docker. Choose a user-owned daemon on shared hosts. Host metrics inherently describe the entire Linux Docker host, while container metrics are restricted to the current project. The stack assumes a local Linux Docker daemon with the required proc views.
-
-`prom-client` measures CPU time, resident memory and event loop lag. On each completed Express response, middleware increments a request counter and observes the duration in a histogram. Labels use the registered Express path template, HTTP method and numeric status. For example requests to `/rooms/some-id` use the route template instead of the ID. Unknown routes share a label. The booking service increments the successful reservation counter after its database transaction commits. The socket gauge counts authenticated sessions using the WebSocket transport, including sessions that upgrade from polling.
-
-## Read a few PromQL expressions
-
-| Expression | Meaning |
+| Grafana dashboard | Metrics |
 | --- | --- |
-| `up{job="backend"}` | Whether Prometheus can scrape the backend metric listener |
-| `probe_success{service="backend-ready"}` | Whether the HTTP readiness check passes |
-| `sum(rate(bookit_http_requests_total[2m]))` | Estimated requests per second over the past two minutes |
-| `sum(rate(bookit_http_request_duration_seconds_sum[5m])) / sum(rate(bookit_http_request_duration_seconds_count[5m]))` | Average request duration in seconds |
-| `histogram_quantile(0.95, sum by (le) (rate(bookit_http_request_duration_seconds_bucket[5m])))` | Estimated latency under which 95% of requests finished |
-| `increase(bookit_reservations_created_total[5m])` | Reservation requests committed in the last five minutes |
-| `time() > bookit_backup_deadline_timestamp_seconds` | Whether the current time has passed the backup's deadline |
+| **BookIt Application Monitoring** | API readiness, request rate from the histogram count, and P95 estimated from its latency buckets. |
+| **BookIt Database Monitoring** | PostgreSQL connectivity, open connections and database size. The exporter’s connection counts as a session. |
 
-Counters increase until a process restarts. `rate` and `increase` account for resets and interpolate at window boundaries. A gauge can rise or fall freely, like the current number of active WebSockets. Histogram buckets count requests that finished at or below each duration bound. In the P95 expression the `le` label keeps those bounds separate. Dashboard API rates and latency exclude the health checks. Rate panels need at least two scrapes and may be empty before the first traffic.
+Grafana provisions both dashboards in the **BookIt** folder and uses the internal Prometheus datasource. The two dashboard UIDs are stable across deployment updates. Allow two scrapes after generating API traffic before checking rate panels.
 
-## Navigate Grafana
+## Alert rules and evaluation drill
 
-| Dashboard | Key readings |
+Prometheus updates alert states every 15 seconds. An active condition starts as Pending, goes Firing after its hold duration and returns to Inactive when the condition clears. In Grafana, go to **Alerting → Alert rules** and expand the **bookit** group under **Data source-managed**. You can also query the internal Prometheus API from the Compose container. The deployment uses those views for alert visibility. [Prometheus alert rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) · [Grafana datasource alerting](https://grafana.com/docs/grafana/latest/datasources/prometheus/alerting/)
+
+| Rule | Condition and hold |
 | --- | --- |
-| BookIt Application Monitoring | HTTP requests and codes, 5xx ratio, average and P95 latency, backend CPU and memory, event loop lag, bookings and WebSockets. |
-| BookIt Database Monitoring | Connections and active queries, database sizes, commit and rollback rates, deadlocks, shared buffer hits and sessions waiting on locks. |
-| BookIt Docker Container Monitoring | Choose services to compare container state, last observed running time, CPU cores used, memory and explicit caps, network and block I/O. |
-| BookIt Host System Monitoring | Compare host usage with the container readings. Check uptime, load, CPU, RAM and swap, disk space by mount, and throughput by disk and network interface. |
-| BookIt Availability and Reliability | Check current health, five-minute rolling availability, probe duration, backup timestamp, result, age and deadline. History averages the samples Prometheus collected. |
-| BookIt Alerting Overview | Check the rule evaluations and Alertmanager scrape first. Then inspect pending and firing counts and the affected services. Historical counts come from the stored `ALERTS` series. |
+| `BackendUnavailable` | API readiness fails or its measurement is missing for 45 seconds. |
+| `PostgreSQLUnavailable` | PostgreSQL connectivity fails or its measurement is missing for 45 seconds. |
 
-Grafana loads these dashboards by file into the **BookIt** folder. The dashboard UIDs for Application Monitoring and the former combined infrastructure view are reused for existing links. Prometheus supplies metric queries and a read-only rules view in **Alerting → Alert rules**. The **BookIt Alertmanager** data source supplies the Alertmanager selector for notification resources, including alert groups and silences. Grafana can manage silences according to the signed-in user’s permissions. Prometheus Alertmanager configuration such as routing and contact points is file-managed where the API only supports reading it.
+Use the isolated environment from the [README evaluation checklist](../README.md#evaluation-checklist). The function below expects the same demo project and private environment file.
 
-## What happens during an outage
+```sh
+bookit_demo() {
+  docker compose --env-file .env.devops-demo -p bookit-devops-demo -f compose.yaml "$@"
+}
+bookit_demo cp frontend:/data/caddy/pki/authorities/local/root.crt ./.bookit-demo-ca.crt
+curl --cacert ./.bookit-demo-ca.crt https://localhost:18443/status/data
+bookit_demo exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+bookit_demo exec -T prometheus promtool test rules /etc/prometheus/alerts.test.yml
+bookit_demo exec -T prometheus wget -qO- http://localhost:9090/api/v1/targets
+bookit_demo stop backend
+# After the first failed probe, allow 45 seconds plus a rule evaluation.
+bookit_demo exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
+bookit_demo start backend
+# Wait for readiness, a successful scrape and a rule evaluation, then check again.
+bookit_demo exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
+```
 
-Prometheus evaluates rules every 15 seconds. A rule whose expression matches enters Pending. When it stays true for the rule's `for` duration, it becomes Firing and Alertmanager delivers it to the status service's private webhook. That webhook writes one structured log entry per notification. On recovery the expression clears and Alertmanager sends a resolved event. The HTTP error and latency rules require at least 30 responses in their five-minute window to reduce noise on a quiet deployment.
+Visit `/status` and the Grafana rules view during the outage and after recovery. To demonstrate the PostgreSQL rule, repeat the drill with `bookit_demo stop db` and `bookit_demo start db`. The API rule can also fire because the API depends on PostgreSQL. Wait for readiness to return before starting the backup demonstration.
 
-| Systems rule | Condition and hold |
-| --- | --- |
-| `HighHostCPU` | Five-minute average non-idle CPU time exceeds 85% for 10 minutes. |
-| `HighHostMemory` | Linux MemAvailable falls below 10% of total RAM for 10 minutes. |
-| `LowHostDiskSpace` | A writable monitored filesystem has under 10% available for 10 minutes. |
-| `HighContainerCPU` | A running container with reported stats averages over 0.9 CPU cores over five minutes for 10 minutes. |
-| `ContainerMemoryNearLimit` | Cgroup memory usage exceeds 90% of the explicit cap for 5 minutes. |
-| `NodeExporterUnavailable` and `ContainerExporterUnavailable` | The corresponding scrape is failing or absent for 1 minute. |
+Create a fixture student, reservation and upload, wait for two automatic archives, then take a manual backup and restore its archive.
 
-All seven rules are warning severity. Prometheus writes `ALERTS{alertstate="pending"}` or `ALERTS{alertstate="firing"}` for active instances. The dashboard displays zero active alerts only when self-scraping and both rule groups are reporting recent evaluations. Resolved webhook events are visible in status logs. The dashboard’s historical series records observed pending and firing counts within Prometheus retention.
+```sh
+demo="docker compose --env-file .env.devops-demo -p bookit-devops-demo -f compose.yaml"
+make -s COMPOSE="$demo" backups
+make COMPOSE="$demo" backup
+archive=$(make -s COMPOSE="$demo" backups | awk '/^bookit-/{if (!seen++) print}')
+test -n "$archive" && make COMPOSE="$demo" restore BACKUP="$archive"
+```
 
-The status service queries four Blackbox results and PostgreSQL connectivity. It accepts samples up to 45 seconds old and publishes only service states and the check time. For example the backend shows Degraded when its process answers but readiness fails. When a target has no usable measurement it shows Unknown. The reservation check queries its table and can detect read failures and missing schema. Its scope is a read-only operation and reservation write behavior is verified separately through the normal application.
+Compare fixture IDs and uploaded file contents in the restored cluster as described in the [recovery runbook](disaster-recovery.md#restore-a-selected-archive).
 
-## How a backup becomes recoverable
+## Backup and restore
 
-`backup.sh` is both the scheduler and the manual backup command. `pg_dump -Fc` creates a consistent custom-format archive while the application can continue writing. The worker decodes the complete archive with `pg_restore`, records a checksum and publishes it atomically. A failure leaves the previous successful snapshot intact. The worker exposes the last successful timestamp, latest attempt state and overdue deadline for Grafana and alerts.
+The worker uses `pg_dump -Fc` to make a consistent PostgreSQL archive while BookIt is running. It validates the dump with `pg_restore`, writes a SHA-256 checksum, publishes atomically and retains successful snapshots. Use `make backups` to see the archive names and `docker compose logs backup` for success or failure messages.
 
-`restore.sh` validates an explicitly chosen archive, initializes a fresh PostgreSQL cluster and restores the database in one transaction. Its container has no network and a separate destination volume, so it cannot connect to the active database through Compose. Uploaded file content is stored in the room file table and comes back with the same archive. See the [recovery runbook](disaster-recovery.md) for a full drill.
+Restore validates a selected archive, creates a PostgreSQL cluster in an empty, separate recovery volume and restores the database in one transaction. Recovery runs without a network. Uploaded files are stored in PostgreSQL and come back with the archive. The [recovery runbook](disaster-recovery.md) covers verification, retention, cutover and rollback.

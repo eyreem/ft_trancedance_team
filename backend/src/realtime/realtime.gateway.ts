@@ -1,5 +1,4 @@
 import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
-import { webSockets } from "../monitoring/prometheus-metrics.js";
 import { OnModuleDestroy } from "@nestjs/common";
 import {
   SubscribeMessage,
@@ -77,19 +76,6 @@ export class RealtimeGateway
   }
 
   async handleConnection(socket: Socket) {
-    let measured = false;
-    const countWebSocket = () => {
-      if (socket.conn.transport.name === "websocket" && !measured) {
-        webSockets.inc();
-        measured = true;
-      }
-    };
-    countWebSocket();
-    socket.conn.once("upgrade", countWebSocket);
-    socket.once("disconnect", () => {
-      socket.conn.off("upgrade", countWebSocket);
-      if (measured) webSockets.dec();
-    });
     await socket.join([socket.data.role, `user:${socket.data.userId}`]);
     socket.emit("campus.sync");
   }

@@ -40,7 +40,7 @@ make
 | API documentation | <https://localhost:4430/campus-api/api/docs> |
 | Public system status | <https://localhost:4430/status> |
 | Grafana | <https://localhost:4430/grafana/> |
-| Backend liveness | <https://localhost:4430/campus-api/health/live> |
+| Backend liveness | <https://localhost:4430/campus-api/health> |
 | Backend readiness | <https://localhost:4430/campus-api/health/ready> |
 
 Open the HTTPS URL printed by `make` after the deployment is healthy. The Compose backend and database are reachable through the Compose networks.
@@ -51,73 +51,57 @@ The frontend uses Vite only to build `dist` inside Docker. Caddy serves those fi
 
 ## Monitoring and alerts
 
-| Component | Role |
+Prometheus scrapes five targets every 15 seconds. The backend exports one HTTP duration histogram. PostgreSQL Exporter supplies connection status, open connections and database size. Blackbox Exporter checks the HTTPS homepage, API readiness and reservation reads. The public status page uses those three probe results plus PostgreSQL connectivity. It stays reachable during an API outage and shows missing or stale measurements as Unknown.
+
+Grafana automatically provisions the Prometheus datasource and two dashboards in the **BookIt** folder.
+
+| Dashboard | Panels |
 | --- | --- |
-| Backend | Serves liveness, database readiness and a read-only reservation check. A dedicated internal listener exposes process, HTTP, reservation and WebSocket metrics. |
-| PostgreSQL Exporter | Reports reachability, size, connections, commits, rollbacks and deadlocks using `bookit_metrics`, which has database connection and stats permissions. |
-| Blackbox Exporter | Probes Caddy HTTPS and three backend endpoints from the Compose network. |
-| Node Exporter | Reads Linux host CPU, memory, swap, load, uptime, filesystem, disk and network metrics through read-only mounts. |
-| Container exporter | Reads Docker Stats for the current BookIt Compose project, including CPU, memory, configured limits, network, block I/O and container state. |
-| Prometheus | Scrapes every 15 seconds, evaluates alerts every 15 seconds and retains metrics for up to 15 days or 2 GB. |
-| Grafana | Uses provisioned Prometheus and Alertmanager data sources and six dashboards in the **BookIt** folder. |
-| Alertmanager | Groups alerts and sends firing and resolved notifications to a private webhook. Read the notifications in the status container logs. |
-| Status | Serves a standalone page and a fixed, sanitized availability summary derived from Prometheus. It stays up through backend or database failures while Caddy and the status service are available. |
-| Backup | Schedules PostgreSQL dumps and serves backup metrics to Prometheus. |
+| BookIt Application Monitoring | API readiness, HTTP requests per second and P95 response latency. |
+| BookIt Database Monitoring | PostgreSQL connectivity, open connections and database size. |
 
-Sign in with `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`. Grafana uses those credentials for initial provisioning. Rotate the password through Grafana after the initial launch and update the stored deployment secret. Give ordinary users the Viewer role and reserve Editor and Admin for owners. Anonymous access, public dashboards and public registration are disabled. Grafana cookies require HTTPS.
+Sign in with `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` after first startup. Rotate the initial password in Grafana and update the stored deployment secret. Use Viewer accounts for routine access. Grafana requires authentication over Caddy HTTPS and uses secure cookies. Prometheus, the exporters and the private metrics listeners have no published host ports.
 
-| Dashboard | What to inspect |
-| --- | --- |
-| BookIt Application Monitoring | API volume, HTTP codes, 5xx ratio, request latency, backend CPU, memory and event loop lag, reservations and WebSocket connections. |
-| BookIt Database Monitoring | PostgreSQL reachability, active and total connections, database size, transactions, deadlocks, shared-buffer cache hit ratio and lock waits. |
-| BookIt Docker Container Monitoring | Running state, last seen, CPU, memory, explicit memory limits, network and block I/O. Filter by Compose service. |
-| BookIt Host System Monitoring | Linux host uptime, CPU, RAM, swap, load, disk capacity, disk I/O and interface traffic. |
-| BookIt Availability and Reliability | Website, liveness, readiness, database and reservation checks, probe duration, availability history and backup outcome, age and deadline. |
-| BookIt Alerting Overview | Pending and firing alert instances, severity counts, affected services, observed alert activity and Alertmanager reachability. |
-
-In Grafana, open **Alerting → Alert rules** and expand the **Prometheus** rule groups. Edit these rules in the repository. The **BookIt Alertmanager** selector on Grafana’s Alerting pages gives access to alert groups and silences. Prometheus evaluates the rules, and Alertmanager continues delivering firing and resolved events to the private status webhook. The dashboard history shows sampled pending and firing states from Prometheus `ALERTS`.
-
-Prometheus, Alertmanager, the exporters and the metrics listeners have no published ports. Caddy routes the public status summary and authenticated Grafana through the existing HTTPS entry point. The status summary contains only public availability checks.
-
-The readiness check executes `SELECT 1` through Prisma and returns 503 if the database is unreachable or the 2-second deadline passes. The reservation status samples a read from the booking table. The status page refreshes every 15 seconds. Missing or stale observations display as Unknown. An alive API that fails readiness displays as Degraded.
-
-The existing alert rules cover service failures, API errors and latency, and backup failures and deadlines. Additional warnings cover host CPU above 85%, available host RAM or writable disk space below 10%, container CPU above 0.9 cores, and container memory above 90% of its explicit cap. The resource holds are ten minutes, except container memory at five minutes. Each new exporter alerts after one minute without a healthy scrape.
+Prometheus evaluates two rules every 15 seconds. API readiness and PostgreSQL connectivity each alert after 45 seconds of failure or missing measurements. In Grafana, go to **Alerting → Alert rules** and expand **Data source-managed → bookit** to see their states.
 
 ```sh
-docker compose exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
+docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
 docker compose exec -T prometheus promtool test rules /etc/prometheus/alerts.test.yml
-docker compose logs -f status
-docker compose ps -a
+docker compose exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
 ```
-
-### Linux and rootless Docker
-
-`make` discovers the local socket from the active Docker context or `DOCKER_HOST`. When running Compose directly with a rootless daemon, set `BOOKIT_DOCKER_SOCKET` to its Unix socket, typically `$XDG_RUNTIME_DIR/docker.sock`. Only the internal container exporter mounts that socket. It reads the Engine API using fixed requests and only exports containers labeled for this Compose project. Socket access grants authority over that daemon, so treat the exporter as trusted code.
-
-The Docker Stats API avoids cAdvisor’s dependence on broad host cgroup and Docker storage mounts. Rootless container resource coverage depends on cgroup v2, systemd delegation and the Engine’s reported fields. Missing CPU, memory, network or block I/O samples appear as gaps. Memory limits appear only for containers with an explicit cap and working memory accounting. Node Exporter uses the host’s proc files and PID 1’s network and mount views. Host metrics describe the whole Linux machine, including other workloads. See [the DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for the compatibility details.
 
 ## Backups and recovery
 
-A first backup runs automatically after the database and application are ready. Backups then run every 24 hours and the worker keeps the last seven successful archives. In an isolated demo use a shorter `BACKUP_INTERVAL_SECONDS` and adjust `BACKUP_KEEP` if needed. The host backup directory defaults to `.bookit-backups` and survives `make fclean`. The command removes the selected project's Docker volumes, including any restored database in the recovery volume. Room uploads are PostgreSQL records and are included in each archive.
+A first backup runs automatically after the database and application are ready. Backups then run every 24 hours and the worker keeps the last seven successful archives. In an isolated demo use a shorter `BACKUP_INTERVAL_SECONDS` and adjust `BACKUP_KEEP` if needed. The host backup directory defaults to `.bookit-backups`. Use `make backups` or `docker compose logs backup` to check backup activity. `make clean` stops and removes the Compose containers and keeps the volumes and backup archives. Room uploads are PostgreSQL records and are included in each archive.
 
 ```sh
 make backup
 make backups
-make restore BACKUP=<archive-name-from-make-backups>
+make restore BACKUP=ARCHIVE_NAME_FROM_MAKE_BACKUPS
 ```
 
-Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. Verify the restored data before considering any cutover. For verification, cutover, rollback, retention and RPO/RTO, see [Disaster recovery](docs/disaster-recovery.md). The [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) explains configuration and queries.
+Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. Verify the restored data before considering any cutover. For verification, cutover, rollback and retention, see [Disaster recovery](docs/disaster-recovery.md). See the [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for configuration and queries, and the [final necessity audit](docs/DEVOPS_NECESSITY_AUDIT.md) for the cleanup and test results.
 
 ## Evaluation checklist
 
-Run outage and restore demonstrations on a disposable Compose project with independent ports, volumes and backup directory.
+Use a disposable Compose project for the outage and recovery drill. Create a separate private environment file with new credentials, unused ports such as `HTTP_PORT=18080` and `HTTPS_PORT=18443`, and a dedicated `BOOKIT_BACKUP_DIR=./.bookit-backups-devops-demo`. Set `BACKUP_INTERVAL_SECONDS=60` for the demonstration.
 
-1. Run `make` with the isolated Compose environment. Check `docker compose ps -a` and open the homepage and `/status`.
-2. Open Grafana in a private browser window and confirm sign-in is required. Sign in, open the six dashboards in the **BookIt** folder, then check **Alerting → Alert rules**. Allow two scrapes before inspecting rate panels.
-3. Log in to BookIt, browse rooms and create a reservation. In Grafana, check request status, latency and the reservation counter. An authenticated WebSocket client using the WebSocket transport changes the connection gauge.
-4. Stop the isolated backend and confirm `/status` reports the outage. Watch **BookIt Alerting Overview** for Pending, then Firing. Start the backend and watch the status logs for the resolved notice. Repeat with either exporter to demonstrate its one-minute scrape alert.
-5. Check two scheduled archive names with `make backups`, then take a manual backup. Verify the backup timestamp in Grafana.
-6. Restore the selected archive into the isolated recovery volume and compare users, rooms, reservations and uploaded files with the source fixture.
+```sh
+(umask 077; cp -n .env.example .env.devops-demo)
+# Fill the demo settings in .env.devops-demo before continuing.
+demo="docker compose --env-file .env.devops-demo -p bookit-devops-demo -f compose.yaml"
+make -o .env COMPOSE="$demo" all
+make COMPOSE="$demo" status
+```
+
+Use a fresh project name and backup directory for each recovery rehearsal. Run the following with the same project name and environment. See the [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for exact commands.
+
+1. Open the HTTPS homepage and `/status`. Confirm the four service checks are operational. Inspect the five Prometheus targets.
+2. Open `/grafana/` in a private browser window and confirm it requires sign-in. After signing in, open both BookIt dashboards and expand the **bookit** group under **Alerting → Alert rules → Data source-managed**.
+3. Sign in to BookIt, browse rooms and create a reservation. Allow at least two 15-second scrapes. Inspect the HTTP rate, P95 latency and database metrics.
+4. Stop the isolated backend. Check `/status` and watch `BackendUnavailable` go from Pending to Firing in Grafana. Start the backend again and confirm the alert clears and status returns to Operational.
+5. Use `make COMPOSE="$demo" backups` to observe two automatically published archives, then run `make COMPOSE="$demo" backup` and list the new archive.
+6. Restore an archive into the isolated recovery volume and compare users, rooms, reservations and uploaded files with the source fixture.
 
 ## Team Information
 
@@ -146,7 +130,7 @@ Run outage and restore demonstrations on a disposable Compose project with indep
 | ORM | Prisma | Typed queries and versioned migrations. |
 | Security | bcrypt, server sessions in HttpOnly cookies | Passwords are salted and hashed; sessions can be revoked. |
 | Deployment | Docker Compose, Caddy | One command starts everything; Caddy serves HTTPS. |
-| Monitoring | Prometheus, Alertmanager, Grafana | Metrics, alerts and dashboards. |
+| Monitoring | Prometheus, Grafana, Blackbox and PostgreSQL Exporter | Internal metrics and probes, alert rules and dashboards. |
 
 ## Database Schema
 
@@ -212,7 +196,7 @@ Major = 2 points, Minor = 1 point.
 | Monitoring with Prometheus and Grafana | Major | 2 | Operate the application: exporters, dashboards, alert rules, authenticated Grafana. | yofouzi |
 | Health checks, status page and backups | Minor | 1 | Detect failures and recover data: health endpoints, status page, scheduled backups, restore procedure. | yofouzi |
 
-**Total: 6 Major (12) + 11 Minor (11) = 23 points** (14 required).
+The team claims 23 points across six Major and eleven Minor modules. The subject requires 14 validated points and caps bonus points at 5. User activity analytics is a custom Minor candidate under §IV.10 and requires its own justification and evaluation.
 
 ### Browser support
 

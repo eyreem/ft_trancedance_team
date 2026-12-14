@@ -4,15 +4,15 @@
 
 The worker takes a PostgreSQL custom-format snapshot after the first healthy startup and every 86,400 seconds thereafter by default. `BACKUP_INTERVAL_SECONDS` changes the schedule. `BACKUP_KEEP` defaults to seven successful archives. Manual backups run immediately and count toward the same retention limit. A successful manual run also restarts the schedule. After a failed scheduled run the next due attempt waits at least 60 seconds.
 
-The worker connects using the BookIt database owner over the private Compose network. It serializes scheduled and manual runs with a lock. Each archive is decoded with `pg_restore`, hashed with SHA-256 and published by renaming its staging directory. Successful archives contain `database.dump`, `SHA256SUMS` and the completion timestamp. A failed run leaves the previous good archives in place and updates the backup metrics. Only published archives enter retention. After an unclean termination, hidden `.partial.*` directories may remain. Remove an orphan only while the backup service is stopped.
+The worker connects using the BookIt database owner over the private Compose network. It serializes scheduled and manual runs with a lock. Each archive is decoded with `pg_restore`, hashed with SHA-256 and published by renaming its staging directory. Successful archives contain `database.dump`, `SHA256SUMS` and the completion timestamp. A failed run leaves the previous good archives in place and logs the failure. Only published archives enter retention. After an unclean termination, hidden `.partial.*` directories may remain. Remove an orphan only while the backup service is stopped.
 
-BookIt stores room images and PDFs in PostgreSQL. The dump captures those bytes along with users, sessions, rooms, reservations, notifications and the migration history. The worker writes to a dedicated directory with mode 0700 and private files. The default directory is `.bookit-backups`. Set `BOOKIT_BACKUP_DIR` to a private, persistent path for each deployment. Files may be owned by the Docker container's root user. Use `make backups` to list archives even when the main stack is stopped. Compose and Make volume cleanup leave the dedicated backup directory intact.
+BookIt stores room images and PDFs in PostgreSQL. The dump captures those bytes along with users, sessions, rooms, reservations, notifications and the migration history. The worker writes to a dedicated directory with mode 0700 and private files. The default directory is `.bookit-backups`. Set `BOOKIT_BACKUP_DIR` to a private, persistent path for each deployment. Files may be owned by the Docker container's root user. Use `make backups` to list archives even when the main stack is stopped. `make clean` preserves named volumes and the dedicated backup directory.
 
 Keep an encrypted copy of validated archives on separate storage if recovery from host loss is required. The local directory, database and proxy are on the same host by default. Preserve deployment secrets and any trusted Caddy CA separately. The dump covers a single BookIt database. Grafana preferences, Caddy state, Prometheus time series and PostgreSQL cluster-wide settings are outside the archive. Dashboard JSON and the monitoring account are recreated from the repository.
 
 ## Initial migration
 
-The migration history now starts with `20261207020000_init`, which creates the current schema directly. Existing development databases with the previous history must be reset before running this version; that reset deletes their test data. Startup recreates three default rooms and the administrator configured in `.env`. Use the matching code version when restoring a backup with the previous migration history.
+The migration history starts with `20261207020000_init`, which creates the current schema directly. Fresh startup seeds default rooms and sample data and creates the administrator configured in `.env`. Preserve older database volumes that use the previous migration history. Use the matching code revision to restore an older archive and a fresh Compose project for a rehearsal.
 
 ## Restore a selected archive
 
@@ -49,7 +49,7 @@ docker stop bookit-restore-inspect
 docker rm bookit-restore-inspect
 ```
 
-For another rehearsal, use a fresh project or a fresh recovery volume. To discard a failed rehearsal, first verify the destination volume name and the absence of any attached database containers.
+For another rehearsal, use a fresh project or a fresh recovery volume.
 
 ## Controlled cutover
 
@@ -72,9 +72,9 @@ docker compose -f compose.yaml -f .recovery-compose.yaml rm -f monitoring-db-rol
 make 'COMPOSE=docker compose -f compose.yaml -f .recovery-compose.yaml' all
 ```
 
-Verify database readiness, sign-in, room and reservation reads, a new backup, and Grafana's PostgreSQL and backup panels. If rollback is required, stop the writers again and start the original Compose configuration against the retained original volume. Account for any writes made after cutover before rolling back. Never attach two running PostgreSQL servers to the same data directory.
+Verify database readiness, sign-in, room and reservation reads, a new backup, and PostgreSQL availability on Grafana’s Database Monitoring dashboard. Check the new archive with `make backups`. If rollback is required, stop the writers again and start the original Compose configuration against the retained original volume. Account for any writes made after cutover before rolling back. Never attach two running PostgreSQL servers to the same data directory.
 
-## Rehearsal and objectives
+## Recovery rehearsal
 
 For a disposable drill, prepare a private environment file from `.env.example` with unique secrets, initial administrator credentials, a temporary absolute `BOOKIT_BACKUP_DIR` and unused public ports such as 18080 and 14430 for HTTP and HTTPS. Set a demo interval such as 60 seconds.
 
@@ -88,7 +88,4 @@ make COMPOSE="$demo" restore BACKUP=<archive-name>
 
 Create a test student, room reservation and upload first. Confirm the exact related rows and uploaded bytes in the isolated restored database.
 
-The verification drill created the fixture through BookIt's HTTPS API. The restore took about 14 seconds and recovered two users, four rooms, one confirmed reservation and one upload. The fixture IDs, uploaded byte count and SHA-256 matched. The drill also confirmed rejection of a corrupted archive and a populated recovery volume.
-
-- **Recovery point objective (RPO)** is roughly 24 hours plus backup runtime under a healthy daily schedule. During failures, use the timestamp of the last validated archive to calculate expected loss. There is no PostgreSQL WAL archive or point-in-time recovery.
-- **Recovery time objective (RTO)** is a 30-minute target for a campus-sized data set and a prepared host. Image downloads, data size, verification and the maintenance window can increase it. The target is an operator objective and should be measured on the deployment being recovered.
+The newest validated archive determines how much data is recoverable. In a healthy deployment its age is normally bounded by the backup interval plus dump and validation time. The [audit verification](DEVOPS_NECESSITY_AUDIT.md#verification-and-baseline-findings) records the restore and data checks from the final configuration.

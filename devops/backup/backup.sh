@@ -3,7 +3,6 @@ set -eu
 umask 077
 
 archives=/backups
-metrics=/run/bookit-metrics
 interval=${BACKUP_INTERVAL_SECONDS:-86400}
 keep=${BACKUP_KEEP:-7}
 export PGHOST=db PGCONNECT_TIMEOUT=5 PGPASSWORD="$POSTGRES_PASSWORD"
@@ -22,7 +21,6 @@ if ! positive_integer "$interval" || ! positive_integer "$keep"; then
   exit 1
 fi
 
-mkdir -p "$metrics"
 chmod 700 "$archives"
 
 list_archives() {
@@ -31,46 +29,6 @@ list_archives() {
       basename "${archive%/*}"
     fi
   done | LC_ALL=C sort -r
-}
-
-refresh_metrics() {
-  latest=$(list_archives | head -n 1)
-  last_success=0
-  if [ -n "$latest" ]; then
-    last_success=$(cat "$archives/$latest/success")
-  fi
-  last_attempt=0
-  failed=0
-  if [ -f "$metrics/.attempt" ]; then
-    read -r last_attempt failed < "$metrics/.attempt"
-  elif [ -f "$archives/.attempt" ]; then
-    read -r last_attempt failed < "$archives/.attempt"
-  fi
-  reference=$last_success
-  if [ "$reference" -eq 0 ]; then
-    if [ ! -s "$archives/.started" ] && [ ! -s "$metrics/.started" ]; then
-      date +%s > "$metrics/.started"
-      cp "$metrics/.started" "$archives/.started" || log 'Could not persist the initial backup deadline.'
-    fi
-    if [ -s "$archives/.started" ]; then
-      reference=$(cat "$archives/.started")
-    else
-      reference=$(cat "$metrics/.started")
-    fi
-  fi
-
-  snapshot=$(mktemp "$metrics/.snapshot.XXXXXX")
-  cat > "$snapshot" <<METRICS
-# TYPE bookit_backup_last_success_timestamp_seconds gauge
-bookit_backup_last_success_timestamp_seconds $last_success
-# TYPE bookit_backup_last_attempt_timestamp_seconds gauge
-bookit_backup_last_attempt_timestamp_seconds $last_attempt
-# TYPE bookit_backup_last_attempt_failed gauge
-bookit_backup_last_attempt_failed $failed
-# TYPE bookit_backup_deadline_timestamp_seconds gauge
-bookit_backup_deadline_timestamp_seconds $((reference + interval + 600))
-METRICS
-  mv -f "$snapshot" "$metrics/metrics"
 }
 
 write_backup() (
@@ -95,24 +53,28 @@ prune() {
 }
 
 save_attempt() {
-  attempt=$(mktemp "$1/.attempt.XXXXXX") || return 1
+  attempt=$(mktemp "$archives/.attempt.XXXXXX") || return 1
   if ! printf '%s %s\n' "$attempt_time" "$failed" > "$attempt" ||
-    ! mv -f "$attempt" "$1/.attempt"; then
+    ! mv -f "$attempt" "$archives/.attempt"; then
     rm -f -- "$attempt"
     return 1
   fi
 }
 
 run_locked() (
-  flock -x 9
-  refresh_metrics
+  flock -x 9 || exit 1
   if [ "$1" = due ]; then
     now=$(date +%s)
-    if [ "$last_success" -gt 0 ] && [ "$((now - last_success))" -lt "$interval" ]; then
-      exit 0
+    latest=$(list_archives | head -n 1)
+    if [ -n "$latest" ]; then
+      last_success=$(cat "$archives/$latest/success")
+      [ "$((now - last_success))" -ge "$interval" ] || exit 0
     fi
-    if [ "$failed" -eq 1 ] && [ "$((now - last_attempt))" -lt 60 ]; then
-      exit 0
+    if [ -f "$archives/.attempt" ]; then
+      read -r last_attempt failed < "$archives/.attempt"
+      if [ "$failed" -eq 1 ] && [ "$((now - last_attempt))" -lt 60 ]; then
+        exit 0
+      fi
     fi
   fi
 
@@ -124,9 +86,7 @@ run_locked() (
     log 'Backup failed. Previous successful archives were kept.'
   fi
   attempt_time=$(date +%s)
-  save_attempt "$metrics" || { log 'Could not update the backup attempt metrics.'; exit 1; }
-  save_attempt "$archives" || log 'Could not persist the backup attempt state.'
-  refresh_metrics
+  save_attempt || log 'Could not persist the backup attempt state.'
   [ "$failed" -eq 0 ]
 ) 9>"$archives/.lock"
 
@@ -134,16 +94,11 @@ case "${1:-}" in
   list) list_archives ;;
   once) run_locked once ;;
   schedule)
-    (flock -x 9 && refresh_metrics) 9>"$archives/.lock"
-    busybox-extras httpd -f -p 9188 -h "$metrics" &
-    http_pid=$!
-    trap 'kill "$http_pid" 2>/dev/null || true; exit 0' INT TERM
-    while kill -0 "$http_pid" 2>/dev/null; do
+    trap 'exit 0' INT TERM
+    while :; do
       run_locked due || true
       sleep 5
     done
-    log 'Backup metrics server stopped.'
-    exit 1
     ;;
   *) log 'Usage: backup.sh schedule|once|list'; exit 2 ;;
 esac
