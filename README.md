@@ -83,7 +83,7 @@ curl --cacert ./bookit-local-ca.crt https://localhost:4430/campus-api/health/rea
 1. Sign in with the initial administrator and make a room available under **Rooms**.
 2. Register a student in a separate browser session, then approve the student under **Users** in the admin workspace.
 3. Sign in as the approved student, choose a free slot, select **Review reservation**, and confirm the booking.
-4. Open **My Bookings** to view or cancel the reservation. Cancelling 30 minutes or less before its start blocks the student from making new bookings for the reservation’s scheduled date in campus time.
+4. Open **My Bookings** to view or cancel the reservation. Cancelling less than 30 minutes before its start blocks the student from making new bookings for the reservation’s scheduled date in campus time.
 
 The frontend build runs TypeScript checks and uses Vite to produce `dist`. Caddy serves those files and forwards API and Socket.IO requests. After frontend changes, run `make` to rebuild. With local dependencies installed, `npm run build` from `frontend/` runs the same checks and build.
 

@@ -126,7 +126,7 @@ export class BookingsService {
         );
       const late =
         currentActor.role === "STUDENT" &&
-        booking.startsAt.getTime() - now.getTime() <= LATE_CANCELLATION_MS;
+        booking.startsAt.getTime() - now.getTime() < LATE_CANCELLATION_MS;
       let reason = "student.cancelled";
       if (roomAndBookingManagers.includes(currentActor.role))
         reason = "admin.cancelled";
