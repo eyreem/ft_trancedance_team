@@ -152,7 +152,7 @@ export class RoomMediaController {
 
   @Get(":kind")
   @Header("X-Content-Type-Options", "nosniff")
-  @Header("Content-Security-Policy", "sandbox; default-src 'none'")
+  @Header("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; connect-src 'self'")
   @Header("Cache-Control", "private, no-store")
   async read(
     @Param("roomId") roomId: string,

@@ -1,5 +1,6 @@
 import { roomAndBookingManagers } from "../auth/authorization-permissions.js";
 import { OnModuleDestroy } from "@nestjs/common";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   SubscribeMessage,
   OnGatewayConnection,
@@ -34,6 +35,7 @@ export class RealtimeGateway
   ) {}
 
   afterInit(server: Server) {
+    this.bindConnectionsToSession(server);
     server.use(async (socket, next) => {
       try {
         if (
@@ -73,6 +75,26 @@ export class RealtimeGateway
         if (socket) void this.notify(socket, change);
       }
     });
+  }
+
+  private bindConnectionsToSession(server: Server) {
+    const tokens = new Map<string, string | undefined>();
+    server.engine.on("connection", (connection) => {
+      tokens.set(connection.id, readSessionToken(connection.request));
+      connection.once("close", () => tokens.delete(connection.id));
+    });
+    server.engine.use(
+      (
+        request: IncomingMessage & { _query: Record<string, string> },
+        _response: ServerResponse,
+        next: (error?: Error) => void,
+      ) => {
+        const id = request._query.sid;
+        const denied =
+          tokens.has(id) && tokens.get(id) !== readSessionToken(request);
+        next(denied ? new Error("SESSION_MISMATCH") : undefined);
+      },
+    );
   }
 
   async handleConnection(socket: Socket) {
