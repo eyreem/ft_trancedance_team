@@ -287,4 +287,35 @@ Known limitations:
 
 ### AI use
 
-The team used ChatGPT and Codex for BookIt development and documentation. For the student frontend, AI helped refine React pages and connect authentication, room and booking screens to the NestJS API. For DevOps, AI helped review the Makefile and Docker Compose configuration and document monitoring, alerts, backups and recovery. For this README, Codex compared the document against Chapter VI of the v21.2 subject and checked its setup instructions, database fields and repository links against the code.
+The team used AI mainly for two things: **testing** and **design inspiration**. AI results were treated as suggestions. A team member reviewed and tested each one before it was kept.
+
+#### Testing (main use)
+
+AI tools, mainly Claude Code driving real browsers through Playwright, tested BookIt on a separate copy of the full stack. They checked:
+
+- **User journeys** in Chrome, Firefox and WebKit: registration and approval, booking and cancellation, live updates, photo and PDF uploads, room import and export, English, French and Arabic, and screen widths from 390 to 1366 px.
+- **Several users at the same time**, for example 30 students booking the same slot at once. Exactly one succeeded.
+- **Permissions:** every API endpoint as a guest, a student, a moderator and an administrator.
+- **Security:** attempts to reuse or forge session and connection identifiers, malformed input, and fake or oversized files.
+- **DevOps:** stopping the backend and the database to check the status page and alerts, then restoring a backup and comparing it with the original data.
+- **The subject:** the mandatory requirements and each claimed module.
+
+This helped us find hidden problems that manual testing had missed, especially in security, for example:
+
+- **Live connections:** anyone who knew a live connection's identifier could read its updates while it was still connecting. Now every request on a connection must carry the login cookie that opened it.
+- **Photo preview:** opening a room photo printed errors in the browser console. The security header on room files was adjusted.
+- **Protections already in place:** the tests also confirmed several of them. JavaScript cannot read the login cookie, Socket.IO identifiers are refused as a login, and simultaneous bookings never produce a double booking.
+
+The tests also reported smaller issues, such as some unusual input that caused server errors, for the team to fix.
+
+#### Design inspiration
+
+AI helped us explore ideas for page layouts, colour palettes and the structure of the student and administration screens. We used these ideas as starting points and built the final design ourselves, in the shared components ([frontend/src/components](frontend/src/components)) and themes ([frontend/src/theme](frontend/src/theme)).
+
+#### Other uses
+
+ChatGPT and Codex helped in smaller ways:
+
+- **checking this README:** against Chapter VI of the subject.
+- **Explaining the subject:** when a point of the subject was unclear, ChatGPT helped us understand what it required before we built it.
+- **Checking the code against the subject:** we went through the mandatory requirements and each claimed module, and used ChatGPT to check that every point is implemented in the code.
