@@ -44,7 +44,7 @@ export default function StudentWorkspace({ page }: { page: StudentPage }) {
     showActivity ? 'bookings?status=confirmed&period=upcoming&pageSize=1' : '', undefined, routeRevision,
   );
   const notificationQuery = useApiQuery<{ notifications: ApiNotification[] }>(
-    'notifications', undefined, revision,
+    'notifications', undefined, `${revision ?? 0}:${session?.notificationRevision ?? 0}`,
   );
   const refresh = session?.refresh;
   const reloadNotifications = notificationQuery.reload;

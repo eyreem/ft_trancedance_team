@@ -22,6 +22,7 @@ export const SessionContext = createContext<ReturnType<typeof useSession> | null
 export function useSession() {
   const [state, setState] = useState<{ checking: boolean; user?: ApiUser; error?: unknown }>({ checking: true });
   const [revision, setRevision] = useState(0);
+  const [notificationRevision, setNotificationRevision] = useState(0);
   const [connected, setConnected] = useState(false);
   const pending = useRef<AbortController>(null);
 
@@ -76,6 +77,7 @@ export function useSession() {
   }, [check, loadSession]);
 
   const userId = state.user?.status === 'APPROVED' ? state.user.id : undefined;
+  const isStudent = state.user?.role === 'STUDENT';
   useEffect(() => {
     if (!userId) return;
     const socket = io({ withCredentials: true });
@@ -88,7 +90,10 @@ export function useSession() {
     });
     socket.on('availability.changed', reload);
     socket.on('rooms.changed', reload);
-    socket.on('notifications.changed', reload);
+    socket.on('notifications.changed', () => {
+      if (isStudent) setNotificationRevision((value) => value + 1);
+      else reload();
+    });
     socket.on('booking.changed', reload);
     socket.on('admin.changed', reload);
     socket.on('account.changed', () => check(true));
@@ -104,8 +109,8 @@ export function useSession() {
       socket.disconnect();
       setConnected(false);
     };
-  }, [userId, check]);
+  }, [userId, isStudent, check]);
 
   const signOut = useCallback(async () => { await logout(); }, []);
-  return { ...state, revision, connected, refresh, signOut };
+  return { ...state, revision, notificationRevision, connected, refresh, signOut };
 }
