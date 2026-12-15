@@ -4,158 +4,143 @@
 
 ## Description
 
-BookIt Campus lets approved students reserve a seat in a shared study room or book a meeting room for exclusive use. Students can see current availability before booking, and campus staff can manage room schedules, accounts and reservations.
+BookIt Campus is a room booking website for a campus. Approved students can see what is free, then book a seat in a shared study room or a whole meeting room. Staff manage the rooms, the accounts and the bookings.
 
 ### Key features
 
-- Account registration with administrator approval and role-based access for students, moderators and administrators.
+- Registration with administrator approval. Three roles: student, moderator and administrator.
 - Room catalog with search, filters, sorting and pagination.
-- Weekly availability in the Africa/Casablanca time zone, with one-hour meeting-room bookings and four-hour study-room bookings. Administrators set daily and weekly booking counts per student and room type.
-- Live availability updates over Socket.IO, plus booking history, notifications and a personal activity dashboard.
+- Weekly availability in campus time (Africa/Casablanca). Meeting rooms are booked for 1 hour and study rooms for 4 hours. Administrators set daily and weekly limits per student and room type.
+- Live updates with Socket.IO, booking history, notifications and a personal activity dashboard.
 - Admin dashboard with statistics, date ranges and report export.
-- Room photo and PDF upload, CSV/JSON import and export.
-- Secured public API with API keys, rate limiting and Swagger documentation.
-- English, French and Arabic (right-to-left), several color themes, desktop and mobile layouts.
+- Room photo and PDF upload. Room import and export in CSV and JSON.
+- Public API with API keys, rate limits and Swagger documentation.
+- English, French and Arabic (right to left), several colour themes, desktop and mobile layouts.
 - Privacy Policy and Terms of Service pages.
-- Monitoring, status page, scheduled backups and a recovery procedure.
+- Monitoring, a status page, automatic backups and a restore procedure.
 
 ## Instructions
 
 ### Prerequisites
 
-- Git, a running Docker Engine or Docker Desktop, the Docker Compose v2 plugin with `up --wait` and `--wait-timeout` support, and GNU Make. Check the installation with `docker info`, `docker compose version` and `make --version`.
-- Access to the repository and the container registries used by Compose, the latest stable Google Chrome for evaluation, and an available host port (default `4430`).
-- Optional local OpenSSL for generating passwords. The Dockerfiles install dependencies and build BookIt with Node.js 22.23.4. Compose runs PostgreSQL 16.
+| Tool | Notes |
+| --- | --- |
+| Docker | Docker Engine or Docker Desktop, running. |
+| Docker Compose v2 | A recent version that supports `up --wait-timeout`. |
+| GNU Make | Runs the project commands. |
+| Google Chrome | Latest stable version. It is the reference browser. |
+| A free port | `4430` by default, for HTTPS. |
+| Internet access | To download the Docker images on the first `make`. |
+| OpenSSL (optional) | To generate passwords. |
+
+You do not need Node.js or PostgreSQL on your machine. The containers build BookIt with Node.js 22.23.4 and run PostgreSQL 16.
 
 ### Start BookIt
 
-1. Clone the repository and enter the project root.
+Open a terminal in the project folder.
 
-   ```sh
-   git clone https://github.com/eyreem/ft_trancedance_team.git
-   cd ft_trancedance_team
-   ```
-2. Create a private root `.env`.
+1. Run `make`. The first time, it creates a private `.env` file from [.env.example](.env.example) and stops.
+2. Fill in the empty values in `.env`:
 
-   ```sh
-   (umask 077; cp -n .env.example .env)
-   ```
-
-3. Fill in the required values in `.env`. Run `openssl rand -hex 24` separately for each password you want to generate.
-
-   | Setting | Value to supply |
+   | Setting | What to put |
    | --- | --- |
-   | `POSTGRES_PASSWORD` | Use a strong database password. An existing PostgreSQL volume retains the credentials from its initialization. |
-   | `DATABASE_URL` | Replace `PASSWORD` with the same database password, URL-encoded if it contains special characters. If you change `POSTGRES_USER` or `POSTGRES_DB`, update the URL to match. |
-   | `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` | Use a valid email address and a password of 8–72 UTF-8 bytes. These settings bootstrap an administrator when there is no approved administrator. |
-   | `GRAFANA_ADMIN_PASSWORD` | Use a password of at least 16 characters that differs from `GRAFANA_ADMIN_USER`. |
-   | `POSTGRES_EXPORTER_PASSWORD` | Use a password of at least 16 characters that differs from `POSTGRES_PASSWORD`. |
-   | `HTTPS_PORT` | Keep `4430` or select an unused port. |
+   | `POSTGRES_PASSWORD` | A strong database password. |
+   | `DATABASE_URL` | Replace `PASSWORD` with the same database password. URL-encode special characters. |
+   | `INITIAL_ADMIN_EMAIL` | The email of the first administrator. |
+   | `INITIAL_ADMIN_PASSWORD` | The password of the first administrator: 8 to 72 UTF-8 bytes. |
+   | `GRAFANA_ADMIN_PASSWORD` | At least 16 characters, different from `GRAFANA_ADMIN_USER`. |
+   | `POSTGRES_EXPORTER_PASSWORD` | At least 16 characters, different from `POSTGRES_PASSWORD`. |
+   | `HTTPS_PORT` | Keep `4430`, or choose a free port. |
 
-   Keep `.env` private. The committed template is [`.env.example`](.env.example).
+   To generate a password, run `openssl rand -hex 24`. Keep `.env` private and never commit it.
 
-4. Build and start the stack.
+3. Run `make` again. It builds and starts all services, waits until they are healthy, then prints the BookIt address.
 
-   ```sh
-   make
-   ```
+At startup, the backend updates the database schema, adds the default rooms and sample data, and creates the first administrator if there is none.
 
-   Compose builds the images and waits for the configured health checks. During backend startup, Prisma applies migrations, the seed runs, and the backend checks whether it needs to bootstrap the initial administrator. If `.env` is missing when you run `make`, the Makefile creates it and exits so you can fill in the settings before running `make` again.
+Good to know:
 
-### Open and use BookIt
+- The database keeps the password from its first start. To start over with a new password, run `make fclean`. This deletes the data.
+- If you change `POSTGRES_USER` or `POSTGRES_DB`, change `DATABASE_URL` too.
+- After a code change, run `make` again to rebuild.
 
-| Entry point | Default URL |
+### Open BookIt
+
+| Page | Address |
 | --- | --- |
 | BookIt | <https://localhost:4430/> |
-| API documentation | <https://localhost:4430/campus-api/api/docs> |
-| Public system status | <https://localhost:4430/status> |
+| API documentation (Swagger) | <https://localhost:4430/campus-api/api/docs> |
+| System status | <https://localhost:4430/status> |
 | Grafana | <https://localhost:4430/grafana/> |
 | Backend liveness | <https://localhost:4430/campus-api/health> |
 | Backend readiness | <https://localhost:4430/campus-api/health/ready> |
 
-Open the HTTPS URL printed by `make`. Caddy publishes the HTTPS port, while the backend and database communicate over the Compose network. For local HTTPS, copy the public Caddy CA certificate from the container and trust it on the evaluation machine. A command-line readiness check can use the certificate directly. Use the port set in `.env` if you changed it.
+Use your own port if you changed `HTTPS_PORT`. Only Caddy opens a port on the machine: it serves the frontend and forwards API and Socket.IO requests to the backend, which talks to the database on the private Docker network.
 
-```sh
-docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt ./bookit-local-ca.crt
-curl --cacert ./bookit-local-ca.crt https://localhost:4430/campus-api/health/ready
-```
+Caddy uses a local HTTPS certificate, so the browser shows a warning the first time. Accept the warning, or trust the certificate on the machine.
 
-1. Sign in with the initial administrator and make a room available under **Rooms**.
-2. Register a student in a separate browser session, then approve the student under **Users** in the admin workspace.
-3. Sign in as the approved student, choose a free slot, select **Review reservation**, and confirm the booking.
-4. Open **My Bookings** to view or cancel the reservation. Cancelling less than 30 minutes before its start blocks the student from making new bookings for the reservation’s scheduled date in campus time.
+### Quick tour
 
-The frontend build runs TypeScript checks and uses Vite to produce `dist`. Caddy serves those files and forwards API and Socket.IO requests. After frontend changes, run `make` to rebuild. With local dependencies installed, `npm run build` from `frontend/` runs the same checks and build.
+1. Sign in as the first administrator and make a room available under **Rooms**.
+2. In another browser session, register a student. Approve the student under **Users**.
+3. Sign in as the student, choose a free slot, select **Review reservation** and confirm.
+4. Open **My Bookings** to see or cancel the booking. Cancelling less than 30 minutes before the start blocks the student from new bookings for that day (campus time).
 
-### Day-to-day commands
+### Commands
 
-| Command | Purpose |
+| Command | What it does |
 | --- | --- |
-| `make ps` / `make status` | Show active services or all Compose containers. |
-| `make logs` | Follow backend logs. |
-| `make clean` | Stop and remove the Compose containers while preserving named volumes. |
-| `make fclean` / `make re` | Delete the Compose volumes, including the application database and recovery data. `make re` then rebuilds the project. |
+| `make` | Build and start everything. |
+| `make ps` | Show all containers and their state. |
+| `make logs` | Follow the backend logs. |
+| `make clean` | Stop and remove the containers. The data is kept. |
+| `make fclean` | Remove the containers, the built images and the volumes. The database and the recovery data are deleted. |
+| `make re` | Run `make fclean`, then `make`. |
+| `make backup` | Make a backup now. |
+| `make backups` | List the backups. |
+| `make restore BACKUP=<name>` | Restore one backup into a separate recovery database. |
 
 ## Monitoring and alerts
 
-Backend liveness reports whether NestJS can answer. Readiness also runs a PostgreSQL query and returns HTTP 503 if that check fails. The separate status service reads Prometheus measurements and remains reachable through Caddy when the API is down. It shows missing or stale measurements as **Unknown**.
-
-Prometheus scrapes five targets every 15 seconds. The backend exposes an HTTP duration histogram. PostgreSQL Exporter provides connectivity, open connections and database size. Blackbox Exporter probes the HTTPS homepage, API readiness and reservation reads.
-
-Grafana automatically provisions the Prometheus datasource and two dashboards in the **BookIt** folder.
-
-| Dashboard | Panels |
+| Part | What it does |
 | --- | --- |
-| BookIt Application Monitoring | API readiness, HTTP requests per second and P95 response latency. |
-| BookIt Database Monitoring | PostgreSQL connectivity, open connections and database size. |
+| Health checks | `/campus-api/health` answers when the backend runs. `/campus-api/health/ready` also queries PostgreSQL and returns HTTP 503 if that fails. |
+| Status page | `/status` shows the state of each service. It still works when the API is down. Missing or old data shows as **Unknown**. |
+| Prometheus | Collects data from 5 targets every 15 seconds: backend request times, PostgreSQL Exporter (connection, open connections, database size) and Blackbox probes (homepage, API readiness, reservation reads). |
+| Grafana | Two ready dashboards in the **BookIt** folder (see below). |
+| Alerts | Two rules, checked every 15 seconds: API readiness and PostgreSQL connection. Each one fires after 45 seconds of failure or missing data. |
 
-Sign in with `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` after first startup. Rotate the initial password in Grafana and update the stored deployment secret. Use Viewer accounts for routine access. Grafana requires authentication over Caddy HTTPS and uses secure cookies. Prometheus, the exporters and the private metrics listeners have no published host ports.
+Grafana dashboards:
 
-Prometheus evaluates two rules every 15 seconds. API readiness and PostgreSQL connectivity each alert after 45 seconds of failure or missing measurements. In Grafana, go to **Alerting → Alert rules** and expand **Data source-managed → bookit** to see their states.
+- **BookIt Application Monitoring:** API readiness, HTTP requests per second and P95 response time.
+- **BookIt Database Monitoring:** PostgreSQL connection, open connections and database size.
 
-```sh
-docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
-docker compose exec -T prometheus wget -qO- http://localhost:9090/api/v1/alerts
-```
+Sign in to Grafana with `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`, then change the password. Use Viewer accounts for daily use. Grafana always asks for a login and works only over HTTPS. The alerts are under **Alerting → Alert rules → Data source-managed → bookit**. Prometheus and the exporters cannot be reached from outside Docker.
 
 ## Backups and recovery
 
-On a fresh deployment, the backup worker creates the first archive after the backend is ready. By default it then backs up the database every 24 hours and keeps the seven most recent successful archives. In an isolated demo use a shorter `BACKUP_INTERVAL_SECONDS` and adjust `BACKUP_KEEP` if needed. The host backup directory defaults to `.bookit-backups`. Use `make backups` or `docker compose logs backup` to check backup activity. `make clean` stops and removes the Compose containers and keeps the volumes and backup archives. Room uploads are PostgreSQL records and are included in each archive.
+- **Automatic backups:** the first backup runs when the backend is ready, then one every 24 hours. The 7 newest are kept. Change this with `BACKUP_INTERVAL_SECONDS` and `BACKUP_KEEP` in `.env`.
+- **Where they are:** in the `.bookit-backups` folder of the project (`BOOKIT_BACKUP_DIR` changes it). `make clean` keeps them. Room photos and PDFs are stored in the database, so every backup includes them.
+- **Restore:** `make restore` checks the backup (SHA-256), restores it into a separate recovery database and prints the number of users, rooms and reservations. The live database is not changed. The recovery volume must be empty. To restore again, first delete the old recovery volume with `docker volume rm bookit_recovery_data`.
 
-```sh
-make backup
-make backups
-make restore BACKUP=ARCHIVE_NAME_FROM_MAKE_BACKUPS
-```
-
-Recovery creates an isolated PostgreSQL cluster in the Compose recovery volume. It accepts one explicit archive and requires an empty destination. Verify the restored data before considering any cutover. For verification, cutover, rollback and retention, see [Disaster recovery](docs/disaster-recovery.md). See the [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for configuration and queries.
+Check the restored data before you use it in place of the live database, and keep the old database volume so you can go back.
 
 ### Monitoring and recovery demo
 
-Use a disposable Compose project for the outage and recovery drill. Create a separate private environment file with new credentials, an unused HTTPS port such as `HTTPS_PORT=18443`, and a dedicated `BOOKIT_BACKUP_DIR=./.bookit-backups-devops-demo`. Set `BACKUP_INTERVAL_SECONDS=60` for the demonstration.
+For a quick demo, set `BACKUP_INTERVAL_SECONDS=60` in `.env` and run `make`. Set it back to `86400` after the demo.
 
-```sh
-(umask 077; cp -n .env.example .env.devops-demo)
-# Fill the demo settings in .env.devops-demo before continuing.
-demo="docker compose --env-file .env.devops-demo -p bookit-devops-demo -f compose.yaml"
-make -o .env COMPOSE="$demo" all
-make COMPOSE="$demo" status
-```
-
-Use a fresh project name and backup directory for each recovery rehearsal. Run the following with the same project name and environment. See the [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md) for exact commands.
-
-1. Open the HTTPS homepage and `/status`. Confirm the four service checks are operational. Inspect the five Prometheus targets.
-2. Open `/grafana/` in a private browser window and confirm it requires sign-in. After signing in, open both BookIt dashboards and expand the **bookit** group under **Alerting → Alert rules → Data source-managed**.
-3. Sign in to BookIt, browse rooms and create a reservation. Allow at least two 15-second scrapes. Inspect the HTTP rate, P95 latency and database metrics.
-4. Stop the isolated backend. Check `/status` and watch `BackendUnavailable` go from Pending to Firing in Grafana. Restart the backend and confirm the alert clears and status returns to Operational.
+1. Open the homepage and `/status`. The four services are **Operational**.
+2. Open `/grafana/` in a private window: it asks for a login. Sign in, then open both BookIt dashboards and the **bookit** alert rules.
+3. Sign in to BookIt, browse the rooms and book one. Wait about 30 seconds, then look at the request rate, P95 time and database charts.
+4. Stop the backend. `/status` shows the problem, and in Grafana the `BackendUnavailable` alert goes from Pending to Firing. Start the backend again: the alert clears and the status is back to Operational.
 
    ```sh
-   docker compose --env-file .env.devops-demo -p bookit-devops-demo stop backend
-   # Observe the status page and Grafana before starting the backend again.
-   docker compose --env-file .env.devops-demo -p bookit-devops-demo start backend
+   docker compose stop backend
+   docker compose start backend
    ```
-5. Use `make COMPOSE="$demo" backups` to observe two automatically published archives, then run `make COMPOSE="$demo" backup` and list the new archive.
-6. Restore an archive into the isolated recovery volume and compare users, rooms, reservations and uploaded files with the source fixture.
+
+5. Run `make backups` to see the automatic backups. Run `make backup`, then `make backups` again to see the new one.
+6. Run `make restore BACKUP=<name>` and compare the printed numbers of users, rooms and reservations with BookIt.
 
 ## Team Information
 
@@ -168,10 +153,9 @@ Use a fresh project name and backup directory for each recovery rehearsal. Run t
 
 ## Project Management
 
-- Work was split by area (administration frontend, student frontend, authentication and API, bookings and realtime).
-- During the project, the database, rooms and booking part was reassigned to memahamo and aschalh, who maintain it now.
-- GitHub branches and pull requests tracked work across feature areas. The team used pull request descriptions and diffs to communicate proposed changes and review them before merging into `main`.
-- The team used WhatsApp and Discord for day-to-day communication and met regularly in person at the 1337 campus.
+- **Task split:** work was divided by area: admin frontend, student frontend, authentication and API, bookings and realtime. Later, the database, rooms and booking part moved to memahamo and aschalh, who maintain it now.
+- **Tools:** GitHub branches and pull requests. Each change was described and reviewed in a pull request before it was merged into `main`.
+- **Communication:** WhatsApp and Discord every day, and regular meetings at the 1337 campus.
 
 ## Technical Stack
 
@@ -179,16 +163,16 @@ Use a fresh project name and backup directory for each recovery rehearsal. Run t
 | --- | --- | --- |
 | Frontend | React, TypeScript, Vite, React Router, Bootstrap 5 | Reusable components, type checking, responsive grid with right-to-left support. |
 | Backend | NestJS, TypeScript | Clear modules, guards for permissions, input validation and generated API documentation. |
-| Realtime | Socket.IO | Reconnection handling and server push over the same HTTPS entry point. |
+| Realtime | Socket.IO | Reconnection handling and server push over the same HTTPS address. |
 | Database | PostgreSQL | Transactions enforce capacity and quotas, and PostgreSQL exclusion constraints protect against overlapping reservations. |
 | ORM | Prisma | Typed queries and versioned migrations. |
 | Security | bcrypt, server sessions in HttpOnly cookies | Passwords are salted and hashed. Sessions can be revoked. |
-| Deployment | Docker Compose, Caddy | Compose starts the stack in one command and Caddy serves it over HTTPS. |
-| Monitoring | Prometheus, Grafana, Blackbox and PostgreSQL Exporter | Internal metrics and probes, alert rules and dashboards. |
+| Deployment | Docker Compose, Caddy | One command starts the stack, and Caddy serves it over HTTPS. |
+| Monitoring | Prometheus, Grafana, Blackbox and PostgreSQL Exporter | Metrics, probes, alert rules and dashboards. |
 
 ## Database Schema
 
-The schema is in [backend/prisma/schema.prisma](backend/prisma/schema.prisma) and its migrations in [backend/migrations](backend/migrations). Prisma generates UUID strings for the entity IDs, and PostgreSQL stores those IDs and their foreign keys as `text`.
+The schema is in [backend/prisma/schema.prisma](backend/prisma/schema.prisma) and the migrations are in [backend/migrations](backend/migrations). IDs are UUIDs created by Prisma and stored as `text` in PostgreSQL, like the foreign keys that point to them.
 
 ```mermaid
 erDiagram
@@ -222,7 +206,7 @@ erDiagram
 | Dashboard and activity | Statistics, charts, date range, export | hlamhans (API), memahamo (screens), yofouzi (student activity) |
 | Files, import and export | Room photo and PDF, CSV and JSON | hlamhans (files), memahamo and aschalh (import and export) |
 | Public API | Keys, scopes, rate limit, documentation, demo page | aschalh, memahamo (demo and key screens) |
-| Languages, themes, responsive design | EN, FR, AR, right-to-left | memahamo, yofouzi |
+| Languages, themes, responsive design | EN, FR, AR, right to left | memahamo, yofouzi |
 | Legal pages | Privacy Policy and Terms of Service | yofouzi, memahamo |
 | Monitoring and recovery | Metrics, alerts, status page, backups | yofouzi |
 
@@ -232,58 +216,60 @@ Major = 2 points, Minor = 1 point.
 
 | Module | Type | Pts | Why we chose it and how it works | Members |
 | --- | --- | --- | --- | --- |
-| Frontend and backend frameworks | Major | 2 | React provides reusable views for the student and admin workspaces. NestJS separates the API by feature and centralizes validation and permissions. | memahamo, yofouzi, aschalh, hlamhans |
+| Frontend and backend frameworks | Major | 2 | React gives reusable views for the student and admin workspaces. NestJS splits the API by feature and keeps validation and permissions in one place. | memahamo, yofouzi, aschalh, hlamhans |
 | Realtime features | Major | 2 | Availability must stay current: Socket.IO broadcasts changes and handles reconnection. | hlamhans |
-| Public API | Major | 2 | Lets authorized campus tools integrate with room data. Scoped keys, rate limits and Swagger cover five routes under `/api/public`: `GET /rooms`, `GET /rooms/:id`, `POST /rooms`, `PUT /rooms/:id`, and `DELETE /rooms/:id`. | aschalh |
+| Public API | Major | 2 | Lets authorized campus tools use room data. Scoped keys, rate limits and Swagger cover five routes under `/api/public`: `GET /rooms`, `GET /rooms/:id`, `POST /rooms`, `PUT /rooms/:id` and `DELETE /rooms/:id`. | aschalh |
 | Advanced permissions | Major | 2 | A campus needs roles: user management, role guards and views per role. | aschalh, memahamo |
-| Advanced analytics dashboard | Major | 2 | Shows how rooms are used: interactive daily bar chart, status pie chart, occupancy rate, live refresh, date range and room filters, CSV export of per-room figures. | hlamhans, memahamo |
-| ORM | Minor | 1 | Prisma keeps queries typed across booking and account services and applies versioned schema migrations. | aschalh, memahamo |
-| Notification system | Minor | 1 | In-app notifications tell students and staff about relevant changes, such as booking confirmation or cancellation and room or account updates. The UI supports read state. | aschalh, yofouzi, memahamo |
+| Advanced analytics dashboard | Major | 2 | Shows how rooms are used: interactive daily bar chart, status pie chart, occupancy rate, live refresh, date range and room filters, CSV export per room. | hlamhans, memahamo |
+| ORM | Minor | 1 | Prisma keeps queries typed in the booking and account services and applies versioned migrations. | aschalh, memahamo |
+| Notification system | Minor | 1 | In-app notifications tell students and staff about changes, such as a booking confirmed or cancelled, or a room or account updated. Notifications can be marked as read. | aschalh, yofouzi, memahamo |
 | Advanced search | Minor | 1 | Text search, type and capacity filters, sorting, pagination. | yofouzi, memahamo, aschalh |
-| Custom design system | Minor | 1 | Shared colors, type and spacing scale, icons, and more than 10 components in `frontend/src/components`. | memahamo |
-| Multiple languages | Minor | 1 | English, French, Arabic with a language switcher. | memahamo, yofouzi |
+| Custom design system | Minor | 1 | Shared colours, type and spacing scale, icons, and more than 10 components in `frontend/src/components`. | memahamo |
+| Multiple languages | Minor | 1 | English, French and Arabic, with a language switcher. | memahamo, yofouzi |
 | Right-to-left languages | Minor | 1 | The whole layout is mirrored for Arabic. | memahamo, yofouzi |
-| Additional browsers | Minor | 1 | Exercises student and admin workflows in Firefox and Edge, alongside Chrome. The browser versions and limitations are listed below. | memahamo |
-| Data import and export | Minor | 1 | CSV and JSON, validation before import, bulk import. | memahamo, aschalh |
-| User activity analytics | Minor | 1 | Students can see reservation patterns and recent activity. Staff can open the corresponding per-user report. | hlamhans, memahamo, yofouzi |
-| File upload and management | Minor | 1 | PNG, JPEG and PDF, checked in browser and server, protected access, preview, progress, delete. | hlamhans, memahamo |
-| Monitoring with Prometheus and Grafana | Major | 2 | Operate the application: exporters, dashboards, alert rules, authenticated Grafana. | yofouzi |
-| Health checks, status page and backups | Minor | 1 | Detect failures and recover data: health endpoints, status page, scheduled backups, restore procedure. | yofouzi |
+| Additional browsers | Minor | 1 | Student and admin workflows tested in Firefox and Edge, as well as Chrome. Versions and limitations are listed below. | memahamo |
+| Data import and export | Minor | 1 | CSV and JSON, checked before import, bulk import. | memahamo, aschalh |
+| User activity analytics | Minor | 1 | Students see their booking patterns and recent activity. Staff can open the same report for each user. | hlamhans, memahamo, yofouzi |
+| File upload and management | Minor | 1 | PNG, JPEG and PDF, checked in the browser and on the server, protected access, preview, progress, delete. | hlamhans, memahamo |
+| Monitoring with Prometheus and Grafana | Major | 2 | To run the app safely: exporters, dashboards, alert rules, Grafana with login. | yofouzi |
+| Health checks, status page and backups | Minor | 1 | To detect failures and recover data: health endpoints, status page, automatic backups, restore procedure. | yofouzi |
 
-The team claims 23 module points (6 × 2 + 11 × 1). The subject requires 14 validated points and awards up to 5 bonus points for additional validated modules. User activity analytics is the User Management minor module "User activity analytics and insights dashboard" (§IV.3): each student sees their weekly activity, and administrators see the same data per user.
+**Total: 23 points** (6 Major × 2 + 11 Minor × 1). The subject requires 14 validated points and gives up to 5 bonus points for extra validated modules.
+
+"User activity analytics" is the User Management minor module "User activity analytics and insights dashboard" (§IV.3).
 
 ### Browser support
 
-Google Chrome is the reference browser. The team's recorded headless Linux checks used Google Chrome 159, Microsoft Edge 159 and Mozilla Firefox 162. Covered journeys include accounts and approval, booking and cancellation, administration, notifications and live updates, room import and export, photo and PDF uploads, theme switching, English, French and Arabic (right-to-left), and viewport widths from 390 to 1366 px.
+Google Chrome is the reference browser. The team also tested on Linux (headless) with Chrome 159, Edge 159 and Firefox 162. The tests covered accounts and approval, booking and cancellation, administration, notifications and live updates, import and export, photo and PDF uploads, themes, the three languages (with Arabic right to left) and screen widths from 390 to 1366 px.
 
 Known limitations:
 
-- The local HTTPS certificate must be accepted or trusted in each browser.
-- The date picker and file chooser use each browser's own appearance, and their language follows the browser settings.
-- Safari is outside the documented test coverage.
+- Each browser must accept or trust the local HTTPS certificate.
+- The date picker and file chooser look different in each browser, and their language follows the browser settings.
+- Safari was not tested.
 
 ## Individual Contributions
 
-- **memahamo:** administration pages and layout, shared components and design scale, themes and Arabic layout, admin translations, moderator role, room available hours, permanent room deletion, booking limits, public API demo page, and current maintenance of the database (schema, migrations, seed) and platform logic with aschalh.
+- **memahamo:** administration pages and layout, shared components and design scale, themes and Arabic layout, admin translations, moderator role, room available hours, permanent room deletion, booking limits, public API demo page. Maintains the database (schema, migrations, seed) and platform logic with aschalh.
 - **yofouzi:** public, authentication and student pages, student API integration, routing, monitoring, status page, backups and disaster recovery.
-- **aschalh:** NestJS setup, registration, login and sessions, account approval and suspension, roles, admin user management, notifications, public API, keys, rate limiting, OpenAPI documentation, security hardening, and current maintenance of the database and platform logic with memahamo.
-- **hlamhans:** Socket.IO and live updates, campus and user analytics, and private room files. Also wrote the first version of the rooms and booking models, since taken over by memahamo and aschalh.
+- **aschalh:** NestJS setup, registration, login and sessions, account approval and suspension, roles, admin user management, notifications, public API, keys, rate limiting, OpenAPI documentation, security hardening. Maintains the database and platform logic with memahamo.
+- **hlamhans:** Socket.IO and live updates, campus and user analytics, private room files. Also wrote the first version of the rooms and booking models, later taken over by memahamo and aschalh.
 
-### Implementation challenges
+### Challenges and solutions
 
-- **Booking concurrency (memahamo, aschalh).** Booking creation locks the student and the room inside a transaction before checking limits and capacity. PostgreSQL exclusion constraints prevent overlapping confirmed meeting-room bookings and overlapping confirmed bookings for the same student.
-- **Keeping availability current (hlamhans, yofouzi, memahamo).** The backend publishes campus changes through Socket.IO, and the frontend refreshes the affected views from the API.
-- **Preserving booking data during recovery (yofouzi).** The restore worker loads an archive into a separate PostgreSQL volume so the team can inspect the recovered records before a cutover. [Disaster recovery](docs/disaster-recovery.md)
+- **Two students booking the same slot (memahamo, aschalh).** Booking locks the student and the room in a transaction before checking limits and capacity. PostgreSQL exclusion constraints block overlapping confirmed meeting-room bookings and overlapping confirmed bookings by the same student.
+- **Keeping availability current (hlamhans, yofouzi, memahamo).** The backend sends campus changes through Socket.IO, and the frontend reloads the affected views from the API.
+- **Safe recovery (yofouzi).** A restore goes into a separate PostgreSQL volume, so the team can check the data before using it.
 
 ## Resources
 
-- 42 `ft_transcendence` subject, version 21.2. Chapter IV defines the modules and Chapter VI defines the README requirements.
+- 42 `ft_transcendence` subject, version 21.2. Chapter IV defines the modules and Chapter VI the README requirements.
 - [React](https://react.dev/), [React Router](https://reactrouter.com/), [Bootstrap](https://getbootstrap.com/docs/5.3/)
 - [NestJS](https://docs.nestjs.com/), [Prisma](https://www.prisma.io/docs), [PostgreSQL](https://www.postgresql.org/docs/)
 - [Socket.IO](https://socket.io/docs/v4/), [Caddy](https://caddyserver.com/docs/), [Docker Compose](https://docs.docker.com/compose/)
 - [Prometheus](https://prometheus.io/docs/), [Grafana](https://grafana.com/docs/)
 - [MDN Web Docs](https://developer.mozilla.org/), [OWASP Cheat Sheets](https://cheatsheetseries.owasp.org/)
-- [API contract](docs/API_CONTRACT.md), [DevOps study guide](docs/DEVOPS_STUDY_GUIDE.md), [Disaster recovery](docs/disaster-recovery.md), [Student guide](frontend/src/assets/rooms/student-guide.pdf)
+- [Student guide](frontend/src/assets/rooms/student-guide.pdf)
 
 ### AI use
 
@@ -316,6 +302,6 @@ AI helped us explore ideas for page layouts, colour palettes and the structure o
 
 ChatGPT and Codex helped in smaller ways:
 
-- **checking this README:** against Chapter VI of the subject.
+- **Checking this README** against Chapter VI of the subject.
 - **Explaining the subject:** when a point of the subject was unclear, ChatGPT helped us understand what it required before we built it.
 - **Checking the code against the subject:** we went through the mandatory requirements and each claimed module, and used ChatGPT to check that every point is implemented in the code.
